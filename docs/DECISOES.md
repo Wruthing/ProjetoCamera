@@ -287,6 +287,31 @@ O que se sabe **antes** da Sondagem:
   - em SEVERE a gravação é parada e salva, com aviso.
 - **Samsung Log:** o diálogo foi para o módulo `camera` e é usado no Início e na Câmera. "Importar o último vídeo gravado" abre o seletor já em `DCIM/Camera` (`EXTRA_INITIAL_URI`) e manda o arquivo para o Estúdio.
 
+## D18. Acabamento e testes no emulador (N6, v1.0.0)
+
+- **Job `emulador` no CI:** Android 15 (API 35, `google_apis`, x86_64) com KVM, pelo `reactivecircus/android-emulator-runner`.
+  - Roda `connectedDebugAndroidTest` (testes em `app/src/androidTest`):
+    - as 5 abas, com capturas de tela;
+    - recriar a Activity mantendo a aba do Estúdio;
+    - importar `.cube` e compor a prévia;
+    - Transcoder com vídeo sintético gerado por `MediaCodec`;
+    - revelação de DNG e JPEG sintéticos com as saídas na Galeria e a prévia do TIFF.
+  - As falhas e o logcat saem no próprio log do job. As capturas e os relatórios vão para o artefato.
+  - **Tentativas registradas:**
+    1. Falhas reais.
+    2. O emulador não tem codificador HEVC. Em vez de pular o teste, o Transcoder ganhou uma alternativa real: H.264 8 bits com aviso quando não há HEVC. O S25U tem HEVC, então lá isso não muda nada.
+    3. Erro no próprio teste: o `Application` lia as preferências antes do teste gravá-las.
+    4. Verde: os 4 testes passam (run 50687110655).
+  - **Medido no emulador** (CPU x86 emulada, não representa o S25U):
+    - exportação 0,1× tempo real em H.264 por software;
+    - prévia 33³ com LUT importado em cerca de 0,3 s (2,3 s na primeira chamada, aquecimento da JIT).
+- **Baseline Profile não gerado:** precisaria de um módulo de macrobenchmark rodando de forma estável no emulador e de mais uma dependência (`profileinstaller`). Fica de fora até a partida a frio no S25U ser medida (meta < 1,5 s, **[precisa de teste no aparelho]**).
+- **Capturas do README:** o CI não pode enviar commits, então as capturas ficam no artefato `emulador-capturas-e-relatorios` de cada execução, e o README explica onde achá-las.
+- **Tutorial** de 3 cartões na primeira abertura (pode ser revisto em Mais), **Mais > Armazenamento** (tamanho por pasta, limpar cache e relatórios) e **Mais > Sobre** (versão e licenças lidas de `assets/licencas/componentes.json`, uma lista versionada no repositório, com os textos Apache-2.0 e OFL-1.1).
+- **Modo claro** segue o sistema em Início, Galeria e Mais. Estúdio, Foto e Câmera ficam sempre escuros (D11).
+- **Diagnóstico** lista todos os recursos dos marcos N1 a N5 com estado (disponível, precisa de teste no aparelho, indisponível) e o motivo do que o aparelho esconde.
+- **Revisão final:** busca por `TODO`, "em breve" e "Em construção" zerada; textos de interface em `strings.xml` (leituras de ISO e velocidade incluídas); travessões removidos dos documentos.
+
 ## Matriz de viabilidade (fim da Fase 0)
 
 Legenda: **P** = público/documentado; **L** = limitado ou dependente do aparelho (a Sondagem decide); **I** = impossível para terceiros sem engenharia reversa. Esforço e ganho de 1 (baixo) a 3 (alto).
@@ -320,6 +345,38 @@ Legenda: **P** = público/documentado; **L** = limitado ou dependente do aparelh
 | Saída HDR (HLG/PQ) | L | 2 | 1 | M6 | |
 
 **Roadmap:** M1 (motor + Sondagem + CI) → M2 (Estúdio, maior ganho e garantido) → M3 (Câmera HLG10 + monitoramento) → M4 (Foto) → M5/M6.
+
+**Estado da matriz em 20/12/2026 (fim do prompt v2):**
+- **Feito, provado no CI ou no emulador:**
+  - motor e LUTs;
+  - Sondagem (código);
+  - importar e exportar no Estúdio (exportação no emulador pelo caminho H.264);
+  - `.cube` importar e exportar, com pilha;
+  - parser DNG próprio (sem compressão, Deflate, LJ92);
+  - fusão RAW;
+  - JPEG Display P3;
+  - Ultra HDR (arquivo gerado).
+- **Feito, depende do aparelho:**
+  - HEVC 10 bits;
+  - câmera HLG10;
+  - controles manuais;
+  - zebra, falsa cor e escopos ao vivo;
+  - lentes;
+  - 4:3 (se o tamanho existir);
+  - Foto RAW pelo `DngCreator`;
+  - resolução máxima (só se anunciada);
+  - Retrato e Noite (fusão com look próprio);
+  - Auto-ETTR;
+  - medidores de áudio.
+- **Fora do prompt v2:**
+  - bracketing e foco empilhado;
+  - tone mapping local com máscara;
+  - áudio USB e limitador;
+  - gravação em SSD;
+  - Gyroflow;
+  - editor de preset completo (os "Meus looks" cobrem salvar, compartilhar e importar);
+  - saída HDR PQ.
+- **Impossível:** gravar Samsung Log no nosso app (continua o ramo B).
 
 ---
 
