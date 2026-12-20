@@ -1,0 +1,37 @@
+# CLAUDE.md — memória do projeto para sessões futuras
+
+## O que é
+App Android pessoal (Galaxy S25 Ultra, Android 15/16, minSdk 34, arm64) para extrair o máximo da câmera
+e aplicar o look "iPhone vivo". Módulos: ESTÚDIO (vídeo Samsung Log → Rec.709 10-bit), CÂMERA (manual + HLG10),
+FOTO (RAW/DNG + revelação), SONDAGEM (o que o aparelho libera). Sem Play Store, sem INTERNET, sem telemetria.
+
+## Regras do dono (resumo; prompt original em docs/PROMPT_ORIGINAL.md)
+- Documentação e UI em **pt-BR**; código, identificadores e commits em **inglês** (Conventional Commits).
+- Não perguntar: decidir, registrar em `docs/DECISOES.md` e seguir.
+- Marcar afirmações: oficial / consenso / isolada / hipótese / medido.
+- Marcar recursos: **[testado no CI]**, **[precisa de teste no aparelho]**, **[não implementado]**. Nunca dizer "funciona" sobre o que só compilou.
+- Licenças: só Apache/MIT/BSD. Sem engenharia reversa, sem decompilar apps de terceiros, sem APKs modificados.
+- Sem segredos no repositório. Chave de assinatura gerada pelo CI e guardada no cache do Actions.
+- Ao fim de cada marco: atualizar `STATUS.md`, `docs/DECISOES.md`; se o limite acabar, commit + "CONTINUAR DO MARCO X".
+
+## Fonte da verdade da cor
+`referencia/codigo/*.py` (do Pack_LUTs_S25U). O porte Kotlin está em `core-color` e é testado contra
+valores dourados gerados por `referencia/tools/export_golden.py`. Ao mudar presets ou o motor Python:
+```
+python3 referencia/tools/export_golden.py core-color/src/main/resources/presets core-color/src/test/resources/golden <cube coringa 100 33>
+gzip -9 -f core-color/src/test/resources/golden/golden.json
+```
+O GLSL (`core-gl/LookShader.kt`) espelha `Lut3D.apply` (tetraédrica) e as curvas de `ColorMath`.
+
+## Build
+- Local: Android SDK em `/opt/android-sdk` (precisa de `dl.google.com` liberado no ambiente "ProjetoCamera").
+  `./gradlew :core-color:test lint assembleRelease`. Só o motor: `./gradlew -PcoreOnly=true :core-color:test`.
+- CI: `.github/workflows/ci.yml` (lint, testes, paridade Python, APK assinado, release em tags `v*`).
+- Versões: AGP 8.13.0, Gradle 8.14.3, Kotlin 2.2.21, compile/target 36 (ver D7).
+
+## Mapa
+- `core-color/` Kotlin puro: ColorMath, Tone(+Brent), LookEngine, Lut3D, InputCurve, presets.json.
+- `core-gl/` EGL/GLES3: LookShader (GLSL), LookPipeline, LutTexture (RGBA32F), GlPreviewThread, Scopes.
+- `probe/` Sondagem: StaticProbe, AutoTest, ProbeRunner, Capabilities(JSON), ProbeScreen.
+- `studio/`, `camera/`, `photo/` módulos de recurso (Compose). `app/` navegação e manifesto.
+- `docs/` DECISOES, ARQUITETURA; `STATUS.md` feito/pendente/próximo.

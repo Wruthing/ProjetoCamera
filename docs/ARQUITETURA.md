@@ -1,0 +1,32 @@
+# Arquitetura
+
+## Módulos Gradle
+```
+app ──► studio ─┐
+    ├─► camera ─┼─► probe ─► core-gl ─► core-color (Kotlin/JVM puro)
+    ├─► photo ──┘
+    └─► probe
+```
+- **core-color** (JVM, sem Android): `ColorMath` (Samsung Log, Apple Log, HLG, matrizes BT.2020/709/P3, Oklab, CAT02, RGC),
+  `Tone` (curva paramétrica + Brent), `LookEngine`/`BaseEngine`/`LookRenderer` (pipeline do `lookengine.py`),
+  `Lut3D` (geração multi-thread, .cube, tetraédrica), `InputCurve`, `Presets` (JSON).
+- **core-gl**: `EglCore` (EGL 1.4, configuração RGBA1010102 + recordable), `LookShader` (GLSL ES 3.0), `LookPipeline`,
+  `LutTexture` (3D RGBA32F, `texelFetch`), `GlPreviewThread` (SurfaceTexture → look → tela + escopos), `Scopes`.
+- **probe**: Sondagem → `capabilities.json` (lido em tempo de execução por todos os módulos).
+- **studio / camera / photo**: telas Compose + serviços em primeiro plano.
+
+## Fluxo de cor (igual em preview, exportação e foto)
+```
+fonte (código) ──► [InputCurve] luz de cena BT.2020 × 2^EV ──► código Samsung Log
+   ──► LUT 3D do look (tetraédrica) ─┐
+   ──► LUT 3D da Base 0 ─────────────┴─ mistura (intensidade) ──► Rec.709 gama 2.4 (ou 2.2)
+monitoramento (false color/zebra/peaking/escopos) é calculado sobre o SINAL DA FONTE.
+```
+- Preview: LUT 33³, saída gama 2.2 (tela de celular). Exportação: LUT 65³, gama 2.4 (padrão) ou 2.2.
+- Mudar a intensidade não regera a LUT; mudar de look regera (33³ ≈ 0,1 s; 65³ ≈ 1 s na CPU).
+- Entrada 10-bit: com `GL_EXT_YUV_target` o shader lê Y'CbCr cru e converte (BT.2020 NCL, faixa limitada→completa);
+  sem a extensão, a conversão fica com o driver.
+
+## Dados em tempo de execução
+- `files/capabilities.json`: matriz da Sondagem.
+- `cache/relatorios/sondagem.txt`: relatório completo (compartilhável via FileProvider).
