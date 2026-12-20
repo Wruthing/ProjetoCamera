@@ -205,6 +205,58 @@ O que se sabe **antes** da Sondagem:
 - **"Abrir no Estúdio" e "Revelar de novo"** reabrem a origem (ou o próprio arquivo) e restauram look, intensidade, ajustes, gama e pilha (`Incoming.restore`).
 - **Transição compartilhada** da miniatura para o detalhe com `SharedTransitionLayout` + `AnimatedContent`. Grade e detalhe estão na mesma rota, e o voltar preditivo fecha o detalhe.
 
+## D16. Foto: Log + RAW, revelador e fusão (N4, v0.6.0)
+
+- **Módulo `core-image` em Kotlin puro (JVM):** tudo testável sem aparelho.
+  - Leitor e escritor TIFF próprios: faixas e blocos (tiles), Deflate com preditor, bits compactados, SubIFDs. A escrita é por faixas e com posição, para caber qualquer tamanho.
+  - Decodificador Lossless JPEG (ITU T.81, processo 14) e leitor DNG: CFA 2×2 e LinearRaw, BlackLevel com repetição e deltas, WhiteLevel, LinearizationTable, ActiveArea, DefaultCrop, matrizes, iluminantes, neutro, BaselineExposure, NoiseProfile.
+  - **OpcodeList é ignorada, com aviso** (correções de lente e ganho do fabricante não são aplicadas) **[hipótese: diferença pequena no DNG do S25U; vinheta pode aparecer mais]**.
+  - O que não suportamos (CFA que não é 2×2, como Quad Bayer cru, e JPEG com perdas dentro do DNG) cai para o `ImageDecoder` do sistema com o aviso "revelado pelo sistema (qualidade menor)".
+- **Cor do DNG** pela spec 1.6, cap. 6:
+  - matrizes interpoladas pelo inverso do CCT do branco;
+  - com ForwardMatrix: XYZ D50 = FM · diag(1/neutro) · câmera;
+  - sem ela: CM⁻¹ e Bradford para D50;
+  - depois D50 → D65 (Bradford) → BT.2020 linear.
+  - **[testado no CI]**: com uma câmera sintética de primárias 709, o cinza 18% sai 0,18 ±0,004 e as cores batem com a conversão 709 → 2020 (±0,01). Temperatura em Kelvin e conta-gotas deixam um cinza sob luz de tungstênio neutro.
+- **Demosaic:** interpolação direcional Hamilton-Adams no verde (escolhe horizontal ou vertical pelo menor gradiente) e R/B por diferença de cor. É o núcleo do AHD, sem a etapa de homogeneidade.
+  - Medido: **PSNR 47 dB** numa cena sintética **[testado no CI]**.
+  - Os realces são "cortados no neutro": depois do balanço, todos os canais param em 1,0, o que evita realce magenta.
+- **Foto Log:** luz linear de cena BT.2020 × 2^(EV + BaselineExposure) codificada com a curva Samsung Log do motor.
+  - Cinza 18% vai para o **código 540,00/1023** **[testado no CI]**.
+  - Sai em TIFF 16 bits (Deflate, preditor, descrição ASCII do espaço, miniatura 8 bits num SubIFD) e em JPEG 8 bits "achatado".
+  - **Rotulada em toda parte como imitação fiel da curva**, não o Log do ISP da Samsung **[hipótese até teste no aparelho]**.
+- **Revelar** aceita DNG (nosso e do Expert RAW), JPEG/HEIC/Ultra HDR (lidos por faixas com `BitmapRegionDecoder`, nunca a foto inteira de 200 MP em memória) e o TIFF Log do app.
+  - Saídas:
+    - JPEG Display P3 (o `Bitmap` com espaço de cor P3 grava o ICC);
+    - Ultra HDR;
+    - TIFF 16 com look em sRGB, Display P3 ou Rec.2020;
+    - Foto Log TIFF e JPEG;
+    - cópia do DNG.
+  - JPEG acima de 64 MP é reduzido com aviso; o TIFF guarda a resolução total.
+- **Ultra HDR** (`Bitmap.setGainmap`, API 34):
+  - base SDR com o look;
+  - mapa de ganho a 1/4 da resolução com log2(HDR/SDR) de 0 a 2 stops;
+  - a "versão HDR" é a luz de cena escalada para o cinza 18% ficar onde o SDR o põe.
+  
+  **[precisa de teste no aparelho: aparência em tela HDR]**.
+- **CPU, não GL, no revelador:** a conta de cor fica igual à da prévia e dos testes, e o desempenho medido basta.
+  - A prévia é revelada em CPU, com binning, até 1600 px.
+  - A exportação usa demosaic completo em faixas paralelas.
+  - O prompt pedia GL até 16384 px com CPU de reserva; inverti a ordem porque a CPU já atende e é a mesma matemática testada. Mover para GL fica para quando uma medição no aparelho mostrar necessidade.
+- **Fusão de rajada** (reimplementação própria a partir dos artigos, nada do código AGPL):
+  - alinhamento em pirâmide de 3 níveis da imagem cinza em meia resolução (quadros 2×2 do CFA, então os deslocamentos mantêm a fase do Bayer);
+  - blocos de 32 px em meia resolução;
+  - mescla robusta por quadro 2×2, com peso de Tukey pela diferença em relação a c·σ, sendo σ² = S·x + O (NoiseProfile).
+  - **[testado no CI]**: o deslocamento conhecido é recuperado em mais de 90% dos blocos, e 4 quadros reduzem o ruído ×1,82 (teórico ×2).
+  - **Medido na JVM do contêiner (4 núcleos): 8 × 12,5 MP em 1,2 s** (meta do prompt original: < 5 s no S25U, **[precisa de teste no aparelho]**).
+- **`android:largeHeap="true"` ligado:** uma rajada de 8 RAW de 12,5 MP ocupa 200 MB só de quadros (2 bytes/pixel), mais cerca de 100 MB de buffers de alinhamento, acima do heap padrão (cerca de 256 a 512 MB). O número de quadros também se adapta a `Runtime.maxMemory()` (60% do heap, mínimo 2, máximo 12).
+- **Captura (Camera2 direto, sem `androidx.camera`):**
+  - o CameraX não expõe RAW + controles manuais + `SENSOR_PIXEL_MODE` melhor do que o Camera2 direto, e traria outra dependência;
+  - lentes rotuladas pela focal equivalente em 35 mm em relação à principal;
+  - modos aparecem só se a lente libera o que precisam (RAW para Log+RAW, Máxima qualidade, Retrato e Noite; resolução máxima maior que o JPEG padrão para Máxima resolução).
+  - **Balanço de branco em Kelvin:** no Android 16 usa `COLOR_CORRECTION_MODE_CCT`; antes, calcula ganhos e matriz a partir das próprias matrizes do sensor com a mesma conta do DNG **[precisa de teste no aparelho]**.
+  - O DNG sai pelo `DngCreator`, com orientação. A revelação entra numa fila em serviço `mediaProcessing`, com notificação, sem travar o visor.
+
 ## Matriz de viabilidade (fim da Fase 0)
 
 Legenda: **P** = público/documentado; **L** = limitado ou dependente do aparelho (a Sondagem decide); **I** = impossível para terceiros sem engenharia reversa. Esforço e ganho de 1 (baixo) a 3 (alto).

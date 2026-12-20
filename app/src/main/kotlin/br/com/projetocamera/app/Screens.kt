@@ -283,16 +283,6 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-fun PhotoTab(onBack: () -> Unit) {
-    val ctx = LocalContext.current
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-        IconButton(onClick = onBack) { Icon(AppIcons.Back, stringResource(br.com.projetocamera.ui.R.string.ui_back)) }
-        Text(stringResource(R.string.placeholder_photo_title), style = MaterialTheme.typography.headlineSmall)
-        Button(onClick = { openSamsungCamera(ctx, MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA) }) { Text(stringResource(R.string.open_samsung_photo)) }
-    }
-}
-
-@Composable
 fun CameraTab(onBack: () -> Unit) {
     var logOpen by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {

@@ -141,9 +141,20 @@ class Tiff16Writer(ch: FileChannel, val width: Int, val height: Int, private val
         pending = buf; pendingRows = have
     }
 
-    fun finish(extra: List<TagValue> = emptyList()) {
+    /**
+     * Ends the file. [thumb] (8-bit RGB, ≤ 1024 px) goes into a SubIFD marked as reduced
+     * resolution (NewSubFileType 1), so viewers that cannot decode 16-bit TIFF still get a preview.
+     */
+    fun finish(extra: List<TagValue> = emptyList(), thumb: Thumb? = null) {
         if (pendingRows > 0) img.writeStrip(pending)
         img.close()
+        val sub = thumb?.let { t ->
+            val ti = w.image(t.width, t.height, 3, 8, compression = 8, rowsPerStrip = t.height)
+            val b = ByteArray(t.width * t.height * 3)
+            for (i in 0 until t.width * t.height) { val c = t.argb[i]; b[i * 3] = (c shr 16).toByte(); b[i * 3 + 1] = (c shr 8).toByte(); b[i * 3 + 2] = c.toByte() }
+            ti.writeStrip(b); ti.close()
+            ti.baseTags() + listOf(TagValue.longs(TiffTag.NEW_SUBFILE_TYPE, 1), TagValue.shorts(TiffTag.PHOTOMETRIC, 2))
+        }
         w.finish(img.baseTags() + listOf(
             TagValue.shorts(TiffTag.PHOTOMETRIC, 2),
             TagValue.ascii(TiffTag.IMAGE_DESCRIPTION, description),
@@ -151,6 +162,27 @@ class Tiff16Writer(ch: FileChannel, val width: Int, val height: Int, private val
             TagValue.shorts(TiffTag.ORIENTATION, orientation),
             TagValue.rationals(TiffTag.X_RESOLUTION, 300.0), TagValue.rationals(TiffTag.Y_RESOLUTION, 300.0),
             TagValue.shorts(TiffTag.RESOLUTION_UNIT, 2),
-        ) + extra)
+        ) + extra, sub)
     }
+
+    class Thumb(val width: Int, val height: Int, val argb: IntArray)
+}
+
+/** Collects a small ARGB preview from strips (nearest neighbour), e.g. for TIFF thumbnails. */
+class ThumbCollector(srcW: Int, srcH: Int, maxSide: Int = 1024) {
+    private val k = maxOf(1, (maxOf(srcW, srcH) + maxSide - 1) / maxSide)
+    val width = srcW / k
+    val height = srcH / k
+    val argb = IntArray(width * height)
+
+    /** [px]: ARGB of a strip starting at source row [y0], [rows] rows of [srcWidth]. */
+    fun add(y0: Int, rows: Int, srcWidth: Int, px: IntArray) {
+        for (r in 0 until rows) {
+            val y = y0 + r
+            if (y % k != 0 || y / k >= height) continue
+            for (x in 0 until width) argb[(y / k) * width + x] = px[r * srcWidth + x * k]
+        }
+    }
+
+    fun thumb() = Tiff16Writer.Thumb(width, height, argb)
 }

@@ -1,6 +1,6 @@
 # STATUS
 
-*Atualizado: 20/12/2026, marco N3 (v0.5.0) do prompt v2.*
+*Atualizado: 20/12/2026, marco N4 (v0.6.0) do prompt v2.*
 
 Legenda: **[testado no CI]** passou em teste automatizado na JVM · **[testado no emulador do CI]** passou em teste instrumentado · **[precisa de teste no aparelho]** compila, lógica pronta, nunca rodou num S25U · **[não implementado]**.
 
@@ -71,9 +71,41 @@ Legenda: **[testado no CI]** passou em teste automatizado na JVM · **[testado n
   - Usar este `.cube`.
 - Vídeos exportados e `.cube` salvos entram na Galeria com metadados, sem reiniciar **[precisa de teste no aparelho]**.
 
+### N4. Foto Log + RAW (v0.6.0)
+- `core-image` (JVM) **[testado no CI]**:
+  - TIFF de ida e volta, com miniatura em SubIFD;
+  - Lossless JPEG;
+  - leitor DNG (sem compressão, Deflate e LJ92 em SubIFD);
+  - cor do DNG (cinza, cores, Kelvin, conta-gotas);
+  - demosaic (PSNR 47 dB);
+  - Foto Log (cinza 18% no código 540);
+  - fusão (deslocamento recuperado, ruído ×1,82 com 4 quadros).
+- Medido: fusão de 8 × 12,5 MP em 1,2 s na JVM do contêiner **[medido]**; no S25U **[precisa de teste no aparelho]**.
+- Revelar **[precisa de teste no aparelho]**:
+  - entradas: DNG, JPEG/HEIC/Ultra HDR por faixas, TIFF Log;
+  - prévia rápida;
+  - controles: exposição, Kelvin, tint, conta-gotas (DNG), nitidez, ruído;
+  - look, pilha de LUTs, ajustes, recorte e giro;
+  - antes e depois, falsa cor, histograma.
+- Saídas da revelação, em fila com notificação e todas na Galeria agrupadas **[precisa de teste no aparelho]**:
+  - JPEG Display P3;
+  - Ultra HDR;
+  - TIFF 16 com look (sRGB, P3 ou 2020);
+  - Foto Log TIFF e JPEG;
+  - cópia do DNG.
+- Câmera da Foto (Camera2) **[precisa de teste no aparelho]**:
+  - modos Log + RAW, Máxima qualidade (fusão), Retrato, Noite, Máxima resolução e JPEG, só os que a lente libera;
+  - lentes 0,6×, 1×, 3×, 5× (o que o aparelho expuser);
+  - modo manual com mostradores de ISO, velocidade, Kelvin, foco e EV;
+  - toque para focar, pinça para zoom;
+  - grade, nível, cronômetro, falsa cor e zebra, histograma;
+  - disparador que muda de forma.
+- A Galeria mostra os TIFF de 16 bits pela miniatura embutida **[testado no CI]** (leitura) / **[precisa de teste no aparelho]** (tela).
+
 ## Pendente
-- **Telas provisórias até N4/N5:** as abas Foto e Câmera só oferecem abrir a câmera da Samsung. Isso é substituído nos próximos marcos.
-- N4 Foto Log + RAW, N5 Câmera de vídeo, N6 Acabamento.
+- **Tela provisória até N5:** a aba Câmera só oferece gravar em Samsung Log pela câmera da Samsung.
+- N5 Câmera de vídeo, N6 Acabamento.
+- Teste instrumentado da revelação (DNG/JPEG sintético no emulador) (N6).
 - Teste instrumentado da Galeria com itens falsos no MediaStore (N6, emulador do CI).
 - Pendências antigas que continuam:
   - teste instrumentado do transcodificador (N6, emulador no CI);
@@ -87,9 +119,10 @@ git fetch origin
 git tag v0.2.0 f93c6e7 && git push origin v0.2.0
 git tag v0.3.0 a4cda31 && git push origin v0.3.0
 git tag v0.4.0 428eef0 && git push origin v0.4.0
-git tag v0.5.0 <commit "feat(gallery)" no git log> && git push origin v0.5.0
+git tag v0.5.0 1783b5b && git push origin v0.5.0
+git tag v0.6.0 <commit "feat(photo)" no git log> && git push origin v0.6.0
 ```
 (`v0.1.0` já existe.) Cada tag dispara o CI, que cria a Release com o APK assinado. Lembrete: se a chave do CI for renovada (cache expirado), desinstale a versão anterior antes de instalar a nova.
 
 ## Próximo passo
-N4: Foto Log + RAW (leitor DNG próprio, demosaic, Foto Log TIFF 16 bits, revelação com pilha de LUTs, fusão RAW estilo HDR+, câmera de foto com Camera2).
+N5: Câmera de vídeo (Camera2 manual, HLG10 HEVC 10 bits, monitor com o mesmo LookPipeline, Auto-ETTR, áudio AAC, serviço câmera+microfone).

@@ -26,6 +26,7 @@ kotlin {
 
 dependencies {
     api(project(":core-ui"))
+    api(project(":core-image"))
     implementation(libs.media3.exoplayer)
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)

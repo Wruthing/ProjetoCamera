@@ -120,12 +120,36 @@ object MediaRegistry {
         return out
     }
 
+    /**
+     * Preview of our 16-bit TIFFs (Android cannot decode them): the 8-bit reduced image the app
+     * stores in a SubIFD (NewSubFileType 1), or the main image read and subsampled.
+     */
+    fun tiffPreview(ctx: Context, uri: Uri): Bitmap? = runCatching {
+        val pfd = ctx.contentResolver.openFileDescriptor(uri, "r") ?: return null
+        pfd.use {
+            java.io.FileInputStream(it.fileDescriptor).channel.use { ch ->
+                val t = br.com.projetocamera.image.TiffReader(ch)
+                val small = t.allIfds().filter { i -> i.samplesPerPixel >= 3 }.minByOrNull { i -> i.width.toLong() * i.height } ?: return null
+                val s = t.readSamples(small)
+                val w = small.width; val h = small.height; val spp = small.samplesPerPixel
+                val shift = if (small.bitsPerSample == 16) 8 else 0
+                val px = IntArray(w * h) { p ->
+                    fun c(k: Int) = ((s[p * spp + k].toInt() and 0xffff) shr shift).coerceIn(0, 255)
+                    (0xff shl 24) or (c(0) shl 16) or (c(1) shl 8) or c(2)
+                }
+                Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+            }
+        }
+    }.onFailure { ErrorLog.record("gallery.tiff", it) }.getOrNull()
+
     /** Thumbnail (cached). Media uses the system thumbnailer; .cube renders the chart through the LUT. */
     suspend fun thumbnail(ctx: Context, item: GalleryItem, px: Int): Bitmap? = withContext(Dispatchers.IO) {
         val key = "${item.key}|$px"
         thumbs.get(key)?.let { return@withContext it }
         val bmp = runCatching {
-            if (item.type == ItemType.CUBE) {
+            if (item.row.name.lowercase().let { it.endsWith(".tif") || it.endsWith(".tiff") }) {
+                tiffPreview(ctx, Uri.parse(item.uri))
+            } else if (item.type == ItemType.CUBE) {
                 val cube = ctx.contentResolver.openInputStream(Uri.parse(item.uri))!!.use { CubeParser.parse(it) }
                 val base = LutFactory.base(17, 2.4, LookCatalog.presets.base)
                 Bitmap.createBitmap(LutThumbs.render(SyntheticChart.render(160, 90), cube, LutSpace.SAMSUNG_LOG, base), 160, 90, Bitmap.Config.ARGB_8888)

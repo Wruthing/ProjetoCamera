@@ -181,7 +181,7 @@ private fun AppNavHost(nav: NavHostController, app: App) {
             val uris = remember { Incoming.take(IncomingKind.VIDEO) }
             StudioScreen(initialUris = uris, onOpenGallery = { nav.navigateTab(GalleryRoute) }, onManageLuts = { nav.navigate(LutLibraryRoute) })
         }
-        composable<PhotoRoute> { PhotoTab(onBack = { nav.popBackStack() }) }
+        composable<PhotoRoute> { br.com.projetocamera.photo.PhotoScreen(onExit = { nav.popBackStack() }, onOpenGallery = { nav.navigateTab(GalleryRoute) }) }
         composable<CameraRoute> { CameraTab(onBack = { nav.popBackStack() }) }
         composable<GalleryRoute> {
             br.com.projetocamera.gallery.GalleryScreen(onOpenStudio = { nav.navigateTab(StudioRoute) }, onOpenPhoto = { nav.navigateTab(PhotoRoute) })

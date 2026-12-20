@@ -370,6 +370,7 @@ private fun ActionChip(icon: androidx.compose.ui.graphics.vector.ImageVector, la
 private suspend fun decodeForScreen(ctx: android.content.Context, item: GalleryItem, maxSide: Int): Bitmap? = withContext(Dispatchers.IO) {
     runCatching {
         if (item.type == ItemType.CUBE) return@runCatching MediaRegistry.thumbnail(ctx, item, 512)
+        if (item.row.name.lowercase().let { it.endsWith(".tif") || it.endsWith(".tiff") }) return@runCatching MediaRegistry.tiffPreview(ctx, Uri.parse(item.uri))
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(ctx.contentResolver, Uri.parse(item.uri))) { d, info, _ ->
             val s = info.size
             val k = maxOf(1, maxOf(s.width, s.height) / maxSide)

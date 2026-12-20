@@ -156,6 +156,27 @@ class TiffAndLogTest {
         }
     }
 
+    @Test fun tiffThumbnailSubIfd() {
+        val f = Fixtures.tmp("th.tif")
+        val w = 64; val h = 48
+        Fixtures.rw(f).use { ch ->
+            val tw = Tiff16Writer(ch, w, h, PhotoLog.DESCRIPTION)
+            tw.write(h, ByteArray(w * h * 6) { 7 })
+            val tc = ThumbCollector(w, h, 16)
+            tc.add(0, h, w, IntArray(w * h) { 0xff102030.toInt() })
+            tw.finish(thumb = tc.thumb())
+        }
+        Fixtures.ro(f).use { ch ->
+            val all = TiffReader(ch).allIfds()
+            assertEquals(2, all.size)
+            val small = all.minByOrNull { it.width }!!
+            assertEquals(1, small.int(TiffTag.NEW_SUBFILE_TYPE)); assertEquals(16, small.width); assertEquals(12, small.height)
+            val px = TiffReader(ch).readSamples(small)
+            assertEquals(0x10, px[0].toInt()); assertEquals(0x20, px[1].toInt()); assertEquals(0x30, px[2].toInt())
+            assertTrue(all.first().entries[TiffTag.IMAGE_DESCRIPTION]!!.string().contains("Foto Log"))
+        }
+    }
+
     @Test fun photoLogGreyAt540() {
         val code = PhotoLog.code(0.18f) * 1023
         assertTrue(abs(code - 540) <= 1, "cinza 18% em $code")
