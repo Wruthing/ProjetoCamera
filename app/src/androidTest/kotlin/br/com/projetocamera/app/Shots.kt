@@ -20,5 +20,7 @@ object Shots {
     fun prepareApp() {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         File(ctx.filesDir, "app.json").writeText("""{"dynamicColor":false,"probeOffered":true,"tutorialDone":true}""")
+        // the Application already loaded its preferences when the test process started
+        (ctx.applicationContext as App).prefs.update { it.copy(probeOffered = true, tutorialDone = true) }
     }
 }
