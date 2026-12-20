@@ -1,0 +1,308 @@
+package br.com.projetocamera.image
+
+import br.com.projetocamera.color.ColorMath
+import br.com.projetocamera.color.Mat3
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.RandomAccessFile
+import java.nio.channels.FileChannel
+import java.nio.file.Files
+import java.nio.file.StandardOpenOption
+import kotlin.math.abs
+import kotlin.math.log10
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+object Report {
+    fun line(s: String) {
+        val p = System.getProperty("image.report") ?: return
+        File(p).appendText(s + "\n")
+    }
+}
+
+/** Test fixtures: synthetic scenes, mosaics and a minimal Lossless JPEG encoder. */
+object Fixtures {
+    fun tmp(name: String): File = Files.createTempDirectory("img").toFile().resolve(name)
+    fun rw(f: File): FileChannel = FileChannel.open(f.toPath(), StandardOpenOption.CREATE, StandardOpenOption.READ, StandardOpenOption.WRITE)
+    fun ro(f: File): FileChannel = RandomAccessFile(f, "r").channel
+
+    /** Camera whose native RGB is linear BT.709 (CM = XYZ->709, calibrated at D65). */
+    val color709 = DngColor(
+        colorMatrix1 = ColorMath.M709_XYZ.inverse(), colorMatrix2 = null, forwardMatrix1 = null, forwardMatrix2 = null,
+        illuminant1 = 21, illuminant2 = 0, asShotNeutral = doubleArrayOf(1.0, 1.0, 1.0), asShotWhiteXy = null, baselineExposure = 0.0,
+    )
+
+    /** Smooth coloured scene (linear 709) with an 18% grey square in the middle. */
+    fun scene(x: Int, y: Int, w: Int, h: Int): DoubleArray {
+        if (x in w * 3 / 8 until w * 5 / 8 && y in h * 3 / 8 until h * 5 / 8) return doubleArrayOf(0.18, 0.18, 0.18)
+        val fx = x.toDouble() / w; val fy = y.toDouble() / h
+        return doubleArrayOf(0.05 + 0.5 * fx, 0.05 + 0.4 * fy, 0.05 + 0.3 * (0.5 + 0.5 * sin(fx * 6 + fy * 3)))
+    }
+
+    /** RGGB mosaic with black 64 / white 1023 (10-bit data in 16-bit), optional noise and shift. */
+    fun mosaic(w: Int, h: Int, black: Int = 64, white: Int = 1023, noise: Double = 0.0, dx: Int = 0, dy: Int = 0, seed: Int = 1, scene: (Int, Int) -> DoubleArray = { x, y -> scene(x, y, w, h) }): RawImage {
+        val rnd = Random(seed)
+        val cfa = intArrayOf(0, 1, 1, 2)
+        val s = ShortArray(w * h)
+        for (y in 0 until h) for (x in 0 until w) {
+            val c = cfa[((y and 1) shl 1) or (x and 1)]
+            var v = scene((x + dx).coerceIn(0, w - 1), (y + dy).coerceIn(0, h - 1))[c]
+            if (noise > 0) v += rnd.nextGaussian() * noise
+            s[y * w + x] = (black + v.coerceIn(0.0, 1.0) * (white - black) + 0.5).toInt().toShort()
+        }
+        return RawImage(w, h, s, 1, cfa, DoubleArray(4) { black.toDouble() }, white.toDouble(), color709)
+    }
+
+    private fun Random.nextGaussian(): Double {
+        var u: Double; var v: Double; var s: Double
+        do { u = nextDouble() * 2 - 1; v = nextDouble() * 2 - 1; s = u * u + v * v } while (s >= 1 || s == 0.0)
+        return u * sqrt(-2 * kotlin.math.ln(s) / s)
+    }
+
+    /** Minimal Lossless JPEG encoder (predictor 1) used only to build test DNGs. */
+    fun lj92(samples: ShortArray, w: Int, h: Int, nf: Int): ByteArray {
+        val lens = intArrayOf(2, 3, 3, 3, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)
+        val counts = IntArray(16); lens.forEach { counts[it - 1]++ }
+        val order = (0..16).sortedWith(compareBy({ lens[it] }, { it }))
+        val code = IntArray(17); var c = 0; var prev = lens[order[0]]
+        for ((k, sym) in order.withIndex()) {
+            if (k > 0) { c++; c = c shl (lens[sym] - prev) }
+            prev = lens[sym]; code[sym] = c
+        }
+        val out = ByteArrayOutputStream()
+        fun u8(v: Int) = out.write(v and 0xff)
+        fun u16(v: Int) { u8(v shr 8); u8(v) }
+        u16(0xFFD8)
+        u16(0xFFC3); u16(8 + 3 * nf); u8(16); u16(h); u16(w); u8(nf); for (i in 0 until nf) { u8(i + 1); u8(0x11); u8(0) }
+        u16(0xFFC4); u16(2 + 1 + 16 + 17); u8(0); counts.forEach { u8(it) }; order.forEach { u8(it) }
+        u16(0xFFDA); u16(6 + 2 * nf); u8(nf); for (i in 0 until nf) { u8(i + 1); u8(0) }; u8(1); u8(0); u8(0)
+        var acc = 0L; var n = 0
+        fun put(v: Int, bits: Int) {
+            acc = (acc shl bits) or (v.toLong() and ((1L shl bits) - 1)); n += bits
+            while (n >= 8) { val b = ((acc shr (n - 8)) and 0xff).toInt(); u8(b); if (b == 0xFF) u8(0); n -= 8 }
+        }
+        val row = w * nf
+        for (y in 0 until h) for (x in 0 until w) for (k in 0 until nf) {
+            val i = y * row + x * nf + k
+            val pred = when { y == 0 && x == 0 -> 32768; y == 0 -> samples[i - nf].toInt() and 0xffff; x == 0 -> samples[i - row].toInt() and 0xffff; else -> samples[i - nf].toInt() and 0xffff }
+            var d = ((samples[i].toInt() and 0xffff) - pred) and 0xffff
+            if (d >= 32768) d -= 65536
+            val t = if (d == -32768) 16 else if (d == 0) 0 else 32 - Integer.numberOfLeadingZeros(abs(d))
+            put(code[t], lens[t])
+            if (t in 1..15) put(if (d > 0) d else d + (1 shl t) - 1, t)
+        }
+        if (n > 0) put(0x7f, 8 - n)
+        u16(0xFFD9)
+        return out.toByteArray()
+    }
+
+    /** CFA DNG with the raw in a SubIFD and a tiny thumbnail in IFD0, raw data as Lossless JPEG strips. */
+    fun dngLj92(f: File, raw: RawImage) {
+        rw(f).use { ch ->
+            val tw = TiffWriter(ch)
+            val rps = 32
+            val img = tw.image(raw.width, raw.height, 1, 16, compression = 7, rowsPerStrip = rps)
+            var y = 0
+            while (y < raw.height) {
+                val rows = minOf(rps, raw.height - y)
+                val part = raw.samples.copyOfRange(y * raw.width, (y + rows) * raw.width)
+                // two components per LJ92 row (width/2 × 2), the usual DNG layout
+                img.writeEncoded(lj92(part, raw.width / 2, rows, 2))
+                y += rows
+            }
+            val thumb = tw.image(4, 4, 3, 8, compression = 1, rowsPerStrip = 4)
+            thumb.writeStrip(ByteArray(48) { 100 })
+            val sub = img.baseTags() + listOf(
+                TagValue.longs(TiffTag.NEW_SUBFILE_TYPE, 0), TagValue.shorts(TiffTag.PHOTOMETRIC, 32803),
+                TagValue.shorts(TiffTag.CFA_REPEAT_PATTERN_DIM, 2, 2), TagValue.bytes(TiffTag.CFA_PATTERN, *raw.cfa),
+                TagValue.longs(TiffTag.BLACK_LEVEL, raw.black[0].toLong()), TagValue.longs(TiffTag.WHITE_LEVEL, raw.white.toLong()),
+            )
+            val ifd0 = thumb.baseTags() + listOf(
+                TagValue.longs(TiffTag.NEW_SUBFILE_TYPE, 1), TagValue.shorts(TiffTag.PHOTOMETRIC, 2),
+                TagValue.bytes(TiffTag.DNG_VERSION, 1, 4, 0, 0),
+                TagValue.srationals(TiffTag.COLOR_MATRIX_1, *raw.color.colorMatrix1!!.toList().flatten().toDoubleArray()),
+                TagValue.shorts(TiffTag.CALIBRATION_ILLUMINANT_1, 21),
+                TagValue.rationals(TiffTag.AS_SHOT_NEUTRAL, 1.0, 1.0, 1.0),
+            )
+            tw.finish(ifd0, sub)
+        }
+    }
+}
+
+class TiffAndLogTest {
+    @Test fun tiff16RoundTrip() {
+        val f = Fixtures.tmp("t.tif")
+        val w = 37; val h = 70
+        val data = java.nio.ByteBuffer.allocate(w * h * 6).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        for (i in 0 until w * h * 3) data.putShort(((i * 977) and 0xffff).toShort())
+        Fixtures.rw(f).use { ch ->
+            val tw = Tiff16Writer(ch, w, h, "teste", rowsPerStrip = 16)
+            val arr = data.array()
+            tw.write(25, arr.copyOfRange(0, 25 * w * 6)); tw.write(h - 25, arr.copyOfRange(25 * w * 6, arr.size))
+            tw.finish()
+        }
+        Fixtures.ro(f).use { ch ->
+            val r = TiffReader(ch)
+            val ifd = r.ifds[0]
+            assertEquals(w, ifd.width); assertEquals(h, ifd.height); assertEquals(3, ifd.samplesPerPixel)
+            assertEquals("teste", ifd[TiffTag.IMAGE_DESCRIPTION]!!.string())
+            val s = r.readSamples(ifd)
+            for (i in 0 until w * h * 3) assertEquals(((i * 977) and 0xffff).toShort(), s[i], "amostra $i")
+        }
+    }
+
+    @Test fun photoLogGreyAt540() {
+        val code = PhotoLog.code(0.18f) * 1023
+        assertTrue(abs(code - 540) <= 1, "cinza 18% em $code")
+        val strip = SceneStrip(0, 1, 5, floatArrayOf(0.18f, 0.18f, 0.18f, 0f, 0f, 0f, 1f, 1f, 1f, 4f, 4f, 4f, 12f, 12f, 12f))
+        val b = java.nio.ByteBuffer.wrap(PhotoLog.encode16(strip)).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val lin = doubleArrayOf(0.18, 0.0, 1.0, 4.0, 12.0)
+        for (i in lin.indices) {
+            val got = (b.getShort(i * 6).toInt() and 0xffff) / 65535.0
+            assertEquals(ColorMath.samsungLogEncode(lin[i]), got, 1.0 / 65535)
+        }
+        Report.line("Foto Log: cinza 18%% -> código %.2f de 1023 (meta 540±1)".format(code))
+    }
+}
+
+class DngTest {
+    private fun develop(raw: RawImage, p: DevelopParams = DevelopParams(), scale: Int = 1) = RawDeveloper(raw, p).developAll(scale)
+
+    private fun at(s: SceneStrip, x: Int, y: Int) = DoubleArray(3) { s.rgb[(y * s.width + x) * 3 + it].toDouble() }
+
+    @Test fun dngWriterReaderDevelopsGreyAndColour() {
+        for (comp in listOf(1, 8)) {
+            val src = Fixtures.mosaic(128, 96)
+            val f = Fixtures.tmp("a.dng")
+            Fixtures.rw(f).use { DngWriter.write(it, src, compression = comp) }
+            val raw = Fixtures.ro(f).use { DngReader.read(it).raw }
+            assertEquals(128, raw.width); assertEquals(64.0, raw.black[0]); assertEquals(1023.0, raw.white)
+            assertContentEquals(src.samples, raw.samples)
+            val out = develop(raw)
+            // grey square -> BT.2020 grey 0.18
+            val g = at(out, 64, 48)
+            for (c in 0..2) assertEquals(0.18, g[c], 0.004, "cinza canal $c (compressão $comp)")
+            // coloured area -> 709 converted to 2020
+            val x = 20; val y = 10
+            val ref = Fixtures.scene(x, y, 128, 96).also { ColorMath.M709_TO_2020.applyInPlace(it) }
+            val got = at(out, x, y)
+            for (c in 0..2) assertEquals(ref[c], got[c], 0.01, "cor canal $c")
+        }
+    }
+
+    @Test fun lj92DngInSubIfd() {
+        val src = Fixtures.mosaic(96, 64, noise = 0.01)
+        val f = Fixtures.tmp("lj.dng")
+        Fixtures.dngLj92(f, src)
+        val raw = Fixtures.ro(f).use { DngReader.read(it).raw }
+        assertContentEquals(src.samples, raw.samples)
+        assertEquals(96, raw.width)
+    }
+
+    @Test fun lj92AllPredictorsDecode() {
+        val w = 33; val h = 9
+        val s = ShortArray(w * h * 2) { ((it * 31) xor (it shr 3)).toShort() }
+        val d = Lj92.decode(Fixtures.lj92(s, w, h, 2))
+        assertContentEquals(s, d.samples)
+    }
+
+    @Test fun demosaicQuality() {
+        val w = 160; val h = 120
+        val raw = Fixtures.mosaic(w, h)
+        val out = develop(raw)
+        var se = 0.0; var n = 0
+        for (y in 4 until h - 4) for (x in 4 until w - 4) {
+            val ref = Fixtures.scene(x, y, w, h).also { ColorMath.M709_TO_2020.applyInPlace(it) }
+            val got = at(out, x, y)
+            for (c in 0..2) { val d = ref[c] - got[c]; se += d * d; n++ }
+        }
+        val psnr = 10 * log10(1.0 / (se / n))
+        Report.line("Demosaic direcional (Hamilton-Adams + diferença de cor) em cena sintética: PSNR %.1f dB".format(psnr))
+        assertTrue(psnr > 35, "PSNR $psnr")
+    }
+
+    @Test fun kelvinAndEyedropper() {
+        // a tungsten-lit grey seen by the 709 camera: camera RGB of grey = 709 of illuminant A white
+        val aXyz = CameraColor.xyToXyz(ColorMath.cctToXy(2856.0))
+        val camGrey = ColorMath.M709_XYZ.inverse().times(aXyz).let { v -> val m = v.max(); DoubleArray(3) { v[it] / m } }
+        val raw = Fixtures.mosaic(64, 64) { _, _ -> DoubleArray(3) { camGrey[it] * 0.3 } }
+        val picked = develop(raw, DevelopParams(pickedNeutral = camGrey))
+        val k = develop(raw, DevelopParams(kelvin = 2856.0))
+        for (s in listOf(picked, k)) {
+            val v = at(s, 32, 32)
+            assertTrue(abs(v[0] - v[1]) < 0.01 * v[1] + 1e-3 && abs(v[2] - v[1]) < 0.02 * v[1] + 1e-3, "cinza neutro: ${v.toList()}")
+        }
+    }
+
+    @Test fun binnedPreviewMatchesFull() {
+        val raw = Fixtures.mosaic(128, 96)
+        val full = develop(raw); val half = develop(raw, scale = 2)
+        val a = at(full, 64, 48); val b = at(half, 32, 24)
+        for (c in 0..2) assertEquals(a[c], b[c], 0.004)
+    }
+
+    @Test fun lookApplierGreyAndSpaces() {
+        val id = br.com.projetocamera.color.Lut3D.identity(17)
+        val la = LookApplier(id, id, 1.0, 2.4)
+        val v = DoubleArray(3); val t = DoubleArray(3)
+        la.display(0.18f, 0.18f, 0.18f, v, t)
+        assertEquals(PhotoLog.code(0.18f).toDouble(), v[0], 1e-6) // identity LUT returns the log code
+        val w = doubleArrayOf(1.0, 1.0, 1.0); la.toSpace(w, OutputSpace.DISPLAY_P3)
+        for (c in 0..2) assertEquals(1.0, w[c], 1e-6)
+    }
+}
+
+class FusionTest {
+    @Test fun recoversKnownShiftAndReducesNoise() {
+        val w = 512; val h = 384
+        val sceneTex: (Int, Int) -> DoubleArray = { x, y ->
+            val v = 0.25 + 0.2 * sin(x * 0.21) * sin(y * 0.17) + 0.1 * sin((x + 2 * y) * 0.05)
+            doubleArrayOf(v, v * 0.9, v * 0.8)
+        }
+        val shifts = listOf(0 to 0, 6 to -4, -8 to 2, 4 to 6)
+        val noise = 0.02
+        val frames = shifts.mapIndexed { i, (dx, dy) -> Fixtures.mosaic(w, h, noise = noise, dx = dx, dy = dy, seed = i + 1, scene = sceneTex) }
+        val t0 = System.nanoTime()
+        val r = BurstFusion.fuse(frames, noiseS = 0.0, noiseO = noise * noise)
+        val ms = (System.nanoTime() - t0) / 1e6
+        // alt(x) = scene(x + shift): the matching block is at -shift, i.e. -shift/2 in half-res units
+        for ((k, s) in shifts.drop(1).withIndex()) {
+            val mv = r.motions[k]
+            var ok = 0; var tot = 0
+            for (ty in 1 until r.tilesY - 1) for (tx in 1 until r.tilesX - 1) {
+                val t = ty * r.tilesX + tx; tot++
+                if (mv[t * 2] == -s.first / 2 && mv[t * 2 + 1] == -s.second / 2) ok++
+            }
+            assertTrue(ok >= tot * 0.9, "quadro ${k + 1}: $ok de $tot blocos com o deslocamento certo")
+        }
+        // noise in the merged frame vs a single frame (flat-ish green sites, inner area)
+        fun residual(raw: RawImage): Double {
+            var se = 0.0; var n = 0
+            for (y in 32 until h - 32) for (x in 32 until w - 32) if (raw.cfaAt(x, y) == 1) {
+                val d = raw.norm(x, y) - sceneTex(x, y)[1]; se += d * d; n++
+            }
+            return sqrt(se / n)
+        }
+        val single = residual(frames[0]); val merged = residual(r.raw)
+        Report.line("Fusão de 4 quadros 512×384 em %.0f ms: ruído %.4f -> %.4f (×%.2f)".format(ms, single, merged, single / merged))
+        assertTrue(single / merged > 1.6, "redução de ruído ${single / merged}")
+    }
+}
+
+/** Measures (does not assert) the original acceptance: 8 RAW frames of 12 MP fused. */
+class FusionBenchmark {
+    @Test fun eightFrames12mp() {
+        val w = 4080; val h = 3060
+        val base = Fixtures.mosaic(w, h, noise = 0.01) { x, y -> val v = 0.2 + 0.1 * sin(x * 0.01) * sin(y * 0.013); doubleArrayOf(v, v, v) }
+        val frames = List(8) { i -> if (i == 0) base else RawImage(w, h, base.samples, 1, base.cfa, base.black, base.white, base.color) }
+        val t0 = System.nanoTime()
+        BurstFusion.fuse(frames, noiseS = 0.0, noiseO = 1e-4)
+        val s = (System.nanoTime() - t0) / 1e9
+        Report.line("Fusão 8 × 12,5 MP (4080×3060) na JVM do CI com ${Runtime.getRuntime().availableProcessors()} núcleos: %.1f s (meta do prompt original: < 5 s no S25U)".format(s))
+    }
+}

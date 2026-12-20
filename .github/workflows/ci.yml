@@ -84,7 +84,7 @@ jobs:
           export SIGNING_KEY_PASSWORD=$SIGNING_STORE_PASSWORD
           ./gradlew --no-daemon --stacktrace \
             -PappVersion=${{ steps.ver.outputs.name }} -PappVersionCode=${{ steps.ver.outputs.code }} \
-            :core-color:test lint testDebugUnitTest assembleRelease
+            :core-color:test :core-image:test lint testDebugUnitTest assembleRelease
           APK=app/build/outputs/apk/release/app-release.apk
           mkdir -p out && cp "$APK" "out/ProjetoCamera-${{ steps.ver.outputs.name }}.apk"
           SIZE=$(stat -c %s "$APK"); echo "APK: $((SIZE/1024/1024)) MB"
@@ -106,6 +106,8 @@ jobs:
         run: |
           echo "## Paridade de cor (core-color)" >> "$GITHUB_STEP_SUMMARY"
           cat core-color/build/parity-report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "(sem relatório)" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Imagem (core-image)" >> "$GITHUB_STEP_SUMMARY"
+          cat core-image/build/image-report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "(sem relatório)" >> "$GITHUB_STEP_SUMMARY"
           echo "## Permissões do APK" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"; cat out/permissoes.txt >> "$GITHUB_STEP_SUMMARY" 2>/dev/null; echo '```' >> "$GITHUB_STEP_SUMMARY"
 
@@ -115,6 +117,7 @@ jobs:
           path: |
             out/
             core-color/build/parity-report.md
+            core-image/build/image-report.md
 
       - uses: actions/upload-artifact@v4
         if: failure()
