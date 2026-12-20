@@ -93,6 +93,11 @@ fun StudioScreen(initialUris: List<Uri>, onOpenGallery: () -> Unit = {}, onManag
         val more = Incoming.take(IncomingKind.VIDEO)
         if (more.isNotEmpty()) vm.addUris(more)
     }
+    // reopened from the Gallery: restore look, intensity, adjustments, gamma and stack
+    val restore by Incoming.restore.collectAsStateWithLifecycle()
+    LaunchedEffect(restore) {
+        restore?.takeIf { it.first == IncomingKind.VIDEO }?.let { vm.applyPreset(it.second); Incoming.restore.value = null }
+    }
     // .cube / .zip / preset shared from another app: import and open the LUT tab
     LaunchedEffect(incoming[IncomingKind.LUT]) {
         val luts = Incoming.take(IncomingKind.LUT)

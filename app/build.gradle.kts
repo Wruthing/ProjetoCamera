@@ -66,6 +66,7 @@ dependencies {
     implementation(project(":photo"))
     implementation(project(":probe"))
     implementation(project(":core-ui"))
+    implementation(project(":gallery"))
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.core.splashscreen)
     debugImplementation(libs.androidx.compose.ui.tooling)

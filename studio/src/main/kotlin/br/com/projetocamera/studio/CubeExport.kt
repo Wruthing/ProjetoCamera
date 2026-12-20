@@ -9,6 +9,10 @@ import br.com.projetocamera.color.LookAdjust
 import br.com.projetocamera.color.LookCatalog
 import br.com.projetocamera.color.LutStack
 import br.com.projetocamera.color.StackStep
+import br.com.projetocamera.color.StackEntry
+import br.com.projetocamera.gallery.ItemMeta
+import br.com.projetocamera.gallery.ItemType
+import br.com.projetocamera.gallery.MediaRegistry
 
 object CubeExport {
     /**
@@ -16,7 +20,7 @@ object CubeExport {
      * Samsung Log input, to Downloads/ProjetoCamera. Intensity is mixed node by node with Base 0
      * in output-code space, exactly like the shader (D9, D14).
      */
-    fun save(ctx: Context, lookId: String, intensity: Double, adjust: LookAdjust, gamma: Double, n: Int, steps: List<StackStep> = emptyList()): Uri {
+    fun save(ctx: Context, lookId: String, intensity: Double, adjust: LookAdjust, gamma: Double, n: Int, steps: List<StackStep> = emptyList(), stack: List<StackEntry> = emptyList()): Uri {
         val choice = LookCatalog.byId(lookId)
         val (look, base) = LutStack.build(choice, n, gamma, adjust, steps)
         val pct = (intensity * 100).toInt()
@@ -31,6 +35,10 @@ object CubeExport {
         }
         val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: error(name)
         ctx.contentResolver.openOutputStream(uri)!!.bufferedWriter().use { lut.writeCube(it) }
+        runCatching {
+            MediaRegistry.init(ctx)
+            MediaRegistry.register(uri, ItemMeta(uri = "", tipo = ItemType.CUBE, lookId = lookId, intensidade = intensity, ajustes = adjust, gama = gamma, pilha = stack))
+        }
         return uri
     }
 }

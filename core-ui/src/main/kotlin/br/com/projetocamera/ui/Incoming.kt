@@ -15,6 +15,12 @@ enum class IncomingKind { VIDEO, PHOTO, LUT, UNKNOWN }
  * takes its list with [take] so a rotation or a second visit does not import twice.
  */
 object Incoming {
+    /**
+     * Settings to restore when a file is reopened from the Gallery ("Abrir no Estúdio" / "Revelar
+     * de novo"): look, intensity, adjustments, gamma and LUT stack. Taken once by the destination.
+     */
+    val restore = MutableStateFlow<Pair<IncomingKind, br.com.projetocamera.color.UserPreset>?>(null)
+
     private val pending = MutableStateFlow<Map<IncomingKind, List<Uri>>>(emptyMap())
     val state: StateFlow<Map<IncomingKind, List<Uri>>> = pending
 

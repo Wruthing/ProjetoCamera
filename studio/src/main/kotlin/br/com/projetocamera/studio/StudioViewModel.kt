@@ -273,7 +273,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
                 input = inputFor(p, c), exposureEv = p.exposure.toDouble(),
                 fullRangeYuv = c.colorRange == MediaFormat.COLOR_RANGE_FULL,
                 gamma = p.gamma, targetFps = p.fps, bitrateMbps = p.bitrate, allIntra = p.allIntra, tenBit = p.tenBit,
-                stack = steps,
+                stack = steps, stackEntries = p.stack,
             )
         })
         _ui.update { it.copy(status = UiText.Plural(R.plurals.exp_queued, u.clips.size)) }
@@ -283,7 +283,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         val p = prefs.value
         _ui.update { it.copy(cubeBusy = true, status = UiText.of(R.string.lut_saving)) }
         viewModelScope.launch {
-            val r = runCatching { withContext(Dispatchers.Default) { CubeExport.save(ctx, p.lookId, p.intensity.toDouble(), p.adjust, p.gamma, size, LutRepo.steps(p.stack)) } }
+            val r = runCatching { withContext(Dispatchers.Default) { CubeExport.save(ctx, p.lookId, p.intensity.toDouble(), p.adjust, p.gamma, size, LutRepo.steps(p.stack), p.stack) } }
             r.onFailure { ErrorLog.record("studio.cube", it) }
             _ui.update {
                 it.copy(cubeBusy = false, status = r.fold({ UiText.of(R.string.lut_saved) }, { e -> UiText.of(R.string.lut_save_failed, e.message ?: "") }))

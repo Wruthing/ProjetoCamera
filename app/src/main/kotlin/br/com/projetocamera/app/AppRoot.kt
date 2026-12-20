@@ -183,7 +183,9 @@ private fun AppNavHost(nav: NavHostController, app: App) {
         }
         composable<PhotoRoute> { PhotoTab(onBack = { nav.popBackStack() }) }
         composable<CameraRoute> { CameraTab(onBack = { nav.popBackStack() }) }
-        composable<GalleryRoute> { SimpleGallery() }
+        composable<GalleryRoute> {
+            br.com.projetocamera.gallery.GalleryScreen(onOpenStudio = { nav.navigateTab(StudioRoute) }, onOpenPhoto = { nav.navigateTab(PhotoRoute) })
+        }
         composable<MoreRoute> {
             MoreScreen(app, onProbe = { nav.navigate(ProbeRoute) }, onDiagnostics = { nav.navigate(DiagnosticsRoute) }, onLuts = { nav.navigate(LutLibraryRoute) })
         }

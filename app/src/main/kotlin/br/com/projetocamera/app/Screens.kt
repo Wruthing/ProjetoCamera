@@ -303,22 +303,6 @@ fun CameraTab(onBack: () -> Unit) {
     if (logOpen) LogDialog(onDismiss = { logOpen = false }, onImported = { Incoming.offer(IncomingKind.VIDEO, it); logOpen = false })
 }
 
-@Composable
-fun SimpleGallery() {
-    val ctx = LocalContext.current
-    val latest by produceState<LatestMedia?>(null) { value = withContext(Dispatchers.IO) { latestMedia(ctx) } }
-    Column(Modifier.fillMaxSize().statusBarsPadding().padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-        Text(stringResource(R.string.nav_gallery), style = MaterialTheme.typography.headlineSmall)
-        val l = latest
-        if (l == null) Text(stringResource(R.string.home_latest_none))
-        else {
-            val thumb = rememberThumbnail(l.uri)
-            if (thumb != null) Image(thumb, l.name, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(20.dp)), contentScale = ContentScale.Crop)
-            Text(l.name)
-        }
-    }
-}
-
 @androidx.compose.ui.tooling.preview.Preview(showBackground = true, backgroundColor = 0xFF0F0D0A)
 @Composable
 private fun FirstRunPreview() {

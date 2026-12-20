@@ -20,6 +20,7 @@ class App : Application() {
         ErrorLog.init(this)
         CrashReporter.install(this)
         br.com.projetocamera.ui.luts.LutRepo.init(this)
+        br.com.projetocamera.gallery.MediaRegistry.init(this)
         prefs = JsonStore(File(filesDir, "app.json"), AppPrefs.serializer(), AppPrefs())
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL_WORK, getString(br.com.projetocamera.studio.R.string.svc_channel), NotificationManager.IMPORTANCE_LOW))

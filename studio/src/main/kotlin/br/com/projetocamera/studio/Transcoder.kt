@@ -24,6 +24,10 @@ import br.com.projetocamera.color.LookCatalog
 import br.com.projetocamera.color.LutFactory
 import br.com.projetocamera.color.LutStack
 import br.com.projetocamera.color.StackStep
+import br.com.projetocamera.color.StackEntry
+import br.com.projetocamera.gallery.ItemMeta
+import br.com.projetocamera.gallery.ItemType
+import br.com.projetocamera.gallery.MediaRegistry
 import br.com.projetocamera.gl.EglCore
 import br.com.projetocamera.gl.Gl
 import br.com.projetocamera.gl.LookPipeline
@@ -50,6 +54,8 @@ data class ExportSettings(
     val tenBit: Boolean = true,
     /** user LUT stack, already loaded (N2) */
     val stack: List<StackStep> = emptyList(),
+    /** ids of the stack, kept as Gallery metadata (N3) */
+    val stackEntries: List<StackEntry> = emptyList(),
 )
 
 data class ExportResult(
@@ -100,6 +106,8 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
         var st: SurfaceTexture? = null; var decSurface: Surface? = null; var encSurface: Surface? = null
         val cbThread = HandlerThread("ExportFrames").apply { start() }
         var ok = false
+        var resultTenBit = false
+        var resultBitrate = 0
         try {
             vEx.setDataSource(ctx, info.uri, null)
             val vTrack = (0 until vEx.trackCount).firstOrNull { vEx.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true }
@@ -336,6 +344,7 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
             val secs = (SystemClock.elapsedRealtime() - t0) / 1000.0
             val durS = lastVideoOutUs / 1e6
             ok = framesOut > 0
+            resultTenBit = tenBit; resultBitrate = bitrate
             return ExportResult(outUri, framesOut, secs, durS / secs.coerceAtLeast(0.001), tenBit, bitrate, warnings)
         } finally {
             runCatching { decoder?.stop() }; runCatching { decoder?.release() }
@@ -349,6 +358,15 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
             runCatching { pfd.close() }
             if (ok) {
                 ctx.contentResolver.update(outUri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
+                runCatching {
+                    MediaRegistry.init(ctx)
+                    MediaRegistry.register(outUri, ItemMeta(
+                        uri = "", tipo = ItemType.VIDEO_EXPORTADO, lookId = s.lookId, intensidade = s.intensity, ajustes = s.adjust,
+                        gama = s.gamma, pilha = s.stackEntries, entrada = s.input.id, origemUri = info.uri.toString(), origemNome = info.name,
+                        fps = s.targetFps ?: info.measuredFps.takeIf { it > 0 }, largura = info.displayWidth, altura = info.displayHeight,
+                        bits = if (resultTenBit) 10 else 8, bitrate = resultBitrate,
+                    ))
+                }
             } else {
                 runCatching { ctx.contentResolver.delete(outUri, null, null) }
             }

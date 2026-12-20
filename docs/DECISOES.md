@@ -192,6 +192,19 @@ O que se sabe **antes** da Sondagem:
 - **Presets do usuário** (`PresetStore`, `filesDir/presets/index.json`): look, intensidade, ajustes, gama e pilha. O `.projetocamera.json` leva junto o texto dos LUTs de usuário da pilha, então funciona em outro aparelho. Os ids são remapeados e as duplicatas reaproveitadas **[testado no CI]**.
   - Os presets aparecem como chips "Meus looks" acima dos controles do look, e não como cartões dentro do carrossel. Um preset não tem miniatura própria fiel: ela teria que compor a pilha inteira para cada um. Os chips também deixam claro o que é do usuário.
 
+## D15. Galeria própria (N3, v0.5.0)
+
+- **Fonte dos itens:** consulta ao `MediaStore.Files` nas pastas do app (`Movies/`, `Pictures/`, `Documents/` e `Download/ProjetoCamera/`, sem `IS_PENDING`), mais um índice próprio `filesDir/galeria.json` com o que o MediaStore não guarda: tipo, grupo do disparo, look, intensidade, ajustes, gama, pilha de LUTs, entrada, origem, fps, resolução, bits, taxa, lente, ISO, velocidade, balanço de branco, EV e favorito.
+- **Chave:** `ms:<_ID>`. O `_ID` da tabela `files` do MediaStore é único entre coleções **[oficial: MediaStore.Files]**. Assim, a URI devolvida pelo `insert` (volume `external_primary`) e a da consulta (volume `external`) casam.
+- **Reindexação:** arquivo sem metadados (feito pela v0.2.0 ou copiado para as pastas) entra com tipo deduzido pelo nome, MIME e pasta. Metadados cujo arquivo sumiu do MediaStore são apagados ao abrir **[testado no CI]**.
+- **Toda saída grava no índice:** Transcoder (vídeo exportado, com a origem para "Abrir no Estúdio") e `.cube`. Câmera e Foto gravam a partir do N4/N5. A Galeria recarrega quando o índice muda, sem reiniciar.
+- **Permissão:** nenhuma nova. Arquivos criados pelo próprio app são visíveis sem permissão. Os de uma instalação anterior aparecem se `READ_MEDIA_IMAGES/VIDEO` foi concedida (já pedida). `.cube` de instalação anterior não aparece, porque o Android esconde arquivos que não são mídia de outro dono **[oficial: armazenamento com escopo]**.
+- **Miniaturas:** `ContentResolver.loadThumbnail` com cache LRU de 64 MB. `.cube` é desenhado aplicando o LUT à carta sintética. O detalhe decodifica com `ImageDecoder` reduzido ao lado de 2560 px, então nunca carrega 50 ou 200 MP inteiros.
+- **Cabeçalho do dia fixo:** a grade escalonada do Compose não tem `stickyHeader`, então o dia do primeiro item visível fica sobreposto no topo.
+- **Excluir** usa `MediaStore.createDeleteRequest`, com a confirmação do próprio sistema.
+- **"Abrir no Estúdio" e "Revelar de novo"** reabrem a origem (ou o próprio arquivo) e restauram look, intensidade, ajustes, gama e pilha (`Incoming.restore`).
+- **Transição compartilhada** da miniatura para o detalhe com `SharedTransitionLayout` + `AnimatedContent`. Grade e detalhe estão na mesma rota, e o voltar preditivo fecha o detalhe.
+
 ## Matriz de viabilidade (fim da Fase 0)
 
 Legenda: **P** = público/documentado; **L** = limitado ou dependente do aparelho (a Sondagem decide); **I** = impossível para terceiros sem engenharia reversa. Esforço e ganho de 1 (baixo) a 3 (alto).
