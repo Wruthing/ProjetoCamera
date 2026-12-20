@@ -257,6 +257,36 @@ O que se sabe **antes** da Sondagem:
   - **Balanço de branco em Kelvin:** no Android 16 usa `COLOR_CORRECTION_MODE_CCT`; antes, calcula ganhos e matriz a partir das próprias matrizes do sensor com a mesma conta do DNG **[precisa de teste no aparelho]**.
   - O DNG sai pelo `DngCreator`, com orientação. A revelação entra numa fila em serviço `mediaProcessing`, com notificação, sem travar o visor.
 
+## D17. Câmera de vídeo (N5, v0.7.0)
+
+- **Formatos só os provados:** a lista vem do auto-teste da Sondagem (resolução × fps × perfil com fps medido ≥ 85% do alvo). Sem Sondagem, usa os formatos declarados pela câmera (4K/1080, até 60 fps) com o aviso "ainda não testados"; 120 fps só aparece se a Sondagem provar.
+- **HLG10:**
+  - `OutputConfiguration.setDynamicRangeProfile(HLG10)` no preview e na superfície do codificador **[oficial: Camera2 DynamicRangeProfiles]**;
+  - HEVC Main10 com etiquetas BT.2020 / HLG / faixa limitada;
+  - sem HLG10 provado: HEVC 8 bits SDR com aviso, e o caminho para Log continua sendo a câmera da Samsung (D3).
+- **Codificador sem cópia:** `MediaCodec.createPersistentInputSurface()`. O codificador é configurado antes de criar a sessão (a superfície ganha tamanho e formato), a câmera escreve direto nele e, a cada tomada, um codificador novo reaproveita a mesma superfície sem recriar a sessão.
+  - Fora da gravação, o pedido repetido só aponta para o preview.
+  - Taxa: cerca de 0,25 bit/pixel/quadro em 10 bits (≈ 62 Mb/s em 4K30), limitada ao máximo do codificador.
+- **Áudio:** `AudioRecord` (fonte CAMCORDER, 48 kHz estéreo 16 bits) → AAC-LC 256 kb/s, com medidores de pico por canal.
+  - O relógio do áudio é alinhado à fonte de timestamp da câmera (`SENSOR_INFO_TIMESTAMP_SOURCE`: BOOTTIME ou MONOTONIC) **[precisa de teste no aparelho: sincronia]**.
+  - Sem microfone, grava sem áudio e avisa.
+- **Monitor:**
+  - o mesmo `LookPipeline` (Y2Y quando a GPU oferece);
+  - entrada HLG ou Rec.709 conforme o formato;
+  - Look ou Sinal cru;
+  - zebra no sinal gravado (92% em HLG, 97% em SDR);
+  - falsa cor, histograma em stops e forma de onda.
+- **Auto-ETTR** (função pura testada):
+  - fica no ISO de maior faixa dinâmica medido pela Sondagem completa;
+  - move o obturador em 1/3 de stop até a fração estourada no sinal gravado ficar entre 0,05% e 0,4%;
+  - nunca passa de 1/fps; além disso sobe o ISO, e quando sobra luz baixa o ISO antes de mexer no obturador.
+  - Sem a Sondagem completa, o botão não aparece e a linha explica como ligar.
+- **Serviço `camera|microphone`** fica ativo durante a gravação (notificação com cronômetro). A gravação em si roda no ViewModel do mesmo processo.
+- **Térmica:**
+  - aviso a partir de MODERATE;
+  - em SEVERE a gravação é parada e salva, com aviso.
+- **Samsung Log:** o diálogo foi para o módulo `camera` e é usado no Início e na Câmera. "Importar o último vídeo gravado" abre o seletor já em `DCIM/Camera` (`EXTRA_INITIAL_URI`) e manda o arquivo para o Estúdio.
+
 ## Matriz de viabilidade (fim da Fase 0)
 
 Legenda: **P** = público/documentado; **L** = limitado ou dependente do aparelho (a Sondagem decide); **I** = impossível para terceiros sem engenharia reversa. Esforço e ganho de 1 (baixo) a 3 (alto).

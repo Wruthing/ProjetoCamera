@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vid_title">Câmera</string>
+    <string name="vid_back">Sair da câmera</string>
+    <string name="vid_record">Gravar</string>
+    <string name="vid_stop">Parar</string>
+    <string name="vid_format">Formato</string>
+    <string name="vid_formats_unproven">Formatos declarados pela câmera, ainda não testados pela Sondagem.</string>
+    <string name="vid_no_hlg">Este aparelho não provou HLG 10 bits para apps de terceiros. Gravando em SDR 8 bits. Para Log, use a câmera da Samsung.</string>
+    <string name="vid_hlg_on">HLG 10 bits (BT.2100)</string>
+    <string name="vid_view">Monitor</string>
+    <string name="vid_view_look">Look</string>
+    <string name="vid_view_raw">Sinal cru</string>
+    <string name="vid_false_color">Falsa cor</string>
+    <string name="vid_zebra">Zebra</string>
+    <string name="vid_scopes">Escopos</string>
+    <string name="vid_ettr">Auto-ETTR</string>
+    <string name="vid_ettr_hint">Expõe para a direita no ISO de melhor faixa dinâmica (%1$d), sem estourar.</string>
+    <string name="vid_ettr_no_probe">Auto-ETTR usa o ISO medido pela Sondagem completa. Rode a Sondagem completa para ligar.</string>
+    <string name="vid_auto">Auto</string>
+    <string name="vid_manual">Manual</string>
+    <string name="vid_iso">ISO</string>
+    <string name="vid_shutter">Velocidade</string>
+    <string name="vid_wb">Balanço de branco</string>
+    <string name="vid_focus">Foco</string>
+    <string name="vid_ev">EV</string>
+    <string name="vid_audio">Áudio</string>
+    <string name="vid_no_audio">Sem microfone: gravando sem áudio.</string>
+    <string name="vid_recording">Gravando</string>
+    <string name="vid_saved">Vídeo salvo em Filmes/ProjetoCamera</string>
+    <string name="vid_failed">A gravação falhou: %1$s</string>
+    <string name="vid_open_studio">Abrir no Estúdio</string>
+    <string name="vid_thermal">Aparelho aquecendo (nível %1$d). Considere parar a gravação.</string>
+    <string name="vid_thermal_severe">Aparelho muito quente. A gravação foi parada para proteger o aparelho.</string>
+    <string name="vid_need_permission">A câmera de vídeo precisa das permissões de câmera e microfone.</string>
+    <string name="vid_grant">Permitir</string>
+    <string name="vid_no_camera">Nenhuma câmera traseira liberada para apps de terceiros. Grave pela câmera da Samsung e abra no Estúdio.</string>
+    <string name="vid_busy">A câmera está em uso por outro app. Feche-o e tente de novo.</string>
+    <string name="vid_error">Erro na câmera: %1$s</string>
+    <string name="vid_err_encoder">O codificador de vídeo não foi preparado.</string>
+    <string name="vid_err_file">Não consegui criar o arquivo de vídeo.</string>
+    <string name="vid_notif">Gravando vídeo</string>
+    <string name="vid_channel">Gravação</string>
+    <string name="vid_bitrate">%1$d Mb/s</string>
+
+    <string name="log_title">Gravar em Samsung Log</string>
+    <string name="log_button">Gravar em Samsung Log</string>
+    <string name="log_steps">1. Na câmera da Samsung, vá em Mais e depois Pro Vídeo.\n2. Toque em Log nas opções rápidas (ou ative em Configurações, Formato de vídeo, Log, para usar no modo Vídeo).\n3. Trave o balanço de branco em Kelvin, cinza no verde da falsa cor, zebra em 95%.\n4. Grave e volte aqui. Use Importar o último vídeo gravado.\n\nPor que não gravamos Log aqui: a Samsung não publica API para isso (docs/DECISOES.md, D3).</string>
+    <string name="log_open_samsung">Abrir a câmera da Samsung</string>
+    <string name="log_import_last">Importar o último vídeo gravado</string>
+    <string name="log_no_camera_app">Nenhum app de câmera respondeu.</string>
+</resources>

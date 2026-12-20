@@ -70,37 +70,6 @@ import br.com.projetocamera.ui.Spacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Opens the system picker already in the Samsung camera folder (DCIM/Camera). */
-class OpenCameraFolder : ActivityResultContracts.OpenMultipleDocuments() {
-    override fun createIntent(context: Context, input: Array<String>): Intent = super.createIntent(context, input).apply {
-        putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:DCIM/Camera"))
-    }
-}
-
-fun openSamsungCamera(ctx: Context, action: String = MediaStore.INTENT_ACTION_VIDEO_CAMERA): Boolean {
-    val i = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    return runCatching { ctx.startActivity(Intent(i).setPackage("com.sec.android.app.camera")) }.recoverCatching { ctx.startActivity(i) }.isSuccess
-}
-
-/** "Gravar em Samsung Log": steps + open Samsung camera + import the last recording. */
-@Composable
-fun LogDialog(onDismiss: () -> Unit, onImported: (List<Uri>) -> Unit) {
-    val ctx = LocalContext.current
-    val noApp = stringResource(R.string.log_no_camera_app)
-    val picker = rememberLauncherForActivityResult(OpenCameraFolder()) { if (it.isNotEmpty()) onImported(it) }
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.log_title)) },
-        text = { Text(stringResource(R.string.log_steps)) },
-        confirmButton = {
-            TextButton(onClick = { if (!openSamsungCamera(ctx)) ErrorLog.record("log", noApp); onDismiss() }) {
-                Text(stringResource(R.string.log_open_samsung))
-            }
-        },
-        dismissButton = { TextButton(onClick = { picker.launch(arrayOf("video/*")) }) { Text(stringResource(R.string.log_import_last)) } },
-    )
-}
-
 data class LatestMedia(val uri: Uri, val isVideo: Boolean, val name: String)
 
 /** Newest file in the app folders (MediaStore; no permission needed for our own files). */
@@ -179,7 +148,7 @@ fun HomeScreen(onOpen: (Any) -> Unit, onProbe: () -> Unit) {
         MorphCard(stringResource(R.string.home_probe), stringResource(R.string.home_probe_desc), AppIcons.Search, onProbe,
             from = MaterialShapes.Pentagon, to = MaterialShapes.Cookie12Sided)
     }
-    if (logOpen) LogDialog(onDismiss = { logOpen = false }, onImported = { Incoming.offer(IncomingKind.VIDEO, it); logOpen = false })
+    if (logOpen) br.com.projetocamera.camera.SamsungLogDialog(onDismiss = { logOpen = false }, onImported = { Incoming.offer(IncomingKind.VIDEO, it); logOpen = false; onOpen(StudioRoute) })
 }
 
 @Composable
@@ -280,17 +249,6 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
             Text(text, fontFamily = FontFamily.Monospace, fontSize = 11.sp, modifier = Modifier.verticalScroll(rememberScrollState()))
         }
     }
-}
-
-@Composable
-fun CameraTab(onBack: () -> Unit) {
-    var logOpen by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-        IconButton(onClick = onBack) { Icon(AppIcons.Back, stringResource(br.com.projetocamera.ui.R.string.ui_back)) }
-        Text(stringResource(R.string.placeholder_camera_title), style = MaterialTheme.typography.headlineSmall)
-        Button(onClick = { logOpen = true }) { Text(stringResource(R.string.home_log)) }
-    }
-    if (logOpen) LogDialog(onDismiss = { logOpen = false }, onImported = { Incoming.offer(IncomingKind.VIDEO, it); logOpen = false })
 }
 
 @androidx.compose.ui.tooling.preview.Preview(showBackground = true, backgroundColor = 0xFF0F0D0A)

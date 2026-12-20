@@ -32,12 +32,6 @@
     <string name="probe_first_need_camera">Para sondar as câmeras, o app precisa da permissão de câmera.</string>
     <string name="probe_first_grant">Permitir e sondar</string>
 
-    <string name="log_title">Gravar em Samsung Log</string>
-    <string name="log_steps">1. Na câmera da Samsung, vá em Mais e depois Pro Vídeo.\n2. Toque em Log nas opções rápidas (ou ative em Configurações, Formato de vídeo, Log, para usar no modo Vídeo).\n3. Trave o balanço de branco em Kelvin, cinza no verde da falsa cor, zebra em 95%.\n4. Grave e volte aqui. Use Importar o último vídeo gravado.\n\nPor que não gravamos Log aqui: a Samsung não publica API para isso (docs/DECISOES.md, D3).</string>
-    <string name="log_open_samsung">Abrir a câmera da Samsung</string>
-    <string name="log_import_last">Importar o último vídeo gravado</string>
-    <string name="log_no_camera_app">Nenhum app de câmera respondeu.</string>
-
     <string name="crash_title">O app fechou da última vez</string>
     <string name="crash_body">Um relatório de falha foi salvo só neste aparelho. Compartilhe para ajudar a corrigir. Nada é enviado sem você escolher.</string>
     <string name="crash_share">Compartilhar relatório</string>
@@ -74,9 +68,5 @@
     <string name="feat_main10_off">Sem codificador Main10 por hardware. Exporta em 8 bits.</string>
     <string name="feat_probe">Sondagem feita</string>
     <string name="feat_probe_off">Ainda não sondado.</string>
-
-    <string name="placeholder_photo_title">Foto</string>
-    <string name="placeholder_camera_title">Câmera</string>
-    <string name="open_samsung_photo">Abrir a câmera da Samsung (foto)</string>
     <string name="incoming_unknown">Tipo de arquivo não reconhecido: %1$s</string>
 </resources>

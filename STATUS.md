@@ -1,6 +1,6 @@
 # STATUS
 
-*Atualizado: 20/12/2026, marco N4 (v0.6.0) do prompt v2.*
+*Atualizado: 20/12/2026, marco N5 (v0.7.0) do prompt v2.*
 
 Legenda: **[testado no CI]** passou em teste automatizado na JVM · **[testado no emulador do CI]** passou em teste instrumentado · **[precisa de teste no aparelho]** compila, lógica pronta, nunca rodou num S25U · **[não implementado]**.
 
@@ -102,9 +102,18 @@ Legenda: **[testado no CI]** passou em teste automatizado na JVM · **[testado n
   - disparador que muda de forma.
 - A Galeria mostra os TIFF de 16 bits pela miniatura embutida **[testado no CI]** (leitura) / **[precisa de teste no aparelho]** (tela).
 
+### N5. Câmera de vídeo (v0.7.0)
+- Formatos provados pela Sondagem (sem Sondagem, os declarados com aviso). Lentes, 4K/1080, 4:3 quando existir, 24 a 60 fps (120 só se provado) **[precisa de teste no aparelho]**.
+- Gravação HLG10 HEVC 10 bits por superfície persistente do codificador (SDR 8 bits com aviso se o HLG10 não for provado) **[precisa de teste no aparelho]**.
+- Áudio AAC 48 kHz 256 kb/s com medidores **[precisa de teste no aparelho]**.
+- Monitor com o mesmo `LookPipeline` (look ou sinal cru, zebra, falsa cor, histograma, forma de onda) **[precisa de teste no aparelho]**.
+- Manual (ISO, velocidade, Kelvin, foco, EV) **[precisa de teste no aparelho]**. Auto-ETTR **[testado no CI]** (lógica), na câmera **[precisa de teste no aparelho]**.
+- Serviço câmera+microfone durante a gravação, aviso térmico e parada em SEVERE **[precisa de teste no aparelho]**.
+- O vídeo vai para Filmes/ProjetoCamera e para a Galeria, com "Abrir no Estúdio" (o Estúdio reconhece HLG pela etiqueta) **[precisa de teste no aparelho]**.
+- "Gravar em Samsung Log" abre a câmera da Samsung; "Importar o último vídeo gravado" abre o seletor em `DCIM/Camera` **[precisa de teste no aparelho]**.
+
 ## Pendente
-- **Tela provisória até N5:** a aba Câmera só oferece gravar em Samsung Log pela câmera da Samsung.
-- N5 Câmera de vídeo, N6 Acabamento.
+- N6 Acabamento (polimento, tutorial, Mais completo, emulador no CI, roteiro de teste).
 - Teste instrumentado da revelação (DNG/JPEG sintético no emulador) (N6).
 - Teste instrumentado da Galeria com itens falsos no MediaStore (N6, emulador do CI).
 - Pendências antigas que continuam:
@@ -120,9 +129,10 @@ git tag v0.2.0 f93c6e7 && git push origin v0.2.0
 git tag v0.3.0 a4cda31 && git push origin v0.3.0
 git tag v0.4.0 428eef0 && git push origin v0.4.0
 git tag v0.5.0 1783b5b && git push origin v0.5.0
-git tag v0.6.0 <commit "feat(photo)" no git log> && git push origin v0.6.0
+git tag v0.6.0 17f72d6 && git push origin v0.6.0
+git tag v0.7.0 <commit "feat(camera)" no git log> && git push origin v0.7.0
 ```
 (`v0.1.0` já existe.) Cada tag dispara o CI, que cria a Release com o APK assinado. Lembrete: se a chave do CI for renovada (cache expirado), desinstale a versão anterior antes de instalar a nova.
 
 ## Próximo passo
-N5: Câmera de vídeo (Camera2 manual, HLG10 HEVC 10 bits, monitor com o mesmo LookPipeline, Auto-ETTR, áudio AAC, serviço câmera+microfone).
+N6: Acabamento (polimento visual, tutorial, Mais com Armazenamento e Sobre, job de emulador no CI, roteiro de teste no aparelho, relatório final).
