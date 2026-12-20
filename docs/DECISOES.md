@@ -100,7 +100,7 @@ O que se sabe **antes** da Sondagem:
   *Motivo:* combinação estável e conhecida. O AGP 9.x (com Kotlin embutido) exige outra estrutura de build, e a migração fica como pendência sem ganho para o usuário agora.
 - Módulos: `core-color` (Kotlin/JVM puro, testável sem Android), `core-gl` (EGL/GLES, shaders, LUT na GPU), `probe`, `studio`, `camera`, `photo`, `app`. *(Acrescentamos `core-gl` à lista original para não duplicar o pipeline GL entre Estúdio e Câmera.)*
 - **Assinatura:** o CI gera uma chave própria na primeira execução e a guarda no cache do Actions (`signing-v1`). Nada de segredo no repositório. Se o cache expirar (7 dias sem uso), uma chave nova é gerada e é preciso desinstalar uma vez antes de atualizar. Está documentado no README.
-- **Permissões:** `CAMERA`, `RECORD_AUDIO`, `READ_MEDIA_VIDEO`, `READ_MEDIA_IMAGES`, `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_MEDIA_PROCESSING`/`_CAMERA`/`_MICROPHONE`, `POST_NOTIFICATIONS`. **Sem `INTERNET`.** Arquivos novos vão para `MediaStore` (sem permissão de escrita).
+- **Permissões:** `CAMERA`, `RECORD_AUDIO`, `READ_MEDIA_VIDEO`, `READ_MEDIA_IMAGES`, `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_MEDIA_PROCESSING`/`_CAMERA`/`_MICROPHONE`, `POST_NOTIFICATIONS`, `WAKE_LOCK` (D9). **Sem `INTERNET`.** Arquivos novos vão para `MediaStore` (sem permissão de escrita).
 
 ## D8. Motor de cor em Kotlin (resultado medido)
 
@@ -110,6 +110,21 @@ O que se sabe **antes** da Sondagem:
 - Interpolação tetraédrica em Kotlin = `colorlib.apply_lut3d` (|Δ| máx. ≈ 1×10⁻⁷). O GLSL espelha essa função. **[medido]**
 
 ---
+
+## D9. Estúdio (M2)
+
+- **Pipeline de exportação próprio** (decodificador → `SurfaceTexture` → shader do look com LUT 65³ → Surface do codificador HEVC → `MediaMuxer`), sem Media3 Transformer. *Motivo:* D2 (o `SingleColorLut` do Media3 é 8-bit). O preview usa ExoPlayer só para decodificar e entregar o quadro ao mesmo shader (LUT 33³). O que você vê no preview é o mesmo shader da exportação, só que com LUT menor.
+- **Rotação:** o decodificador aplica `KEY_ROTATION` na Surface de saída, e a matriz do `SurfaceTexture` já traz o giro. É o mesmo caminho do ExoPlayer, que informa `VideoSize` já girado e `unappliedRotationDegrees = 0` a partir da API 21 **[consenso: código do Media3]**. Por isso o shader não gira de novo. **[precisa de teste no aparelho: vídeo em retrato]**
+- **Detecção da curva de entrada:** HLG pela etiqueta `COLOR_TRANSFER_HLG`. HEVC 10-bit BT.2020 sem PQ/HLG é tratado como Samsung Log. **[hipótese: a etiqueta exata que a Câmera Samsung grava no Log não foi confirmada; o usuário pode forçar a curva na tela]**. PQ/HDR10 não é suportado ainda (aviso na tela).
+- **fps constante:** quadro de origem no instante relativo *t* vai para o slot `round(t × fps)`. Se cair num slot já usado, é descartado. Se pular slots, o quadro anterior é repetido. O áudio é copiado com o mesmo relógio (t − t₀). Assim, 23,88 VFR → 23,976 CFR fica sincronizado.
+- **Fallbacks com aviso no resultado:** sem EGL 10-bit → 8-bit; janela 1010102 recusada pela Surface do codificador → render 8-bit dentro do HEVC Main10; sem codificador Main10 no tamanho → HEVC 8-bit; all-intra recusado → GOP de 1 s; áudio que o MP4 não aceite → vídeo sem áudio.
+- **Serviço em primeiro plano** `mediaProcessing` (tipo criado no Android 15 para transcodificação **[oficial]**), com fila serial, notificação de progresso, `onTimeout` (limite de 6 h/24 h do tipo) e pausa térmica (SEVERE) dentro do transcodificador.
+- **`WAKE_LOCK`** (permissão normal, sem diálogo): um serviço em primeiro plano não impede o CPU de dormir com a tela apagada. Sem ela, a exportação longa pararia. O CI agora tem uma **lista fechada de permissões**: qualquer permissão nova trazida por biblioteca quebra o build. Foi assim que pegamos o `ACCESS_NETWORK_STATE` que o Media3 injeta, removido com `tools:node="remove"`.
+- **Ajustes finos** (temperatura, tint, saturação, contraste, realces, pele, céu) alteram os **parâmetros do motor** antes de gerar a LUT, não uma segunda LUT por cima. A cor continua exata e sem banding extra. Para a Base, um conjunto de parâmetros neutros reproduz a Base exatamente (ΔE 0,000 **[testado no CI]**) e recebe os ajustes.
+- **Gama do preview = gama da exportação** (2,4 Rec.709 ou 2,2 celular), para o preview não enganar.
+- **.cube exportado** (65³, entrada Samsung Log) com a intensidade já misturada nó a nó em código de saída, que é a definição de intensidade do motor. Vai para `Downloads/ProjetoCamera`.
+- **Android 14 (API 34):** o tipo `mediaProcessing` não existe; lá a exportação é recusada com aviso (o alvo é Android 15/16). Preview e `.cube` funcionam.
+- **Saída:** `Filmes/ProjetoCamera` via MediaStore (`IS_PENDING` até terminar; apagado se falhar ou for cancelado).
 
 ## Matriz de viabilidade (fim da Fase 0)
 

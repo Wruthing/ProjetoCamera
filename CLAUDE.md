@@ -33,5 +33,7 @@ O GLSL (`core-gl/LookShader.kt`) espelha `Lut3D.apply` (tetraédrica) e as curva
 - `core-color/` Kotlin puro: ColorMath, Tone(+Brent), LookEngine, Lut3D, InputCurve, presets.json.
 - `core-gl/` EGL/GLES3: LookShader (GLSL), LookPipeline, LutTexture (RGBA32F), GlPreviewThread, Scopes.
 - `probe/` Sondagem: StaticProbe, AutoTest, ProbeRunner, Capabilities(JSON), ProbeScreen.
-- `studio/`, `camera/`, `photo/` módulos de recurso (Compose). `app/` navegação e manifesto.
+- `studio/` Estúdio: MediaInfo, Transcoder (export próprio, ver D9), ExportService/ExportQueue (FGS mediaProcessing), CubeExport, StudioScreen.
+- `camera/`, `photo/` módulos de recurso (Compose). `app/` navegação e manifesto. `probe/ui/ScopesView` é compartilhado.
+- Permissões: lista fechada no CI (`ci.yml`). Biblioteca que injetar permissão nova quebra o build; remova com `tools:node="remove"`.
 - `docs/` DECISOES, ARQUITETURA; `STATUS.md` feito/pendente/próximo.

@@ -28,5 +28,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.service)
     implementation(libs.media3.exoplayer)
+    implementation(libs.androidx.activity.compose)
     testImplementation(libs.junit)
 }

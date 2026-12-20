@@ -22,10 +22,21 @@ fonte (código) ──► [InputCurve] luz de cena BT.2020 × 2^EV ──► có
    ──► LUT 3D da Base 0 ─────────────┴─ mistura (intensidade) ──► Rec.709 gama 2.4 (ou 2.2)
 monitoramento (false color/zebra/peaking/escopos) é calculado sobre o SINAL DA FONTE.
 ```
-- Preview: LUT 33³, saída gama 2.2 (tela de celular). Exportação: LUT 65³, gama 2.4 (padrão) ou 2.2.
+- Preview: LUT 33³. Exportação: LUT 65³. A gama (2.4 Rec.709, padrão, ou 2.2 celular) é a mesma nos dois (D9).
 - Mudar a intensidade não regera a LUT; mudar de look regera (33³ ≈ 0,1 s; 65³ ≈ 1 s na CPU).
 - Entrada 10-bit: com `GL_EXT_YUV_target` o shader lê Y'CbCr cru e converte (BT.2020 NCL, faixa limitada→completa);
   sem a extensão, a conversão fica com o driver.
+
+## Estúdio (M2)
+```
+Importar (SAF, lote) ─► MediaInfo (MediaExtractor: cor, 10-bit, rotação, fps medido, VFR)
+Preview: ExoPlayer ─► SurfaceTexture ─► GlPreviewThread (LUT 33³) ─► SurfaceView + escopos
+Exportar: ExportQueue ─► ExportService (FGS mediaProcessing, WAKE_LOCK) ─► Transcoder:
+  MediaExtractor ─► MediaCodec (decod.) ─► SurfaceTexture ─► LookPipeline (LUT 65³)
+  ─► EGL RGBA1010102 ─► MediaCodec HEVC Main10 (BT.709/SDR/limitada) ─► MediaMuxer ◄─ áudio copiado
+  fps constante: slot = round(t·fps) (duplica/descarta) · pausa térmica em SEVERE
+Saída: Filmes/ProjetoCamera/*.mp4 · Downloads/ProjetoCamera/*.cube
+```
 
 ## Dados em tempo de execução
 - `files/capabilities.json`: matriz da Sondagem.
