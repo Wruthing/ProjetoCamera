@@ -69,4 +69,43 @@
     <string name="feat_probe">Sondagem feita</string>
     <string name="feat_probe_off">Ainda não sondado.</string>
     <string name="incoming_unknown">Tipo de arquivo não reconhecido: %1$s</string>
+
+    <string name="tut_skip">Pular</string>
+    <string name="tut_next">Próximo</string>
+    <string name="tut_start">Começar</string>
+    <string name="tut1_title">Grave em Log, deixe com cara de iPhone</string>
+    <string name="tut1_body">Grave em Samsung Log pela câmera da Samsung, traga o vídeo para o Estúdio e escolha um look. A exportação sai em HEVC 10 bits, pronta para postar ou editar.</string>
+    <string name="tut2_title">Foto Log + RAW no mesmo clique</string>
+    <string name="tut2_body">A aba Foto salva o DNG e revela uma Foto Log (TIFF 16 bits) e a foto com o seu look. A Foto Log aceita o LUT oficial da Samsung em qualquer editor.</string>
+    <string name="tut3_title">Seus LUTs e a sua Galeria</string>
+    <string name="tut3_body">Importe arquivos .cube ou um pack .zip e use em vídeo e foto. Tudo o que o app produz fica na Galeria, com antes e depois e o look usado.</string>
+    <string name="tut_page">Página %1$d de %2$d</string>
+
+    <string name="more_storage">Armazenamento</string>
+    <string name="more_storage_desc">Espaço usado por pasta, limpar cache e relatórios</string>
+    <string name="more_about">Sobre</string>
+    <string name="more_about_desc">Versão e licenças</string>
+    <string name="more_tutorial">Ver o tutorial de novo</string>
+
+    <string name="sto_title">Armazenamento</string>
+    <string name="sto_media">Arquivos do app no aparelho</string>
+    <string name="sto_movies">Filmes/ProjetoCamera</string>
+    <string name="sto_pictures">Fotos/ProjetoCamera</string>
+    <string name="sto_downloads">Downloads/ProjetoCamera (.cube)</string>
+    <string name="sto_internal">Dados internos</string>
+    <string name="sto_luts">Biblioteca de LUTs</string>
+    <string name="sto_app_data">Preferências e índices</string>
+    <string name="sto_reports">Relatórios (Sondagem, Diagnóstico, falhas)</string>
+    <string name="sto_cache">Cache (arquivos temporários de compartilhar)</string>
+    <string name="sto_clear_cache">Limpar cache</string>
+    <string name="sto_clear_reports">Apagar relatórios</string>
+    <string name="sto_cleared">Limpo</string>
+    <string name="sto_confirm">Apagar estes arquivos? Fotos, vídeos e LUTs não são afetados.</string>
+    <string name="sto_media_hint">Para apagar fotos e vídeos use a Galeria: o Android confirma cada exclusão.</string>
+
+    <string name="about_title">Sobre</string>
+    <string name="about_version">Versão %1$s (%2$d)</string>
+    <string name="about_body">App pessoal, 100% offline: não declara a permissão de internet e não tem telemetria. Código sob Apache-2.0.</string>
+    <string name="about_licenses">Licenças de terceiros</string>
+    <string name="about_license_text">Texto da licença %1$s</string>
 </resources>

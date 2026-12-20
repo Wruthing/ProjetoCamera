@@ -1,0 +1,18 @@
+{
+  "versao": 1,
+  "componentes": [
+    {"nome": "Kotlin (biblioteca padrão)", "autor": "JetBrains", "licenca": "Apache-2.0", "uso": "linguagem"},
+    {"nome": "kotlinx.coroutines", "autor": "JetBrains", "licenca": "Apache-2.0", "uso": "concorrência"},
+    {"nome": "kotlinx.serialization", "autor": "JetBrains", "licenca": "Apache-2.0", "uso": "JSON"},
+    {"nome": "AndroidX Core, Activity, Lifecycle", "autor": "Google", "licenca": "Apache-2.0", "uso": "base do app"},
+    {"nome": "AndroidX Navigation Compose", "autor": "Google", "licenca": "Apache-2.0", "uso": "navegação"},
+    {"nome": "AndroidX Core SplashScreen", "autor": "Google", "licenca": "Apache-2.0", "uso": "tela de abertura"},
+    {"nome": "Jetpack Compose (UI, Foundation, Animation)", "autor": "Google", "licenca": "Apache-2.0", "uso": "interface"},
+    {"nome": "Compose Material 3 (Expressive)", "autor": "Google", "licenca": "Apache-2.0", "uso": "componentes visuais"},
+    {"nome": "AndroidX Graphics Shapes", "autor": "Google", "licenca": "Apache-2.0", "uso": "formas que se transformam"},
+    {"nome": "AndroidX Media3 ExoPlayer", "autor": "Google", "licenca": "Apache-2.0", "uso": "reprodução de vídeo"},
+    {"nome": "Material Icons (caminhos SVG)", "autor": "Google", "licenca": "Apache-2.0", "uso": "ícones"},
+    {"nome": "Inter (fonte variável)", "autor": "The Inter Project Authors", "licenca": "OFL-1.1", "uso": "tipografia"},
+    {"nome": "Pack_LUTs_S25U (motor de cor de referência)", "autor": "dono do projeto", "licenca": "Apache-2.0", "uso": "looks e LUTs"}
+  ]
+}

@@ -105,6 +105,10 @@ fun AppRoot(activity: MainActivity) {
             FirstRunProbe(onDone = { firstRun = false; app.prefs.update { it.copy(probeOffered = true) } })
             return@ProjetoCameraTheme
         }
+        if (!appPrefs.tutorialDone) {
+            Surface(Modifier.fillMaxSize()) { TutorialScreen(onDone = { app.prefs.update { it.copy(tutorialDone = true) } }) }
+            return@ProjetoCameraTheme
+        }
         val wide = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Row(Modifier.fillMaxSize()) {
@@ -187,10 +191,13 @@ private fun AppNavHost(nav: NavHostController, app: App) {
             br.com.projetocamera.gallery.GalleryScreen(onOpenStudio = { nav.navigateTab(StudioRoute) }, onOpenPhoto = { nav.navigateTab(PhotoRoute) })
         }
         composable<MoreRoute> {
-            MoreScreen(app, onProbe = { nav.navigate(ProbeRoute) }, onDiagnostics = { nav.navigate(DiagnosticsRoute) }, onLuts = { nav.navigate(LutLibraryRoute) })
+            MoreScreen(app, onProbe = { nav.navigate(ProbeRoute) }, onDiagnostics = { nav.navigate(DiagnosticsRoute) }, onLuts = { nav.navigate(LutLibraryRoute) },
+                onStorage = { nav.navigate(StorageRoute) }, onAbout = { nav.navigate(AboutRoute) })
         }
         composable<ProbeRoute> { ProbeScreen() }
         composable<DiagnosticsRoute> { DiagnosticsScreen(onBack = { nav.popBackStack() }) }
+        composable<StorageRoute> { StorageScreen(onBack = { nav.popBackStack() }) }
+        composable<AboutRoute> { AboutScreen(onBack = { nav.popBackStack() }) }
         composable<LutLibraryRoute> { br.com.projetocamera.ui.luts.LutLibraryScreen(onBack = { nav.popBackStack() }) }
     }
 }

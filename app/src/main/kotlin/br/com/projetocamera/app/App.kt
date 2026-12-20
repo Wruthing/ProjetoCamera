@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 import java.io.File
 
 @Serializable
-data class AppPrefs(val dynamicColor: Boolean = false, val probeOffered: Boolean = false)
+data class AppPrefs(val dynamicColor: Boolean = false, val probeOffered: Boolean = false, val tutorialDone: Boolean = false)
 
 class App : Application() {
     lateinit var prefs: JsonStore<AppPrefs>
