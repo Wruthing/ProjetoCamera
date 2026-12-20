@@ -28,6 +28,12 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Android SDK 37.2 (compileSdk, D10)
+        run: |
+          SDKM=$(ls $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 2>/dev/null || ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | tail -1)
+          yes | $SDKM --licenses > /dev/null || true
+          $SDKM --install "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

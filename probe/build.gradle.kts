@@ -1,13 +1,13 @@
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace = "br.com.projetocamera.probe"
-    compileSdk = 36
+    compileSdk = 37
+    compileSdkMinor = 2
     defaultConfig { minSdk = 34 }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

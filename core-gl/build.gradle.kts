@@ -1,11 +1,11 @@
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
 }
 
 android {
     namespace = "br.com.projetocamera.gl"
-    compileSdk = 36
+    compileSdk = 37
+    compileSdkMinor = 2
     defaultConfig { minSdk = 34 }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

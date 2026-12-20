@@ -122,7 +122,7 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
             val encInfo = pickEncoder(outW, outH, tenBit)
                 ?: pickEncoder(outW, outH, false)?.also { if (tenBit) { warnings += "nenhum codificador HEVC Main10 para ${outW}x$outH: exportado em 8-bit"; tenBit = false } }
                 ?: error("nenhum codificador HEVC aceita ${outW}x$outH")
-            val maxBr = runCatching { encInfo.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_HEVC).videoCapabilities.bitrateRange.upper }.getOrDefault(200_000_000)
+            val maxBr = runCatching { encInfo.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_HEVC).videoCapabilities!!.bitrateRange.upper }.getOrDefault(200_000_000)
             val auto = (0.25 * outW * outH * fps * (if (s.allIntra) 3 else 1)).toLong()
             val bitrate = ((s.bitrateMbps?.toLong()?.times(1_000_000)) ?: auto).coerceAtMost(maxBr.toLong()).toInt()
             val fmt = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_HEVC, outW, outH).apply {
@@ -364,7 +364,7 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
         val all = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { it.isEncoder && MediaFormat.MIMETYPE_VIDEO_HEVC in it.supportedTypes.map { t -> t.lowercase() } }
         fun ok(i: MediaCodecInfo) = runCatching {
             val c = i.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_HEVC)
-            c.videoCapabilities.isSizeSupported(w, h) && (!tenBit || c.profileLevels.any { it.profile == MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10 })
+            c.videoCapabilities?.isSizeSupported(w, h) == true && (!tenBit || c.profileLevels.any { it.profile == MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10 })
         }.getOrDefault(false)
         return all.filter { it.isHardwareAccelerated }.firstOrNull(::ok) ?: all.firstOrNull(::ok)
     }

@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -9,7 +8,8 @@ val appVersionCode = providers.gradleProperty("appVersionCode").orElse("1").get(
 
 android {
     namespace = "br.com.projetocamera.app"
-    compileSdk = 36
+    compileSdk = 37
+    compileSdkMinor = 2
     defaultConfig {
         applicationId = "br.com.projetocamera"
         minSdk = 34
