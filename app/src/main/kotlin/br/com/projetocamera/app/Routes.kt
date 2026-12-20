@@ -11,3 +11,4 @@ import kotlinx.serialization.Serializable
 @Serializable object MoreRoute
 @Serializable object ProbeRoute
 @Serializable object DiagnosticsRoute
+@Serializable object LutLibraryRoute

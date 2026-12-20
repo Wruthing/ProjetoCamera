@@ -62,6 +62,19 @@ object LookCatalog {
      * Builds the (look, base) LUT pair for the GPU. Intensity is mixed in the shader, so the look LUT
      * is always the 100% render. [gamma] 2.4 = Rec.709/BT.1886, 2.2 = phone screens.
      */
+    /** Per-node renderer at 100% (same engine choice as [luts]); thread-safe, used by [LutStack]. */
+    fun renderer(choice: LookChoice, gamma: Double, adjust: LookAdjust = LookAdjust()): (Double, Double, Double, DoubleArray) -> Unit {
+        val baseParams = presets.base
+        return if (choice.params == null && adjust.isIdentity) {
+            val e = BaseEngine(baseParams, gamma); { r, g, b, o -> e.renderLog(r, g, b, o) }
+        } else {
+            val p = if (choice.params == null) {
+                adjust.apply(LookParams(g = baseParams.g, t = baseParams.t, midOut = baseParams.midOut, xw = baseParams.xw, pcMix = 1.0, hlDesat = 0.0, outGamma = gamma))
+            } else adjust.apply(choice.params).copy(outGamma = gamma)
+            val e = LookRenderer(p, 1.0, baseParams); { r, g, b, o -> e.renderLog(r, g, b, o) }
+        }
+    }
+
     fun luts(choice: LookChoice, n: Int, gamma: Double, adjust: LookAdjust = LookAdjust()): Pair<Lut3D, Lut3D> {
         val baseParams = presets.base
         val base = LutFactory.base(n, gamma, baseParams)

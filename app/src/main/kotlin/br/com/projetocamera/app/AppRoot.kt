@@ -179,16 +179,17 @@ private fun AppNavHost(nav: NavHostController, app: App) {
         }
         composable<StudioRoute> {
             val uris = remember { Incoming.take(IncomingKind.VIDEO) }
-            StudioScreen(initialUris = uris, onOpenGallery = { nav.navigateTab(GalleryRoute) })
+            StudioScreen(initialUris = uris, onOpenGallery = { nav.navigateTab(GalleryRoute) }, onManageLuts = { nav.navigate(LutLibraryRoute) })
         }
         composable<PhotoRoute> { PhotoTab(onBack = { nav.popBackStack() }) }
         composable<CameraRoute> { CameraTab(onBack = { nav.popBackStack() }) }
         composable<GalleryRoute> { SimpleGallery() }
         composable<MoreRoute> {
-            MoreScreen(app, onProbe = { nav.navigate(ProbeRoute) }, onDiagnostics = { nav.navigate(DiagnosticsRoute) })
+            MoreScreen(app, onProbe = { nav.navigate(ProbeRoute) }, onDiagnostics = { nav.navigate(DiagnosticsRoute) }, onLuts = { nav.navigate(LutLibraryRoute) })
         }
         composable<ProbeRoute> { ProbeScreen() }
         composable<DiagnosticsRoute> { DiagnosticsScreen(onBack = { nav.popBackStack() }) }
+        composable<LutLibraryRoute> { br.com.projetocamera.ui.luts.LutLibraryScreen(onBack = { nav.popBackStack() }) }
     }
 }
 

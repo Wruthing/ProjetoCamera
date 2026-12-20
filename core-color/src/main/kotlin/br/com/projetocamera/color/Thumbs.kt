@@ -95,3 +95,25 @@ object LookThumbs {
 
     private fun q(v: Double) = (v.coerceIn(0.0, 1.0) * 255.0 + 0.5).toInt()
 }
+
+/** Thumbnail of a single user LUT on a Samsung Log frame (as it would look alone in the stack). */
+object LutThumbs {
+    fun render(slog: FloatArray, cube: CubeFile, space: LutSpace, base: Lut3D): IntArray {
+        val n = slog.size / 3
+        val px = IntArray(n)
+        val y = DoubleArray(3); val z = DoubleArray(3)
+        for (p in 0 until n) {
+            val r = slog[p * 3].toDouble(); val g = slog[p * 3 + 1].toDouble(); val b = slog[p * 3 + 2].toDouble()
+            if (space == LutSpace.REC709) {
+                base.apply(r, g, b, y)
+                cube.apply(y[0].coerceIn(0.0, 1.0), y[1].coerceIn(0.0, 1.0), y[2].coerceIn(0.0, 1.0), z)
+            } else {
+                cube.apply(space.fromSamsungLog(r), space.fromSamsungLog(g), space.fromSamsungLog(b), z)
+            }
+            px[p] = (0xff shl 24) or (q(z[0]) shl 16) or (q(z[1]) shl 8) or q(z[2])
+        }
+        return px
+    }
+
+    private fun q(v: Double) = (v.coerceIn(0.0, 1.0) * 255.0 + 0.5).toInt()
+}

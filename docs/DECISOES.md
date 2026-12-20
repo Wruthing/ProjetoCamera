@@ -166,6 +166,32 @@ O que se sabe **antes** da Sondagem:
 - A branch padrão do repositório **é a própria branch da sessão** (`claude/peaceful-wozniak-rt6v55`; não existe `main`). Um PR "para a branch padrão" teria origem e destino iguais, e o GitHub não permite isso. **Decisão:** os marcos são commitados e enviados direto nessa branch, sem PR. Se o dono criar uma `main`, os próximos marcos passam a abrir PR para ela.
 - Tags continuam com o dono (o proxy da sessão recusa). Os comandos estão em `STATUS.md`, seção "Tags a criar pelo dono".
 
+## D14. Biblioteca de LUTs (N2, v0.4.0)
+
+- **Parser próprio** (`CubeParser`, core-color) no lugar do leitor simples do M1. O `Lut3D.readCube` agora delega a ele, e os 15 `.cube` do pack continuam passando no `CubeParityTest`.
+  - O que aceita: `TITLE`, `LUT_1D_SIZE` (2 a 65536), `LUT_3D_SIZE` (2 a 129), `DOMAIN_MIN/MAX`, `LUT_1D_INPUT_RANGE`, `LUT_3D_INPUT_RANGE`, comentários, CRLF/LF, espaços e tabs, notação científica.
+  - 1D+3D no estilo Resolve: a tabela 1D vem primeiro e é aplicada antes da 3D. O `DOMAIN_*` vale para a primeira tabela; o 3D usa o próprio `INPUT_RANGE` ou 0..1.
+  - Vírgula decimal é recusada com erro claro, em vez de ser lida errado.
+  - Limites: 96 MB e 20 s. Todo erro sai com código, linha e trecho; nunca como exceção solta.
+  - **[testado no CI]**: arquivos truncados, tamanho errado, número inválido, domínio invertido, 1D de 2 pontos, identidade 129³ (2,1 milhões de linhas, cerca de 2 s na JVM do contêiner).
+- **Espaço de entrada:** Samsung Log, Apple Log ou HLG para saída (LUT técnico, substitui o look) e Rec.709 para Rec.709 (criativo, entra depois do look). A sugestão vem do nome e do `TITLE`: "apple"+"log" vira Apple Log; "hlg" vira HLG; qualquer "log" vira Samsung Log; o resto, Rec.709. O usuário troca nos chips. Log de outras marcas (S-Log3, V-Log, LogC...) recebe um aviso, porque o app não converte essas curvas **[hipótese: a aparência sai próxima, não igual]**.
+- **Pilha sem mexer no shader:** `LutStack` avalia em `Double`, nó a nó, Base/look (com ajustes) e depois até 3 LUTs de usuário, cada uma com sua intensidade, e gera uma única LUT 3D (33³ na prévia, 65³ na exportação). A intensidade global continua sendo a mistura do shader com a Base 0, então a exportação de vídeo, o `.cube` e a prévia mostram a mesma coisa.
+  - **Critério de limite:** a saída de cada etapa é limitada a [0, 1] em código de saída, como o motor limita o código final e como um app de cor aplica LUTs em sequência sem faixa estendida.
+  - LUT técnico (Log para saída) lê o sinal Log convertido para o seu domínio: Samsung Log → linear de cena → Apple Log ou HLG (BT.2408: branco difuso em 75%).
+  - Gama: um LUT Rec.709 recebe o código na gama escolhida (2,4 ou 2,2). Com 2,2 ele vê um sinal um pouco mais claro do que espera **[hipótese de impacto pequeno; padrão 2,4]**.
+- **Medido, e diferente da meta do prompt:** a meta "33³ × 65³ com ΔE médio < 0,05" não é alcançável por nenhuma LUT 33³ deste motor.
+  - O próprio look sozinho em 33³ difere do 65³ por **ΔE Oklab×100 médio 0,092 (p99 cerca de 0,59) em cores naturais**. Isso inclui os `.cube` 33³ do pack, que são idênticos aos nossos.
+  - A pilha acrescenta só cerca de 0,003. O teste passou a garantir que a composição **acrescente menos de 0,05** ao erro da grade e que o total fique abaixo de 0,15 (proteção contra regressão) **[medido]**.
+  - Para a exportação vale o 65³. Se o dono quiser a prévia mais fiel, basta subir `PREVIEW_SIZE` para 49³ ao custo de mais tempo de geração.
+- **Aceite na JVM:** três LUTs no estilo de terceiros (1D 1024, 33³, 65³) foram importados, compostos em prévia 33³ em **cerca de 60 a 70 ms** e reexportados como `.cube` **[testado no CI]**. A meta de 300 ms no S25U é **[precisa de teste no aparelho]**.
+- **Biblioteca** (`LutLibrary`, JVM, `filesDir/luts/` + `index.json`):
+  - SHA-256 contra duplicatas.
+  - Exclusão vai para uma lixeira, com desfazer por 8 s; a lixeira é esvaziada ao abrir o app.
+  - `.zip`: só o nome base da entrada é usado, nunca o caminho, e entradas com `..`, `/` inicial ou `:` são recusadas (zip-slip). Limites de 500 arquivos e 300 MB descompactados. Arquivos que não são `.cube` e lixo do macOS são ignorados **[testado no CI]**.
+  - Os 15 `.cube` do pack aparecem como "Incluídos". São gerados pelo motor sob demanda (iguais ao pack, |Δ| ≤ 1e-6) em vez de embutir cerca de 7 MB no APK.
+- **Presets do usuário** (`PresetStore`, `filesDir/presets/index.json`): look, intensidade, ajustes, gama e pilha. O `.projetocamera.json` leva junto o texto dos LUTs de usuário da pilha, então funciona em outro aparelho. Os ids são remapeados e as duplicatas reaproveitadas **[testado no CI]**.
+  - Os presets aparecem como chips "Meus looks" acima dos controles do look, e não como cartões dentro do carrossel. Um preset não tem miniatura própria fiel: ela teria que compor a pilha inteira para cada um. Os chips também deixam claro o que é do usuário.
+
 ## Matriz de viabilidade (fim da Fase 0)
 
 Legenda: **P** = público/documentado; **L** = limitado ou dependente do aparelho (a Sondagem decide); **I** = impossível para terceiros sem engenharia reversa. Esforço e ganho de 1 (baixo) a 3 (alto).

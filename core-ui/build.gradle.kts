@@ -24,6 +24,7 @@ kotlin {
 }
 
 dependencies {
+    api(project(":core-color"))
     api(libs.kotlinx.serialization.json)
     api(libs.kotlinx.coroutines.android)
     api(platform(libs.androidx.compose.bom))

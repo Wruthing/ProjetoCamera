@@ -21,6 +21,11 @@ import br.com.projetocamera.color.LookThumbs
 import br.com.projetocamera.color.Lut3D
 import br.com.projetocamera.color.LutFactory
 import br.com.projetocamera.color.SyntheticChart
+import br.com.projetocamera.color.LutStack
+import br.com.projetocamera.color.StackEntry
+import br.com.projetocamera.color.UserLut
+import br.com.projetocamera.color.UserPreset
+import br.com.projetocamera.ui.luts.LutRepo
 import br.com.projetocamera.gl.GlPreviewThread
 import br.com.projetocamera.gl.LookSettings
 import br.com.projetocamera.gl.ScopeData
@@ -66,6 +71,8 @@ data class StudioPrefs(
     val allIntra: Boolean = false,
     val tenBit: Boolean = true,
     val tab: Int = 0,
+    /** user LUT stack (N2), max 3 */
+    val stack: List<StackEntry> = emptyList(),
 )
 
 data class StudioUi(
@@ -85,6 +92,8 @@ data class StudioUi(
     val clip: MediaInfo? get() = clips.getOrNull(current)
 }
 
+private data class LutKey(val lookId: String, val adjust: LookAdjust, val gamma: Double, val stack: List<StackEntry>)
+
 @OptIn(FlowPreview::class)
 class StudioViewModel(app: Application) : AndroidViewModel(app) {
     private val ctx get() = getApplication<Application>()
@@ -95,6 +104,11 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val ui: StateFlow<StudioUi> = _ui
     private val _scopes = MutableStateFlow<ScopeData?>(null)
     val scopes: StateFlow<ScopeData?> = _scopes
+    /** last captured frame (Samsung Log, 160×90) for LUT thumbnails; null = synthetic chart */
+    private val _frame = MutableStateFlow<FloatArray?>(null)
+    val frame: StateFlow<FloatArray?> = _frame
+    private val _frameKey = MutableStateFlow("chart")
+    val frameKey: StateFlow<String> = _frameKey
     private val _position = MutableStateFlow(0f)
     val position: StateFlow<Float> = _position
 
@@ -128,10 +142,13 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         player.addListener(listener)
         // 33³ preview LUTs follow look, adjustments and gamma (debounced)
         viewModelScope.launch {
-            prefs.map { Triple(it.lookId, it.adjust, it.gamma) }.distinctUntilChanged().debounce(90).collect { (id, adj, g) ->
+            combine(prefs.map { LutKey(it.lookId, it.adjust, it.gamma, it.stack) }, LutRepo.items) { k, items -> k to items.map { it.id to it.espacoEntrada } }
+                .distinctUntilChanged().debounce(90).collect { (k, _) ->
                 _ui.update { it.copy(lutBusy = true) }
                 runCatching {
-                    val (look, base) = withContext(Dispatchers.Default) { LookCatalog.luts(LookCatalog.byId(id), LutFactory.PREVIEW_SIZE, g, adj) }
+                    val (look, base) = withContext(Dispatchers.Default) {
+                        LutStack.build(LookCatalog.byId(k.lookId), LutFactory.PREVIEW_SIZE, k.gamma, k.adjust, LutRepo.steps(k.stack))
+                    }
                     gl.setLuts(look, base); gl.redraw()
                 }.onFailure { ErrorLog.record("studio.lut", it) }
                 _ui.update { it.copy(lutBusy = false) }
@@ -233,6 +250,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             val input = if (frame != null) inputFor(p, _ui.value.clip) else InputCurve.SAMSUNG_LOG
             val map = withContext(Dispatchers.Default) {
                 val slog = if (frame != null) LookThumbs.toSamsungLog(frame, input, p.exposure.toDouble()) else SyntheticChart.render(w, h)
+                if (frame != null) { _frame.value = slog; _frameKey.value = "f${System.nanoTime()}" }
                 LookCatalog.choices.associate { c ->
                     val key = "${c.params.hashCode()}_${p.gamma}"
                     val (look, base) = thumbLuts.getOrPut(key) { LookCatalog.luts(c, 17, p.gamma) }
@@ -248,12 +266,14 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         val u = _ui.value
         val p = prefs.value
         if (u.clips.isEmpty()) return
+        val steps = LutRepo.steps(p.stack)
         ExportQueue.enqueue(ctx, u.clips.map { c ->
             c to ExportSettings(
                 lookId = p.lookId, intensity = p.intensity.toDouble(), adjust = p.adjust,
                 input = inputFor(p, c), exposureEv = p.exposure.toDouble(),
                 fullRangeYuv = c.colorRange == MediaFormat.COLOR_RANGE_FULL,
                 gamma = p.gamma, targetFps = p.fps, bitrateMbps = p.bitrate, allIntra = p.allIntra, tenBit = p.tenBit,
+                stack = steps,
             )
         })
         _ui.update { it.copy(status = UiText.Plural(R.plurals.exp_queued, u.clips.size)) }
@@ -263,12 +283,30 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         val p = prefs.value
         _ui.update { it.copy(cubeBusy = true, status = UiText.of(R.string.lut_saving)) }
         viewModelScope.launch {
-            val r = runCatching { withContext(Dispatchers.Default) { CubeExport.save(ctx, p.lookId, p.intensity.toDouble(), p.adjust, p.gamma, size) } }
+            val r = runCatching { withContext(Dispatchers.Default) { CubeExport.save(ctx, p.lookId, p.intensity.toDouble(), p.adjust, p.gamma, size, LutRepo.steps(p.stack)) } }
             r.onFailure { ErrorLog.record("studio.cube", it) }
             _ui.update {
                 it.copy(cubeBusy = false, status = r.fold({ UiText.of(R.string.lut_saved) }, { e -> UiText.of(R.string.lut_save_failed, e.message ?: "") }))
             }
         }
+    }
+
+    // ---------------------------------------------------------------- LUT stack and presets (N2)
+    fun setStack(s: List<StackEntry>) = update { it.copy(stack = s.take(LutStack.MAX)) }
+    fun addToStack(l: UserLut) = update { it.copy(stack = (it.stack + StackEntry(l.id, l.intensidadePadrao)).take(LutStack.MAX)) }
+
+    fun importLuts(uris: List<android.net.Uri>, then: (List<UiText>) -> Unit) {
+        viewModelScope.launch { then(LutRepo.importUris(ctx, uris)) }
+    }
+
+    fun applyPreset(p: UserPreset) = update {
+        it.copy(lookId = LookCatalog.byId(p.lookId).id, intensity = p.intensity.toFloat(), adjust = p.adjust, gamma = p.gamma, stack = p.stack)
+    }
+
+    fun savePreset(name: String) {
+        val p = prefs.value
+        LutRepo.savePreset(UserPreset("", name.trim(), p.lookId, p.intensity.toDouble(), p.adjust, p.gamma, p.stack))
+        _ui.update { it.copy(status = UiText.of(R.string.preset_saved, name.trim())) }
     }
 
     val thermalStatus: Int get() = ctx.getSystemService(PowerManager::class.java).currentThermalStatus

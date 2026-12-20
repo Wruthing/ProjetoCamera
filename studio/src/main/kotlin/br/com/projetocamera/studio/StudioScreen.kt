@@ -42,6 +42,9 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import br.com.projetocamera.ui.UiText
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,11 +76,13 @@ import br.com.projetocamera.ui.br
  * On wide windows (>= 600 dp) the panels sit beside the preview.
  */
 @Composable
-fun StudioScreen(initialUris: List<Uri>, onOpenGallery: () -> Unit = {}, vm: StudioViewModel = viewModel()) {
+fun StudioScreen(initialUris: List<Uri>, onOpenGallery: () -> Unit = {}, onManageLuts: () -> Unit = {}, vm: StudioViewModel = viewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val prefs by vm.prefs.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     val snack = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val showMessagesRef = remember { mutableStateOf<(List<UiText>) -> Unit>({}) }
     var queueOpen by remember { mutableStateOf(false) }
     val jobs by ExportQueue.jobs.collectAsStateWithLifecycle()
 
@@ -87,6 +92,11 @@ fun StudioScreen(initialUris: List<Uri>, onOpenGallery: () -> Unit = {}, vm: Stu
     LaunchedEffect(incoming[IncomingKind.VIDEO]) {
         val more = Incoming.take(IncomingKind.VIDEO)
         if (more.isNotEmpty()) vm.addUris(more)
+    }
+    // .cube / .zip / preset shared from another app: import and open the LUT tab
+    LaunchedEffect(incoming[IncomingKind.LUT]) {
+        val luts = Incoming.take(IncomingKind.LUT)
+        if (luts.isNotEmpty()) { vm.update { it.copy(tab = 2) }; vm.importLuts(luts, showMessagesRef.value) }
     }
     LaunchedEffect(ui.status) {
         ui.status?.let { snack.showSnackbar(it.resolve(ctx)); vm.clearStatus() }
@@ -98,11 +108,13 @@ fun StudioScreen(initialUris: List<Uri>, onOpenGallery: () -> Unit = {}, vm: Stu
         stringResource(R.string.tab_look), stringResource(R.string.tab_adjust), stringResource(R.string.tab_luts),
         stringResource(R.string.tab_monitor), stringResource(R.string.tab_export),
     )
+    val showMessages: (List<UiText>) -> Unit = { msgs -> scope.launch { msgs.forEach { snack.showSnackbar(it.resolve(ctx)) } } }
+    showMessagesRef.value = showMessages
     val panels: @Composable (Int) -> Unit = { i ->
         when (i) {
-            0 -> LookPanel(vm, prefs, ui)
+            0 -> LookPanel(vm, prefs, ui, showMessages)
             1 -> AdjustPanel(vm, prefs)
-            2 -> LutPanel(vm, ui)
+            2 -> LutPanel(vm, prefs, ui, showMessages, onManageLuts)
             3 -> MonitorPanel(vm, prefs)
             else -> ExportPanel(vm, prefs, ui)
         }

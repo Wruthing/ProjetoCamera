@@ -44,6 +44,7 @@
     <string name="crash_discard">Descartar</string>
 
     <string name="more_title">Mais</string>
+    <string name="more_luts_desc">Seus .cube, os do pack e os seus looks salvos</string>
     <string name="more_probe">Sondagem</string>
     <string name="more_probe_desc">Testes do aparelho e relatório completo</string>
     <string name="more_diag">Diagnóstico</string>

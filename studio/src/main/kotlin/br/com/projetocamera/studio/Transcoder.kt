@@ -22,6 +22,8 @@ import br.com.projetocamera.color.InputCurve
 import br.com.projetocamera.color.LookAdjust
 import br.com.projetocamera.color.LookCatalog
 import br.com.projetocamera.color.LutFactory
+import br.com.projetocamera.color.LutStack
+import br.com.projetocamera.color.StackStep
 import br.com.projetocamera.gl.EglCore
 import br.com.projetocamera.gl.Gl
 import br.com.projetocamera.gl.LookPipeline
@@ -46,6 +48,8 @@ data class ExportSettings(
     val bitrateMbps: Int? = null,
     val allIntra: Boolean = false,
     val tenBit: Boolean = true,
+    /** user LUT stack, already loaded (N2) */
+    val stack: List<StackStep> = emptyList(),
 )
 
 data class ExportResult(
@@ -167,7 +171,7 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
                 .getOrElse { LookPipeline(LookShader.Source.OES) }
             progress(0f, ctx.getString(R.string.tc_lut))
             val choice = LookCatalog.byId(s.lookId)
-            val (look, base0) = LookCatalog.luts(choice, LutFactory.EXPORT_SIZE, s.gamma, s.adjust)
+            val (look, base0) = LutStack.build(choice, LutFactory.EXPORT_SIZE, s.gamma, s.adjust, s.stack)
             pipeline.setLuts(look, base0)
             val settings = LookSettings(
                 input = s.input, exposureEv = s.exposureEv, intensity = s.intensity,

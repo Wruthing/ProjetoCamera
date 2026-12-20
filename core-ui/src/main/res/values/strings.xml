@@ -16,4 +16,62 @@
     <string name="ui_after">Depois</string>
     <string name="ui_error_generic">Algo deu errado: %1$s</string>
     <string name="ui_loading">Carregando</string>
+
+    <string name="lut_library">Biblioteca de LUTs</string>
+    <string name="lut_import">Importar .cube ou .zip</string>
+    <string name="lut_import_hint">.cube não tem tipo de arquivo registrado no Android, por isso o seletor mostra todos os arquivos. Um .zip importa um pack inteiro.</string>
+    <string name="lut_section_favorites">Favoritos</string>
+    <string name="lut_section_mine">Meus LUTs</string>
+    <string name="lut_section_included">Incluídos (pack S25U)</string>
+    <string name="lut_empty_title">Nenhum LUT importado ainda</string>
+    <string name="lut_empty_body">Importe arquivos .cube (1D, 3D ou 1D+3D, até 129³) ou um .zip com um pack. Eles valem no Estúdio, na Foto e na Câmera.</string>
+    <string name="lut_favorite">Favoritar</string>
+    <string name="lut_unfavorite">Tirar dos favoritos</string>
+    <string name="lut_use">Usar este LUT</string>
+    <string name="lut_details">Detalhes do LUT</string>
+    <string name="lut_name">Nome</string>
+    <string name="lut_space">Espaço de entrada</string>
+    <string name="lut_space_hint">Diz o que o LUT espera receber. LUTs técnicos (Log para saída) substituem o look. LUTs criativos (Rec.709) entram depois do look.</string>
+    <string name="lut_space_slog">Samsung Log para saída</string>
+    <string name="lut_space_709">Rec.709 para Rec.709 (criativo)</string>
+    <string name="lut_space_alog">Apple Log para saída</string>
+    <string name="lut_space_hlg">HLG para saída</string>
+    <string name="lut_foreign">Este LUT parece feito para o Log de outra marca (S-Log3, V-Log, LogC). O app só converte Samsung Log, Apple Log e HLG, então as cores podem sair diferentes.</string>
+    <string name="lut_default_intensity">Intensidade padrão</string>
+    <string name="lut_info">%1$s, %2$s, origem: %3$s</string>
+    <string name="lut_kind_1d">1D</string>
+    <string name="lut_kind_3d">3D</string>
+    <string name="lut_kind_both">1D + 3D</string>
+    <string name="lut_included_readonly">LUT incluído: gerado pelo motor, igual ao arquivo do pack. Não pode ser editado nem excluído.</string>
+    <string name="lut_deleted">LUT %1$s excluído</string>
+    <string name="lut_share">Compartilhar .cube</string>
+    <string name="lut_err_too_big">%1$s: maior que 96 MB</string>
+    <string name="lut_err_timeout">%1$s: leitura passou de 20 s</string>
+    <string name="lut_err_empty">%1$s: arquivo vazio</string>
+    <string name="lut_err_no_size">%1$s, linha %2$d: dados antes de LUT_3D_SIZE ou LUT_1D_SIZE</string>
+    <string name="lut_err_bad_size">%1$s, linha %2$d: tamanho inválido (%3$s). 3D aceita 2 a 129; 1D aceita 2 a 65536</string>
+    <string name="lut_err_bad_number">%1$s, linha %2$d: número inválido (%3$s)</string>
+    <string name="lut_err_decimal_comma">%1$s, linha %2$d: usa vírgula decimal (%3$s). O formato .cube exige ponto</string>
+    <string name="lut_err_wrong_count">%1$s, linha %2$d: quantidade de valores errada (%3$s)</string>
+    <string name="lut_err_bad_domain">%1$s, linha %2$d: domínio invertido (%3$s)</string>
+    <string name="lut_err_bad_line">%1$s, linha %2$d: linha com formato inesperado (%3$s)</string>
+    <string name="lut_err_io">%1$s: não consegui ler o arquivo (%2$s)</string>
+    <string name="lut_skip_slip">%1$s: caminho perigoso dentro do .zip, ignorado</string>
+    <string name="lut_skip_many">O .zip tem mais de 500 arquivos. Parei no limite.</string>
+    <string name="lut_skip_big">O .zip passa de 300 MB descompactado. Parei no limite.</string>
+    <plurals name="lut_import_added">
+        <item quantity="one">%1$d LUT importado</item>
+        <item quantity="other">%1$d LUTs importados</item>
+    </plurals>
+    <plurals name="lut_import_dupes">
+        <item quantity="one">%1$d já estava na biblioteca</item>
+        <item quantity="other">%1$d já estavam na biblioteca</item>
+    </plurals>
+    <plurals name="lut_import_failed">
+        <item quantity="one">%1$d com erro</item>
+        <item quantity="other">%1$d com erro</item>
+    </plurals>
+    <string name="lut_import_none">Nenhum .cube encontrado.</string>
+    <string name="preset_imported">Preset %1$s importado</string>
+    <string name="preset_import_failed">Não consegui ler o preset: %1$s</string>
 </resources>

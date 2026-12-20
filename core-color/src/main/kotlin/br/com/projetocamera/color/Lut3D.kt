@@ -104,38 +104,11 @@ class Lut3D(val size: Int, val data: FloatArray, val title: String = "", val dom
 
         fun identity(n: Int) = generate(n, "identity", 1) { r, g, b, o -> o[0] = r; o[1] = g; o[2] = b }
 
-        /** Parses a 3D .cube (Resolve/Adobe). 1D LUTs are rejected. */
+        /** Parses a 3D-only .cube with [CubeParser] (1D or 1D+3D files are rejected here). */
         fun readCube(reader: Reader): Lut3D {
-            var n = -1
-            var title = ""
-            val dmin = floatArrayOf(0f, 0f, 0f); val dmax = floatArrayOf(1f, 1f, 1f)
-            var values: FloatArray? = null
-            var count = 0
-            reader.buffered().useLines { lines ->
-                for (raw in lines) {
-                    val s = raw.trim()
-                    if (s.isEmpty() || s.startsWith("#")) continue
-                    val k = s.split(Regex("\\s+"))
-                    when (k[0]) {
-                        "TITLE" -> title = s.removePrefix("TITLE").trim().trim('"')
-                        "LUT_3D_SIZE" -> { n = k[1].toInt(); values = FloatArray(n * n * n * 3) }
-                        "LUT_1D_SIZE" -> throw IllegalArgumentException("1D LUT não suportado")
-                        "DOMAIN_MIN" -> for (i in 0..2) dmin[i] = k[i + 1].toFloat()
-                        "DOMAIN_MAX" -> for (i in 0..2) dmax[i] = k[i + 1].toFloat()
-                        "LUT_3D_INPUT_RANGE" -> { dmin.fill(k[1].toFloat()); dmax.fill(k[2].toFloat()) }
-                        else -> {
-                            val v = values ?: continue
-                            val a = k[0].toFloatOrNull() ?: continue
-                            if (k.size < 3 || count + 3 > v.size) continue
-                            v[count] = a; v[count + 1] = k[1].toFloat(); v[count + 2] = k[2].toFloat()
-                            count += 3
-                        }
-                    }
-                }
-            }
-            val v = values ?: throw IllegalArgumentException("LUT_3D_SIZE ausente")
-            require(count == v.size) { "LUT incompleta: $count de ${v.size} valores" }
-            return Lut3D(n, v, title, dmin, dmax)
+            val f = CubeParser.parse(reader)
+            require(f.kind == LutKind.THREE_D) { "esperado LUT 3D, veio ${f.kind}" }
+            return f.lut3d!!
         }
     }
 }

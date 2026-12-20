@@ -208,10 +208,11 @@ fun FirstRunContent(running: Boolean, step: String, hasCamera: Boolean, onGrant:
 }
 
 @Composable
-fun MoreScreen(app: App, onProbe: () -> Unit, onDiagnostics: () -> Unit) {
+fun MoreScreen(app: App, onProbe: () -> Unit, onDiagnostics: () -> Unit, onLuts: () -> Unit) {
     val prefs by app.prefs.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         Text(stringResource(R.string.more_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = Spacing.s))
+        MoreItem(stringResource(br.com.projetocamera.ui.R.string.lut_library), stringResource(R.string.more_luts_desc), AppIcons.Layers, onLuts)
         MoreItem(stringResource(R.string.more_probe), stringResource(R.string.more_probe_desc), AppIcons.Search, onProbe)
         MoreItem(stringResource(R.string.more_diag), stringResource(R.string.more_diag_desc), AppIcons.Info, onDiagnostics)
         HorizontalDivider()

@@ -84,6 +84,27 @@
     <string name="lut_size_33">33³ (leve)</string>
     <string name="lut_size_65">65³ (máxima)</string>
 
+    <string name="lut_stack_title">Pilha de LUTs</string>
+    <string name="lut_stack_body">Até 3 LUTs depois do look, cada um com a sua intensidade. Segure a alça e arraste para mudar a ordem. LUTs técnicos (Log para saída) substituem o look.</string>
+    <string name="lut_stack_add">Adicionar LUT da biblioteca</string>
+    <string name="lut_stack_remove">Tirar da pilha</string>
+    <string name="lut_stack_reorder">Segure e arraste para reordenar</string>
+    <string name="lut_stack_up">Mover para cima</string>
+    <string name="lut_stack_down">Mover para baixo</string>
+    <string name="lut_stack_intensity">Intensidade deste LUT</string>
+    <string name="lut_pick_title">Escolha um LUT</string>
+    <string name="lut_manage">Gerenciar biblioteca</string>
+    <string name="preset_save">Salvar como meu look</string>
+    <string name="preset_save_body">Guarda o look, a intensidade, os ajustes, a gama e a pilha de LUTs.</string>
+    <string name="preset_name">Nome do look</string>
+    <string name="preset_saved">Look %1$s salvo</string>
+    <string name="preset_mine">Meus looks</string>
+    <string name="preset_apply">Aplicar</string>
+    <string name="preset_share">Compartilhar (.projetocamera.json)</string>
+    <string name="preset_delete">Excluir look</string>
+    <string name="preset_rename">Renomear</string>
+    <string name="preset_import">Importar look (.projetocamera.json)</string>
+
     <string name="queue_title">Fila de exportação</string>
     <string name="queue_empty">Nada na fila.</string>
     <string name="queue_clear">Limpar concluídos</string>

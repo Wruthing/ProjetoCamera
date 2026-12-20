@@ -2,4 +2,5 @@
 <paths>
     <cache-path name="relatorios" path="relatorios/" />
     <cache-path name="exports" path="exports/" />
+    <files-path name="luts" path="luts/" />
 </paths>

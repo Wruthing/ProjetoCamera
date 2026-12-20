@@ -67,6 +67,24 @@ import br.com.projetocamera.ui.SectionCard
 import br.com.projetocamera.ui.Spacing
 import br.com.projetocamera.ui.br
 import android.os.PowerManager
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalContext
+import br.com.projetocamera.color.UserPreset
+import br.com.projetocamera.ui.UiText
+import br.com.projetocamera.ui.luts.LutLibraryContent
+import br.com.projetocamera.ui.luts.LutRepo
+import br.com.projetocamera.ui.luts.StackEditor
+import br.com.projetocamera.ui.luts.StackLabels
+import br.com.projetocamera.ui.luts.rememberLutImporter
 
 private val FPS_CHOICES = listOf(null, 24000.0 / 1001, 24.0, 25.0, 30000.0 / 1001, 30.0, 50.0, 60000.0 / 1001, 60.0)
 private val BITRATES = listOf(null, 50, 100, 200, 400)
@@ -89,7 +107,7 @@ private fun PanelColumn(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun LookPanel(vm: StudioViewModel, p: StudioPrefs, ui: StudioUi) {
+fun LookPanel(vm: StudioViewModel, p: StudioPrefs, ui: StudioUi, onMessages: (List<UiText>) -> Unit) {
     PanelColumn {
         val choices = LookCatalog.choices
         val state = rememberLazyListState()
@@ -105,6 +123,7 @@ fun LookPanel(vm: StudioViewModel, p: StudioPrefs, ui: StudioUi) {
             TextButton(onClick = { vm.refreshThumbs(true) }) { Text(stringResource(R.string.look_refresh_thumbs)) }
         }
         Text(LookCatalog.byId(p.lookId).desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        PresetRow(vm, onMessages)
         LabeledSlider(stringResource(R.string.look_intensity), p.intensity, { v -> vm.update { it.copy(intensity = v) } }, 0f..1f,
             "${(p.intensity * 100).toInt()}%", default = LookCatalog.byId(p.lookId).intensity.toFloat())
         LabeledSlider(stringResource(R.string.look_exposure), p.exposure, { v -> vm.update { it.copy(exposure = v) } }, -3f..3f,
@@ -166,9 +185,29 @@ fun AdjustPanel(vm: StudioViewModel, p: StudioPrefs) {
 }
 
 @Composable
-fun LutPanel(vm: StudioViewModel, ui: StudioUi) {
+fun LutPanel(vm: StudioViewModel, p: StudioPrefs, ui: StudioUi, onMessages: (List<UiText>) -> Unit, onManage: () -> Unit) {
     var size by remember { mutableIntStateOf(LutFactory.EXPORT_SIZE) }
+    var picking by remember { mutableStateOf(false) }
+    val frame by vm.frame.collectAsStateWithLifecycle()
+    val frameKey by vm.frameKey.collectAsStateWithLifecycle()
+    val import = rememberLutImporter(onMessages)
     PanelColumn {
+        SectionCard(stringResource(R.string.lut_stack_title), subtitle = stringResource(R.string.lut_stack_body)) {
+            StackEditor(
+                stack = p.stack,
+                onChange = { vm.setStack(it) },
+                onAdd = { picking = true },
+                labels = StackLabels(
+                    add = stringResource(R.string.lut_stack_add), remove = stringResource(R.string.lut_stack_remove),
+                    reorder = stringResource(R.string.lut_stack_reorder), moveUp = stringResource(R.string.lut_stack_up),
+                    moveDown = stringResource(R.string.lut_stack_down), intensity = stringResource(R.string.lut_stack_intensity),
+                ),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                OutlinedButton(onClick = import) { Icon(AppIcons.Download, null); Text(stringResource(br.com.projetocamera.ui.R.string.lut_import), Modifier.padding(start = 6.dp)) }
+                TextButton(onClick = onManage) { Text(stringResource(R.string.lut_manage)) }
+            }
+        }
         SectionCard(stringResource(R.string.lut_save_cube), subtitle = stringResource(R.string.lut_save_cube_body)) {
             ChipRow(null) {
                 FilterChip(size == 33, { size = 33 }, { Text(stringResource(R.string.lut_size_33)) })
@@ -177,6 +216,20 @@ fun LutPanel(vm: StudioViewModel, ui: StudioUi) {
             Button(onClick = { vm.saveCube(size) }, enabled = !ui.cubeBusy) {
                 if (ui.cubeBusy) LoadingIndicator(Modifier.height(20.dp).width(20.dp)) else Icon(AppIcons.Download, null)
                 Text(stringResource(R.string.lut_save_cube), Modifier.padding(start = 6.dp))
+            }
+        }
+    }
+    if (picking) {
+        ModalBottomSheet(onDismissRequest = { picking = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            Column(Modifier.padding(horizontal = Spacing.l)) {
+                Text(stringResource(R.string.lut_pick_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = Spacing.s))
+                LutLibraryContent(
+                    Modifier.fillMaxWidth().heightIn(max = 640.dp),
+                    pickMode = true,
+                    onPick = { vm.addToStack(it); picking = false },
+                    frame = frame, frameKey = frameKey,
+                    onMessages = onMessages,
+                )
             }
         }
     }
@@ -265,5 +318,45 @@ fun ClipStrip(vm: StudioViewModel, ui: StudioUi) {
                 },
             )
         }
+    }
+}
+
+
+@Composable
+private fun PresetRow(vm: StudioViewModel, onMessages: (List<UiText>) -> Unit) {
+    val ctx = LocalContext.current
+    val presets by LutRepo.presets.collectAsStateWithLifecycle()
+    var saving by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf<UserPreset?>(null) }
+    val import = rememberLutImporter(onMessages)
+    ChipRow(stringResource(R.string.preset_mine)) {
+        presets.forEach { pr ->
+            Box {
+                FilterChip(false, { vm.applyPreset(pr) }, { Text(pr.nome) },
+                    trailingIcon = { Icon(AppIcons.More, stringResource(br.com.projetocamera.ui.R.string.ui_more), Modifier.size(18.dp).clickable { menu = pr }) })
+                DropdownMenu(menu == pr, { menu = null }) {
+                    DropdownMenuItem({ Text(stringResource(R.string.preset_apply)) }, { vm.applyPreset(pr); menu = null })
+                    DropdownMenuItem({ Text(stringResource(R.string.preset_share)) }, { ctx.startActivity(LutRepo.sharePresetIntent(ctx, pr)); menu = null })
+                    DropdownMenuItem({ Text(stringResource(R.string.preset_delete)) }, { LutRepo.deletePreset(pr.id); menu = null })
+                }
+            }
+        }
+        AssistChip({ saving = true }, { Text(stringResource(R.string.preset_save)) }, leadingIcon = { Icon(AppIcons.Add, null, Modifier.size(18.dp)) })
+        AssistChip(import, { Text(stringResource(R.string.preset_import)) }, leadingIcon = { Icon(AppIcons.Download, null, Modifier.size(18.dp)) })
+    }
+    if (saving) {
+        var name by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { saving = false },
+            title = { Text(stringResource(R.string.preset_save)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    Text(stringResource(R.string.preset_save_body), style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.preset_name)) }, singleLine = true)
+                }
+            },
+            confirmButton = { TextButton(onClick = { vm.savePreset(name); saving = false }, enabled = name.isNotBlank()) { Text(stringResource(br.com.projetocamera.ui.R.string.ui_save)) } },
+            dismissButton = { TextButton(onClick = { saving = false }) { Text(stringResource(br.com.projetocamera.ui.R.string.ui_cancel)) } },
+        )
     }
 }
