@@ -36,6 +36,7 @@ Legenda: **[testado no CI]** passou em teste automatizado · **[precisa de teste
   - lembrar o último look e ajustes entre aberturas **[não implementado]**;
   - teste instrumentado do transcodificador num emulador do CI **[não implementado]**.
 - M3 Câmera, M4 Foto, M5, M6 (roadmap em `docs/DECISOES.md`).
+- **Tags/Releases**: o proxy das sessões do Claude recusa criar tags (push e API). O dono cria em GitHub > Releases > "Draft a new release": tag `v0.1.0` com alvo no commit `00462e2` (M1) e tag `v0.2.0` com alvo na branch `claude/peaceful-wozniak-rt6v55` (M2). O CI roda na tag e anexa o APK assinado à Release (se ela já existir, só faz o upload). Se o CI não disparar, use Actions > CI > "Run workflow" escolhendo a tag.
 - Proteção da branch `main`: o dono precisa fazer em Settings > Branches (a integração desta sessão não altera regras do repositório).
 
 ## Próximo passo
