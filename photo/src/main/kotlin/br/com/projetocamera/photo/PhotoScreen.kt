@@ -175,7 +175,7 @@ fun CaptureScreen(onExit: () -> Unit, onReveal: () -> Unit, onOpenGallery: () ->
                     ScopesView(scopes, Modifier.align(Alignment.BottomStart).width(220.dp).padding(Spacing.s))
                     Column(Modifier.align(Alignment.TopStart).padding(Spacing.s), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         ui.lens?.rawSize?.takeIf { ui.lens!!.hasRaw }?.let { OverlayText(stringResource(R.string.cap_raw_size, (it.width.toLong() * it.height / 1e6).br(1))) }
-                        if (ui.lastIso > 0) OverlayText("ISO ${ui.lastIso} · ${shutterLabel(ui.lastExposureNs)}")
+                        if (ui.lastIso > 0) OverlayText(stringResource(R.string.cap_readout, ui.lastIso, shutterLabel(ui.lastExposureNs)))
                         if (ui.zoom != 1f) OverlayText("${ui.zoom.br(1)}×")
                     }
                 }

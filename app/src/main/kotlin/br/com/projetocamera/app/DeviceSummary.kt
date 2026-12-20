@@ -45,7 +45,17 @@ object Features {
             out += Feature(R.string.feat_hlg, if (hlg) FeatureState.DEVICE_TEST else FeatureState.OFF, if (!hlg) R.string.feat_hlg_off else null)
             val raw = c.cameras.any { it.rawSizes.isNotEmpty() }
             out += Feature(R.string.feat_raw, if (raw) FeatureState.DEVICE_TEST else FeatureState.OFF, if (!raw) R.string.feat_raw_off else null)
+            out += Feature(R.string.feat_fusion, if (raw) FeatureState.DEVICE_TEST else FeatureState.OFF, if (!raw) R.string.feat_raw_off else null)
+            val maxRes = c.cameras.any { it.maxResJpegSizes.isNotEmpty() }
+            out += Feature(R.string.feat_maxres, if (maxRes) FeatureState.DEVICE_TEST else FeatureState.OFF, if (!maxRes) R.string.feat_maxres_off else null)
+            val ettr = c.isoRecomendado != null
+            out += Feature(R.string.feat_ettr, if (ettr) FeatureState.DEVICE_TEST else FeatureState.OFF, if (!ettr) R.string.feat_ettr_off else null)
         }
+        out += Feature(R.string.feat_cct, if (Build.VERSION.SDK_INT >= 36) FeatureState.DEVICE_TEST else FeatureState.OK, if (Build.VERSION.SDK_INT < 36) R.string.feat_cct_off else null)
+        out += Feature(R.string.feat_luts, FeatureState.OK)
+        out += Feature(R.string.feat_photolog, FeatureState.OK)
+        out += Feature(R.string.feat_uhdr, FeatureState.DEVICE_TEST)
+        out += Feature(R.string.feat_gallery, FeatureState.OK)
         return out
     }
 }

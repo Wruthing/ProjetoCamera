@@ -1,4 +1,4 @@
-# CLAUDE.md — memória do projeto para sessões futuras
+# CLAUDE.md: memória do projeto para sessões futuras
 
 ## O que é
 App Android pessoal (Galaxy S25 Ultra, Android 15/16, minSdk 34, arm64) para extrair o máximo da câmera

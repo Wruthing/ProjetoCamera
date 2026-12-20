@@ -130,7 +130,7 @@ fun CameraScreen(onExit: () -> Unit, onOpenStudio: () -> Unit, vm: CameraViewMod
                     }, Modifier.fillMaxSize())
                     Column(Modifier.align(Alignment.TopStart).padding(Spacing.s), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         f?.let { OverlayText(it.label + " · " + stringResource(R.string.vid_bitrate, it.bitrate / 1_000_000)) }
-                        if (ui.lastIso > 0) OverlayText("ISO ${ui.lastIso} · ${shutterLabel(ui.lastExposureNs)}")
+                        if (ui.lastIso > 0) OverlayText(stringResource(R.string.vid_readout, ui.lastIso, shutterLabel(ui.lastExposureNs)))
                         if (ui.recording) OverlayText("● " + elapsed(now - ui.startedAt))
                     }
                     if (p.scopes) ScopesView(scopes, Modifier.align(Alignment.BottomStart).width(240.dp).padding(Spacing.s))

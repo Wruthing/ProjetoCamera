@@ -41,6 +41,7 @@
     <string name="vid_err_file">Não consegui criar o arquivo de vídeo.</string>
     <string name="vid_notif">Gravando vídeo</string>
     <string name="vid_channel">Gravação</string>
+    <string name="vid_readout">ISO %1$d, %2$s</string>
     <string name="vid_bitrate">%1$d Mb/s</string>
 
     <string name="log_title">Gravar em Samsung Log</string>

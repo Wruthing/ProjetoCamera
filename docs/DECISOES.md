@@ -21,10 +21,10 @@
 | Critério | (a) Fork do Open Camera | (b) App novo (Camera2 + MediaCodec + GLES) | (c) Outros projetos |
 |---|---|---|---|
 | Licença | GPL-3.0-or-later [oficial: site/F-Droid] → o repositório inteiro viraria GPL | Apache-2.0 (nosso código) | MotionCam (Apache-2.0, foco RAW vídeo); câmeras de exemplo Google (Apache-2.0) |
-| Manutenção | Ativa: 1.56.2 em 2026 [consenso: F-Droid/APKMirror] | — | variável |
-| Android 15/16 / One UI | funciona, mas é Java monolítico, UI em Views | Compose + APIs novas (DynamicRangeProfiles, Gainmap, thermal headroom) | — |
+| Manutenção | Ativa: 1.56.2 em 2026 [consenso: F-Droid/APKMirror] | (não se aplica) | variável |
+| Android 15/16 / One UI | funciona, mas é Java monolítico, UI em Views | Compose + APIs novas (DynamicRangeProfiles, Gainmap, thermal headroom) | (não se aplica) |
 | Pipeline de cor | "log" é uma curva de tom sobre vídeo 8-bit; sem LUT 3D em GPU de ponto flutuante | LUT 3D float em GLSL próprio, 10-bit fim a fim | não há editor de LUT 3D em GL de qualidade com licença permissiva |
-| Esforço | alto para adaptar (a arquitetura não tem GL no caminho do vídeo) | alto, mas cada peça é a que precisamos | — |
+| Esforço | alto para adaptar (a arquitetura não tem GL no caminho do vídeo) | alto, mas cada peça é a que precisamos | (não se aplica) |
 
 **Decisão: (b) app novo.** O núcleo do produto é o pipeline GL de 10 bits com LUT de ponto flutuante e o motor de cor portado. Nada disso existe no Open Camera, e o fork traria a GPL e uma base Java/Views difícil de evoluir. O Open Camera fica como **referência de comportamento** (quais chaves Camera2 ele usa, contornos para aparelhos Samsung), lida na documentação pública, **sem copiar código**. **Licença do repositório: Apache-2.0.**
 
@@ -41,7 +41,7 @@ Bibliotecas usadas e licenças (todas verificadas):
 | Ícones: caminhos do Material Icons embutidos como dados (`AppIcons`) | ícones | Apache-2.0 [oficial: google/material-design-icons] |
 | Fonte Inter (variável, `res/font/inter_variable.ttf`) | tipografia | SIL Open Font License 1.1 [oficial: google/fonts/ofl/inter] (ver D11) |
 | JUnit 4/5, kotlinx-coroutines-test, AndroidX Test | testes | EPL-1.0 (JUnit 4, só testes) / EPL-2.0 (JUnit 5, só testes) / Apache-2.0 |
-| Nenhuma biblioteca de terceiros com código nativo | — | — |
+| Nenhuma biblioteca de terceiros com código nativo | (não se aplica) | (não se aplica) |
 
 ## D2. Media3 só para decodificar no preview; efeito de LUT próprio
 
@@ -298,7 +298,7 @@ Legenda: **P** = público/documentado; **L** = limitado ou dependente do aparelh
 | Importar vídeo Samsung Log + look em tempo real | P | 2 | 3 | M2 | |
 | Exportar HEVC 10-bit Rec.709 | L | 2 | 3 | M2 | Main10 por Surface: testar no aparelho |
 | fps constante, lote, segundo plano, térmica | P | 2 | 2 | M2 | |
-| Gravar Samsung Log no nosso app | **I** | — | — | — | ramo B: abre o app Samsung |
+| Gravar Samsung Log no nosso app | **I** | (não se aplica) | (não se aplica) | (não se aplica) | ramo B: abre o app Samsung |
 | Câmera: HLG10 10-bit | L | 3 | 3 | M3 | depende do perfil anunciado |
 | Câmera: ISO/shutter/WB/foco manuais | L | 2 | 3 | M3 | `MANUAL_SENSOR` costuma vir |
 | Zebra, false color, histograma, forma de onda | P | 2 | 3 | M3 | calibrados na curva do fluxo gravado |

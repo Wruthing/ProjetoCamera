@@ -66,6 +66,17 @@
     <string name="feat_raw_off">Nenhuma câmera liberou RAW_SENSOR. Use o Expert RAW da Samsung e revele aqui.</string>
     <string name="feat_main10">Codificador HEVC Main10</string>
     <string name="feat_main10_off">Sem codificador Main10 por hardware. Exporta em 8 bits.</string>
+    <string name="feat_fusion">Fusão de rajada RAW (Máxima qualidade, Retrato, Noite)</string>
+    <string name="feat_maxres">Foto em resolução máxima do sensor</string>
+    <string name="feat_maxres_off">O aparelho não libera a resolução máxima para apps de terceiros. Use a câmera da Samsung e revele aqui.</string>
+    <string name="feat_ettr">Auto-ETTR no vídeo</string>
+    <string name="feat_ettr_off">Precisa da Sondagem completa (varredura de ruído por ISO).</string>
+    <string name="feat_cct">Balanço de branco em Kelvin feito pela câmera</string>
+    <string name="feat_cct_off">Antes do Android 16 o app calcula ganhos e matriz pelo sensor.</string>
+    <string name="feat_luts">Biblioteca de LUTs e pilha</string>
+    <string name="feat_photolog">Foto Log (TIFF 16 bits) e revelação de DNG</string>
+    <string name="feat_uhdr">Ultra HDR (mapa de ganho)</string>
+    <string name="feat_gallery">Galeria própria</string>
     <string name="feat_probe">Sondagem feita</string>
     <string name="feat_probe_off">Ainda não sondado.</string>
     <string name="incoming_unknown">Tipo de arquivo não reconhecido: %1$s</string>

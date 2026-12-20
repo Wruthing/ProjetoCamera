@@ -124,5 +124,6 @@
     <string name="cap_raw_size">RAW %1$s MP</string>
     <string name="cap_jpeg_size">JPEG %1$s MP</string>
     <string name="cap_memory">Memória limita a rajada a %1$d quadros</string>
+    <string name="cap_readout">ISO %1$d, %2$s</string>
     <string name="cap_tap_focus">Foco e medição aqui</string>
 </resources>

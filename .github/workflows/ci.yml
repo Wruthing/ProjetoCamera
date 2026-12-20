@@ -175,11 +175,10 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front none
+          # each line runs in its own shell: keep the test status and still collect results
           script: |
-            ./gradlew :app:connectedDebugAndroidTest
             mkdir -p capturas
-            adb pull /sdcard/Android/data/br.com.projetocamera/files/capturas capturas || true
-            adb logcat -d -s ProjetoCameraTest > capturas/logcat-testes.txt || true
+            ./gradlew :app:connectedDebugAndroidTest; s=$?; adb pull /sdcard/Android/data/br.com.projetocamera/files/capturas capturas; adb logcat -d -s ProjetoCameraTest AndroidRuntime > capturas/logcat-testes.txt; cat capturas/logcat-testes.txt | tail -60; for f in app/build/outputs/androidTest-results/connected/debug/*.xml; do grep -o 'testcase name="[^"]*"' "$f"; grep -A25 '<failure' "$f" | head -80; done; exit $s
 
       - uses: actions/upload-artifact@v4
         if: always()
