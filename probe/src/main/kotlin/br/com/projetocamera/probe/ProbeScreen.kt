@@ -24,6 +24,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,6 +37,7 @@ import java.io.File
 @Composable
 fun ProbeScreen(modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
+    val res = LocalResources.current
     val scope = rememberCoroutineScope()
     var caps by remember { mutableStateOf(CapabilityStore.load(ctx)) }
     var running by remember { mutableStateOf(false) }
@@ -44,29 +48,27 @@ fun ProbeScreen(modifier: Modifier = Modifier) {
         running = true
         scope.launch {
             val r = runCatching { ProbeRunner.run(ctx, mode) { s -> status = s } }
-            r.onSuccess { caps = it.first; report = it.second; status = "concluída" }
-            r.onFailure { status = "erro: ${it.message}" }
+            r.onSuccess { caps = it.first; report = it.second; status = res.getString(R.string.probe_done) }
+            r.onFailure { status = if (it is android.hardware.camera2.CameraAccessException) res.getString(R.string.probe_camera_busy) else res.getString(R.string.probe_error, it.message ?: "") }
             running = false
         }
     }
 
-    Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Sondagem", style = MaterialTheme.typography.headlineSmall)
+    Column(modifier.fillMaxSize().statusBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.probe_title), style = MaterialTheme.typography.headlineSmall)
         Text(
-            "Lê tudo o que o Android expõe a apps de terceiros e testa de verdade cada combinação. " +
-                "A rápida leva ~30 s; a completa testa a câmera principal em todos os fps (1–3 min). " +
-                "O resultado liga ou esconde os recursos do app.",
+            stringResource(R.string.probe_body),
             style = MaterialTheme.typography.bodyMedium,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { start(ProbeRunner.Mode.RAPIDA) }, enabled = !running) { Text("Rápida") }
-            Button(onClick = { start(ProbeRunner.Mode.COMPLETA) }, enabled = !running) { Text("Completa") }
-            OutlinedButton(onClick = { report?.let { share(ctx, it, caps) } }, enabled = !running && report != null) { Text("Compartilhar relatório") }
+            Button(onClick = { start(ProbeRunner.Mode.RAPIDA) }, enabled = !running) { Text(stringResource(R.string.probe_quick)) }
+            Button(onClick = { start(ProbeRunner.Mode.COMPLETA) }, enabled = !running) { Text(stringResource(R.string.probe_full)) }
+            OutlinedButton(onClick = { report?.let { share(ctx, it, caps) } }, enabled = !running && report != null) { Text(stringResource(R.string.probe_share)) }
         }
         if (running) { LinearProgressIndicator(Modifier.fillMaxWidth()); Text(status, style = MaterialTheme.typography.bodySmall) }
         else if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodySmall)
         val c = caps
-        if (c == null) Text("Nenhuma sondagem ainda.")
+        if (c == null) Text(stringResource(R.string.probe_none))
         else SelectionContainer {
             Text(
                 ReportText.summary(c),
@@ -80,12 +82,12 @@ fun ProbeScreen(modifier: Modifier = Modifier) {
 private fun share(ctx: Context, file: File, caps: Capabilities?) {
     val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
     // Text is the summary (fits in a chat); the attached file has every key, the JSON and the log.
-    val text = caps?.let { ReportText.summary(it) } ?: "Relatório da Sondagem"
+    val text = caps?.let { ReportText.summary(it) } ?: ctx.getString(R.string.probe_report)
     val i = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, text.take(90_000))
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    ctx.startActivity(Intent.createChooser(i, "Compartilhar relatório").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    ctx.startActivity(Intent.createChooser(i, ctx.getString(R.string.probe_share)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original mark: a lens ring holding a LUT cube. Drawn for this project. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFE8A33D" android:strokeWidth="5.5"
+        android:pathData="M54,24a30,30 0,1 1,-0.01 0z" />
+    <path android:fillColor="#FFFFDDB4"
+        android:pathData="M54,37.5L68.3,45.75L54,54L39.7,45.75Z" />
+    <path android:fillColor="#FFE8A33D"
+        android:pathData="M39.7,45.75L54,54L54,70.5L39.7,62.25Z" />
+    <path android:fillColor="#FF9A5E12"
+        android:pathData="M68.3,45.75L68.3,62.25L54,70.5L54,54Z" />
+</vector>

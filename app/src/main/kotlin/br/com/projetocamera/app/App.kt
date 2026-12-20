@@ -3,12 +3,25 @@ package br.com.projetocamera.app
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import br.com.projetocamera.ui.ErrorLog
+import br.com.projetocamera.ui.JsonStore
+import kotlinx.serialization.Serializable
+import java.io.File
+
+@Serializable
+data class AppPrefs(val dynamicColor: Boolean = false, val probeOffered: Boolean = false)
 
 class App : Application() {
+    lateinit var prefs: JsonStore<AppPrefs>
+        private set
+
     override fun onCreate() {
         super.onCreate()
+        ErrorLog.init(this)
+        CrashReporter.install(this)
+        prefs = JsonStore(File(filesDir, "app.json"), AppPrefs.serializer(), AppPrefs())
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL_WORK, "Exportação e gravação", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_WORK, getString(br.com.projetocamera.studio.R.string.svc_channel), NotificationManager.IMPORTANCE_LOW))
     }
 
     companion object { const val CHANNEL_WORK = "trabalho" }

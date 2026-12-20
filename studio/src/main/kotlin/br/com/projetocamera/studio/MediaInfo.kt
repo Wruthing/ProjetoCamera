@@ -7,6 +7,7 @@ import android.media.MediaFormat
 import android.net.Uri
 import android.provider.OpenableColumns
 import br.com.projetocamera.color.InputCurve
+import br.com.projetocamera.ui.br
 
 /** What we know about an imported clip (read with MediaExtractor; no decoding). */
 data class MediaInfo(
@@ -43,21 +44,20 @@ data class MediaInfo(
 
     val isPq get() = colorTransfer == MediaFormat.COLOR_TRANSFER_ST2084
 
+    /** One-line technical summary (numbers and standard names only; units are universal). */
     fun describe(): String = buildString {
-        append("${width}x$height")
-        if (rotation != 0) append(" rot $rotation°")
-        append(" · %.3f fps".format(measuredFps.takeIf { it > 0 } ?: frameRate))
-        if (vfr) append(" (VFR)")
-        append(" · ${if (tenBit) "10-bit" else "8-bit"} ${mime.substringAfter('/')}")
-        append(" · cor ${std(colorStandard)}/${trc(colorTransfer)}/${rng(colorRange)}")
-        append(" · %.1f s".format(durationUs / 1e6))
-        if (!hasAudio) append(" · sem áudio")
+        append("${width}×$height")
+        if (rotation != 0) append(" · $rotation°")
+        append(" · ${(measuredFps.takeIf { it > 0 } ?: frameRate).br(3)} fps")
+        if (vfr) append(" VFR")
+        append(" · ${if (tenBit) "10" else "8"} bit ${mime.substringAfter('/').uppercase()}")
+        append(" · ${std(colorStandard)}/${trc(colorTransfer)}")
+        append(" · ${(durationUs / 1e6).br(1)} s")
     }
 
     companion object {
         fun std(v: Int) = when (v) { MediaFormat.COLOR_STANDARD_BT709 -> "BT.709"; MediaFormat.COLOR_STANDARD_BT2020 -> "BT.2020"; MediaFormat.COLOR_STANDARD_BT601_NTSC, MediaFormat.COLOR_STANDARD_BT601_PAL -> "BT.601"; 0 -> "?"; else -> "$v" }
-        fun trc(v: Int) = when (v) { MediaFormat.COLOR_TRANSFER_SDR_VIDEO -> "SDR"; MediaFormat.COLOR_TRANSFER_HLG -> "HLG"; MediaFormat.COLOR_TRANSFER_ST2084 -> "PQ"; MediaFormat.COLOR_TRANSFER_LINEAR -> "linear"; 0 -> "?"; else -> "$v" }
-        fun rng(v: Int) = when (v) { MediaFormat.COLOR_RANGE_LIMITED -> "limitada"; MediaFormat.COLOR_RANGE_FULL -> "completa"; else -> "?" }
+        fun trc(v: Int) = when (v) { MediaFormat.COLOR_TRANSFER_SDR_VIDEO -> "SDR"; MediaFormat.COLOR_TRANSFER_HLG -> "HLG"; MediaFormat.COLOR_TRANSFER_ST2084 -> "PQ"; MediaFormat.COLOR_TRANSFER_LINEAR -> "Linear"; 0 -> "?"; else -> "$v" }
 
         fun read(ctx: Context, uri: Uri): MediaInfo {
             val name = runCatching {
@@ -73,7 +73,7 @@ data class MediaInfo(
                     if (m.startsWith("video/") && v == null) { v = f; vi = i }
                     if (m.startsWith("audio/") && a == null) a = f
                 }
-                val f = v ?: error("sem trilha de vídeo")
+                val f = v ?: error(ctx.getString(R.string.tc_no_video))
                 val mime = f.getString(MediaFormat.KEY_MIME)!!
                 val profile = f.getInteger(MediaFormat.KEY_PROFILE, -1)
                 val tenBit = profile == MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10 ||

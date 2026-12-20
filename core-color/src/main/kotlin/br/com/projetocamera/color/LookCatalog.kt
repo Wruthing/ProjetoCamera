@@ -1,6 +1,7 @@
 package br.com.projetocamera.color
 
 /** User adjustments on top of a preset (applied in the engine, so they are exact, not a second LUT). */
+@kotlinx.serialization.Serializable
 data class LookAdjust(
     /** extra warmth in kelvin (+ = warmer), added to the preset's `warm` */
     val warm: Double = 0.0,

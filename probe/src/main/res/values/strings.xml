@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="probe_title">Sondagem</string>
+    <string name="probe_body">Lê tudo o que o Android expõe a apps de terceiros e testa de verdade cada combinação. A rápida leva cerca de 30 s. A completa testa a câmera principal em todos os fps (1 a 3 min). O resultado liga ou esconde os recursos do app.</string>
+    <string name="probe_quick">Rápida</string>
+    <string name="probe_full">Completa</string>
+    <string name="probe_share">Compartilhar relatório</string>
+    <string name="probe_done">Sondagem concluída</string>
+    <string name="probe_error">Erro na sondagem: %1$s</string>
+    <string name="probe_none">Nenhuma sondagem ainda.</string>
+    <string name="probe_report">Relatório da Sondagem</string>
+    <string name="probe_camera_busy">A câmera está em uso por outro app. Feche-o e tente de novo.</string>
+</resources>

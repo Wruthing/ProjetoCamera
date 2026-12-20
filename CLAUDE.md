@@ -27,13 +27,17 @@ O GLSL (`core-gl/LookShader.kt`) espelha `Lut3D.apply` (tetraédrica) e as curva
 - Local: Android SDK em `/opt/android-sdk` (precisa de `dl.google.com` liberado no ambiente "ProjetoCamera").
   `./gradlew :core-color:test lint assembleRelease`. Só o motor: `./gradlew -PcoreOnly=true :core-color:test`.
 - CI: `.github/workflows/ci.yml` (lint, testes, paridade Python, APK assinado, release em tags `v*`).
-- Versões: AGP 8.13.0, Gradle 8.14.3, Kotlin 2.2.21, compile/target 36 (ver D7).
+- Versões: AGP 9.5.3 (Kotlin embutido, KGP 2.2.21), Gradle 9.9.4, compileSdk 37 + compileSdkMinor 2, targetSdk 36, Compose BOM 2026.12.00 / Material 3 1.5.0 Expressive (ver D10). SDK local precisa de `platforms;android-37.2` e `build-tools;37.0.0`.
 
 ## Mapa
 - `core-color/` Kotlin puro: ColorMath, Tone(+Brent), LookEngine, Lut3D, InputCurve, presets.json.
 - `core-gl/` EGL/GLES3: LookShader (GLSL), LookPipeline, LutTexture (RGBA32F), GlPreviewThread, Scopes.
 - `probe/` Sondagem: StaticProbe, AutoTest, ProbeRunner, Capabilities(JSON), ProbeScreen.
 - `studio/` Estúdio: MediaInfo, Transcoder (export próprio, ver D9), ExportService/ExportQueue (FGS mediaProcessing), CubeExport, StudioScreen.
-- `camera/`, `photo/` módulos de recurso (Compose). `app/` navegação e manifesto. `probe/ui/ScopesView` é compartilhado.
+- `core-ui/` tema expressivo, componentes, AppIcons (ícones como path data), JsonStore, ErrorLog, UiText, Incoming (D11).
+- `app/` rotas tipadas, Início, Mais, Diagnóstico, CrashReporter, roteamento de arquivos recebidos.
+- `camera/`, `photo/` módulos de recurso. `probe/ui/ScopesView` é compartilhado.
+- Texto de UI só em `res/values/strings.xml` de cada módulo (plurais com `<plurals>`); ViewModels devolvem `UiText`. Sem travessão em texto de UI/docs.
+- Sem PR: a branch padrão é a própria branch da sessão (D13). Tags: só o dono (lista em STATUS.md).
 - Permissões: lista fechada no CI (`ci.yml`). Biblioteca que injetar permissão nova quebra o build; remova com `tools:node="remove"`.
 - `docs/` DECISOES, ARQUITETURA; `STATUS.md` feito/pendente/próximo.

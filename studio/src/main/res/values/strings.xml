@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_title">Estúdio</string>
+    <string name="studio_import">Importar</string>
+    <string name="studio_queue">Fila</string>
+    <string name="studio_queue_count">Fila (%1$d)</string>
+    <string name="studio_empty_title">Traga um vídeo para começar</string>
+    <string name="studio_empty_body">Importe um vídeo gravado em Samsung Log, HLG, Apple Log ou Rec.709. O look aparece em tempo real e a exportação sai em HEVC 10 bits.</string>
+    <string name="studio_play">Tocar</string>
+    <string name="studio_pause">Pausar</string>
+    <string name="studio_position">Posição no vídeo</string>
+    <string name="studio_fps">%1$s fps</string>
+    <string name="studio_compare">Comparar antes e depois</string>
+    <string name="studio_compare_hint">Arraste no vídeo para comparar. Toque longo mostra o original.</string>
+    <string name="studio_preview_desc">Prévia do vídeo com o look</string>
+    <string name="studio_clip_remove">Remover %1$s</string>
+    <string name="studio_pq_warning">Clipe HDR10/PQ: a entrada PQ ainda não é suportada. Escolha a entrada manualmente ou use outro arquivo.</string>
+    <string name="studio_open_failed">Não consegui abrir %1$s: %2$s</string>
+
+    <string name="tab_look">Look</string>
+    <string name="tab_adjust">Ajustes</string>
+    <string name="tab_luts">LUTs</string>
+    <string name="tab_monitor">Monitor</string>
+    <string name="tab_export">Exportar</string>
+
+    <string name="look_intensity">Intensidade</string>
+    <string name="look_exposure">Exposição</string>
+    <string name="look_input">Entrada</string>
+    <string name="look_input_auto">Auto (%1$s)</string>
+    <string name="look_gamma">Gama de saída</string>
+    <string name="look_gamma_24">2,4 Rec.709 (TV, editores)</string>
+    <string name="look_gamma_22">2,2 celular</string>
+    <string name="look_refresh_thumbs">Atualizar miniaturas com o quadro atual</string>
+    <string name="look_thumb_chart">Miniaturas sobre uma carta de teste. Importe um vídeo para ver o seu quadro.</string>
+
+    <string name="input_slog">Samsung Log</string>
+    <string name="input_hlg">HLG</string>
+    <string name="input_alog">Apple Log</string>
+    <string name="input_709">Rec.709</string>
+    <string name="input_lin2020">Linear BT.2020</string>
+    <string name="input_lin709">Linear BT.709</string>
+
+    <string name="adj_temperature">Temperatura</string>
+    <string name="adj_tint">Tint</string>
+    <string name="adj_saturation">Saturação</string>
+    <string name="adj_contrast">Contraste</string>
+    <string name="adj_highlights">Realces (ombro)</string>
+    <string name="adj_skin">Pele (ímã de tom)</string>
+    <string name="adj_sky">Céu</string>
+    <string name="adj_reset">Zerar ajustes</string>
+    <string name="adj_hint">Os ajustes mudam os parâmetros do motor de cor antes de gerar a LUT. A cor continua exata. Toque duas vezes num controle para zerar.</string>
+
+    <string name="mon_view">Ver</string>
+    <string name="mon_view_look">Look</string>
+    <string name="mon_view_base">Base</string>
+    <string name="mon_view_source">Original</string>
+    <string name="mon_false_color">Falsa cor</string>
+    <string name="mon_zebra">Zebra</string>
+    <string name="mon_zebra_level">Nível da zebra</string>
+    <string name="mon_peaking">Realce de foco</string>
+    <string name="mon_scopes">Histograma em stops e forma de onda</string>
+    <string name="mon_legend">Falsa cor (stops em relação ao cinza 18%): roxo abaixo de −5,5, azul abaixo de −3,5, verde ±0,5, rosa pele +0,4 a +1,1, amarelo acima de +4,4, vermelho acima de +5,4.</string>
+
+    <string name="exp_title">HEVC %1$s Rec.709 com o áudio original</string>
+    <string name="exp_10bit">10 bits</string>
+    <string name="exp_8bit">8 bits</string>
+    <string name="exp_fps">Quadros por segundo</string>
+    <string name="exp_fps_original">Original</string>
+    <string name="exp_bitrate">Taxa de bits</string>
+    <string name="exp_bitrate_auto">Automática</string>
+    <string name="exp_mbps">%1$d Mb/s</string>
+    <string name="exp_all_intra">Só quadros-chave (melhor para editar)</string>
+    <string name="exp_vfr_warning">Este clipe tem fps variável. Escolha um fps constante para editar sem dessincronizar.</string>
+    <string name="exp_needs_android15">A exportação de vídeo exige Android 15 ou mais novo. A prévia e o .cube funcionam.</string>
+    <string name="exp_thermal">Aparelho aquecido (nível %1$d). A exportação pode ficar lenta ou pausar.</string>
+    <string name="exp_export_one">Exportar vídeo</string>
+    <string name="exp_dest">Os vídeos vão para Filmes/ProjetoCamera.</string>
+
+    <string name="lut_save_cube">Salvar a combinação como .cube</string>
+    <string name="lut_save_cube_body">Gera um .cube 65³ para entrada Samsung Log com o look, os ajustes e a intensidade atuais. Use no DaVinci, no Lightroom ou em qualquer editor.</string>
+    <string name="lut_saving">Gerando .cube 65³</string>
+    <string name="lut_saved">.cube salvo em Downloads/ProjetoCamera</string>
+    <string name="lut_save_failed">Erro ao salvar o .cube: %1$s</string>
+    <string name="lut_size_33">33³ (leve)</string>
+    <string name="lut_size_65">65³ (máxima)</string>
+
+    <string name="queue_title">Fila de exportação</string>
+    <string name="queue_empty">Nada na fila.</string>
+    <string name="queue_clear">Limpar concluídos</string>
+    <string name="queue_cancel">Cancelar</string>
+    <string name="queue_waiting">Na fila</string>
+    <string name="queue_cancelled">Cancelado</string>
+    <string name="queue_failed">Erro: %1$s</string>
+
+    <string name="tc_starting">Iniciando</string>
+    <string name="tc_lut">Gerando LUT 65³</string>
+    <string name="tc_paused_hot">Pausado: aparelho quente, esfriando</string>
+    <string name="tc_thermal_pauses">Houve pausas por temperatura</string>
+    <string name="tc_no_egl10">A GPU não ofereceu EGL 10 bits. Exportado em 8 bits.</string>
+    <string name="tc_no_main10">Nenhum codificador HEVC Main10 para %1$dx%2$d. Exportado em 8 bits.</string>
+    <string name="tc_no_encoder">Nenhum codificador HEVC aceita %1$dx%2$d.</string>
+    <string name="tc_no_intra">O codificador recusou só quadros-chave. Usando GOP de 1 s.</string>
+    <string name="tc_surface8">Superfície 10 bits recusada. Render em 8 bits dentro do HEVC Main10.</string>
+    <string name="tc_no_surface">Sem superfície EGL para o codificador.</string>
+    <string name="tc_audio_not_aac">Áudio %1$s não é AAC. Copiado mesmo assim.</string>
+    <string name="tc_audio_skipped">Áudio não copiado: %1$s</string>
+    <string name="tc_eos">O codificador não sinalizou o fim do vídeo.</string>
+    <string name="tc_frame_timeout">O decodificador não entregou o quadro.</string>
+    <string name="tc_out_create">Não foi possível criar o arquivo de saída.</string>
+    <string name="tc_no_video">O arquivo não tem trilha de vídeo.</string>
+    <string name="tc_no_space">Sem espaço livre no aparelho.</string>
+
+    <string name="svc_channel">Exportação e gravação</string>
+    <string name="svc_preparing">Preparando exportação</string>
+    <string name="svc_exporting">Exportando vídeo</string>
+    <string name="svc_hot">aparelho aquecendo</string>
+    <string name="svc_done_title">Exportação concluída</string>
+
+    <plurals name="exp_export_n">
+        <item quantity="one">Exportar %1$d clipe</item>
+        <item quantity="other">Exportar %1$d clipes</item>
+    </plurals>
+    <plurals name="exp_queued">
+        <item quantity="one">%1$d clipe na fila</item>
+        <item quantity="other">%1$d clipes na fila</item>
+    </plurals>
+    <plurals name="tc_progress">
+        <item quantity="one">%1$d quadro, %2$s× tempo real</item>
+        <item quantity="other">%1$d quadros, %2$s× tempo real</item>
+    </plurals>
+    <plurals name="queue_done">
+        <item quantity="one">Pronto. %1$d quadro, %2$s× tempo real, %3$s, %4$d Mb/s</item>
+        <item quantity="other">Pronto. %1$d quadros, %2$s× tempo real, %3$s, %4$d Mb/s</item>
+    </plurals>
+    <plurals name="svc_done_body">
+        <item quantity="one">%1$d vídeo pronto em Filmes/ProjetoCamera</item>
+        <item quantity="other">%1$d vídeos prontos em Filmes/ProjetoCamera</item>
+    </plurals>
+    <plurals name="svc_done_failed">
+        <item quantity="one">%1$d com erro</item>
+        <item quantity="other">%1$d com erro</item>
+    </plurals>
+</resources>

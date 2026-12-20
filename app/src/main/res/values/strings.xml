@@ -1,5 +1,81 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ProjetoCamera</string>
-    <string name="open_in_studio">Abrir no Estúdio</string>
+    <string name="open_in_studio">Abrir no ProjetoCamera</string>
+    <string name="import_lut">Importar LUT no ProjetoCamera</string>
+
+    <string name="nav_studio">Estúdio</string>
+    <string name="nav_photo">Foto</string>
+    <string name="nav_camera">Câmera</string>
+    <string name="nav_gallery">Galeria</string>
+    <string name="nav_more">Mais</string>
+    <string name="nav_home">Início</string>
+
+    <string name="home_tagline">Look iPhone vivo para o seu Galaxy</string>
+    <string name="home_device_unknown">Aparelho ainda não sondado. Abra a Sondagem para descobrir o que ele libera.</string>
+    <string name="home_device">Aparelho detectado: %1$s</string>
+    <string name="home_device_none">nenhum recurso avançado liberado para apps de terceiros</string>
+    <string name="home_latest">Último arquivo do app</string>
+    <string name="home_latest_none">Ainda não há fotos nem vídeos do app.</string>
+    <string name="home_studio_desc">Vídeo Samsung Log, HLG ou Rec.709 com o look em tempo real e exportação 10 bits.</string>
+    <string name="home_photo_desc">Foto Log + RAW no mesmo clique e revelação de DNG e JPEG.</string>
+    <string name="home_camera_desc">Vídeo manual em HLG 10 bits com monitoramento profissional.</string>
+    <string name="home_gallery_desc">Tudo o que o app produziu, com antes e depois.</string>
+    <string name="home_log">Gravar em Samsung Log</string>
+    <string name="home_log_desc">Abre a câmera da Samsung, o único caminho público para Log. Depois importe aqui.</string>
+    <string name="home_probe">Sondagem</string>
+    <string name="home_probe_desc">O que este aparelho libera para apps de terceiros, testado de verdade.</string>
+
+    <string name="probe_first_title">Conhecendo o seu aparelho</string>
+    <string name="probe_first_body">Na primeira abertura o app testa as câmeras, os codificadores e a GPU para ligar só o que funciona de verdade. Leva cerca de 30 segundos.</string>
+    <string name="probe_first_skip">Pular por agora</string>
+    <string name="probe_first_need_camera">Para sondar as câmeras, o app precisa da permissão de câmera.</string>
+    <string name="probe_first_grant">Permitir e sondar</string>
+
+    <string name="log_title">Gravar em Samsung Log</string>
+    <string name="log_steps">1. Na câmera da Samsung, vá em Mais e depois Pro Vídeo.\n2. Toque em Log nas opções rápidas (ou ative em Configurações, Formato de vídeo, Log, para usar no modo Vídeo).\n3. Trave o balanço de branco em Kelvin, cinza no verde da falsa cor, zebra em 95%.\n4. Grave e volte aqui. Use Importar o último vídeo gravado.\n\nPor que não gravamos Log aqui: a Samsung não publica API para isso (docs/DECISOES.md, D3).</string>
+    <string name="log_open_samsung">Abrir a câmera da Samsung</string>
+    <string name="log_import_last">Importar o último vídeo gravado</string>
+    <string name="log_no_camera_app">Nenhum app de câmera respondeu.</string>
+
+    <string name="crash_title">O app fechou da última vez</string>
+    <string name="crash_body">Um relatório de falha foi salvo só neste aparelho. Compartilhe para ajudar a corrigir. Nada é enviado sem você escolher.</string>
+    <string name="crash_share">Compartilhar relatório</string>
+    <string name="crash_discard">Descartar</string>
+
+    <string name="more_title">Mais</string>
+    <string name="more_probe">Sondagem</string>
+    <string name="more_probe_desc">Testes do aparelho e relatório completo</string>
+    <string name="more_diag">Diagnóstico</string>
+    <string name="more_diag_desc">Versão, recursos, últimos erros. Compartilhe para mandar resultados de teste.</string>
+    <string name="more_dynamic">Cores do sistema</string>
+    <string name="more_dynamic_desc">Usa as cores do papel de parede em Início, Galeria e Mais. Estúdio, Foto e Câmera ficam sempre neutros.</string>
+
+    <string name="diag_title">Diagnóstico</string>
+    <string name="diag_share">Compartilhar diagnóstico</string>
+    <string name="diag_features">Recursos</string>
+    <string name="diag_errors">Últimos erros</string>
+    <string name="diag_no_errors">Nenhum erro registrado.</string>
+    <string name="diag_clear_errors">Limpar erros</string>
+    <string name="diag_state_ok">disponível</string>
+    <string name="diag_state_device">precisa de teste no aparelho</string>
+    <string name="diag_state_off">indisponível</string>
+
+    <string name="feat_export">Exportação de vídeo HEVC</string>
+    <string name="feat_export_off">Exige Android 15 ou mais novo.</string>
+    <string name="feat_y2y">Leitura 10 bits direta na GPU (Y2Y)</string>
+    <string name="feat_y2y_off">A GPU não oferece GL_EXT_YUV_target. A conversão fica com o driver.</string>
+    <string name="feat_hlg">Gravação HLG 10 bits</string>
+    <string name="feat_hlg_off">Nenhuma câmera anunciou HLG10 para apps de terceiros.</string>
+    <string name="feat_raw">Captura RAW</string>
+    <string name="feat_raw_off">Nenhuma câmera liberou RAW_SENSOR. Use o Expert RAW da Samsung e revele aqui.</string>
+    <string name="feat_main10">Codificador HEVC Main10</string>
+    <string name="feat_main10_off">Sem codificador Main10 por hardware. Exporta em 8 bits.</string>
+    <string name="feat_probe">Sondagem feita</string>
+    <string name="feat_probe_off">Ainda não sondado.</string>
+
+    <string name="placeholder_photo_title">Foto</string>
+    <string name="placeholder_camera_title">Câmera</string>
+    <string name="open_samsung_photo">Abrir a câmera da Samsung (foto)</string>
+    <string name="incoming_unknown">Tipo de arquivo não reconhecido: %1$s</string>
 </resources>

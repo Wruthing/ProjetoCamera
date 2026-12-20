@@ -27,6 +27,7 @@ import br.com.projetocamera.gl.Gl
 import br.com.projetocamera.gl.LookPipeline
 import br.com.projetocamera.gl.LookSettings
 import br.com.projetocamera.gl.LookShader
+import br.com.projetocamera.ui.br
 import java.nio.ByteBuffer
 import kotlin.math.roundToLong
 
@@ -86,8 +87,8 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
             put(MediaStore.Video.Media.IS_PENDING, 1)
         }
         val outUri = ctx.contentResolver.insert(MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
-            ?: error("não foi possível criar o arquivo de saída")
-        val pfd = ctx.contentResolver.openFileDescriptor(outUri, "rw") ?: error("sem descritor de saída")
+            ?: error(ctx.getString(R.string.tc_out_create))
+        val pfd = ctx.contentResolver.openFileDescriptor(outUri, "rw") ?: error(ctx.getString(R.string.tc_out_create))
 
         val vEx = MediaExtractor(); val aEx = MediaExtractor()
         var decoder: MediaCodec? = null; var encoder: MediaCodec? = null; var muxer: MediaMuxer? = null
@@ -97,31 +98,32 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
         var ok = false
         try {
             vEx.setDataSource(ctx, info.uri, null)
-            val vTrack = (0 until vEx.trackCount).first { vEx.getTrackFormat(it).getString(MediaFormat.KEY_MIME)!!.startsWith("video/") }
+            val vTrack = (0 until vEx.trackCount).firstOrNull { vEx.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true }
+                ?: error(ctx.getString(R.string.tc_no_video))
             vEx.selectTrack(vTrack)
             val inFormat = vEx.getTrackFormat(vTrack)
             var audioFormat: MediaFormat? = null
             if (info.hasAudio) {
                 aEx.setDataSource(ctx, info.uri, null)
-                val at = (0 until aEx.trackCount).firstOrNull { aEx.getTrackFormat(it).getString(MediaFormat.KEY_MIME)!!.startsWith("audio/") }
+                val at = (0 until aEx.trackCount).firstOrNull { aEx.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
                 if (at != null) {
                     aEx.selectTrack(at)
                     audioFormat = aEx.getTrackFormat(at)
                     val am = audioFormat.getString(MediaFormat.KEY_MIME)
-                    if (am != MediaFormat.MIMETYPE_AUDIO_AAC) { warnings += "áudio $am não é AAC: copiado mesmo assim (pode falhar no MP4)" }
+                    if (am != MediaFormat.MIMETYPE_AUDIO_AAC) { warnings += ctx.getString(R.string.tc_audio_not_aac, am ?: "?") }
                 }
             }
 
             // ---------------------------------------------------------------- EGL + encoder
             egl = EglCore(tenBit = s.tenBit, recordable = true)
             var tenBit = s.tenBit && egl.isTenBit
-            if (s.tenBit && !tenBit) warnings += "GPU sem configuração EGL 10-bit: exportado em 8-bit"
+            if (s.tenBit && !tenBit) warnings += ctx.getString(R.string.tc_no_egl10)
             val outW = info.displayWidth and 1.inv()
             val outH = info.displayHeight and 1.inv()
             val fps = s.targetFps ?: info.measuredFps.takeIf { it > 0 } ?: info.frameRate.takeIf { it > 0 } ?: 30.0
             val encInfo = pickEncoder(outW, outH, tenBit)
-                ?: pickEncoder(outW, outH, false)?.also { if (tenBit) { warnings += "nenhum codificador HEVC Main10 para ${outW}x$outH: exportado em 8-bit"; tenBit = false } }
-                ?: error("nenhum codificador HEVC aceita ${outW}x$outH")
+                ?: pickEncoder(outW, outH, false)?.also { if (tenBit) { warnings += ctx.getString(R.string.tc_no_main10, outW, outH); tenBit = false } }
+                ?: error(ctx.getString(R.string.tc_no_encoder, outW, outH))
             val maxBr = runCatching { encInfo.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_HEVC).videoCapabilities!!.bitrateRange.upper }.getOrDefault(200_000_000)
             val auto = (0.25 * outW * outH * fps * (if (s.allIntra) 3 else 1)).toLong()
             val bitrate = ((s.bitrateMbps?.toLong()?.times(1_000_000)) ?: auto).coerceAtMost(maxBr.toLong()).toInt()
@@ -141,7 +143,7 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
                 encoder.configure(fmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             } catch (e: Exception) {
                 if (!s.allIntra) throw e
-                warnings += "codificador recusou all-intra; usando GOP de 1 s"
+                warnings += ctx.getString(R.string.tc_no_intra)
                 fmt.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
                 encoder.configure(fmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             }
@@ -153,9 +155,9 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
                 egl!!.release()
                 egl = EglCore(tenBit = false, recordable = true)
                 win = egl!!.createWindowSurface(encSurface)
-                warnings += "superfície 10-bit recusada: render em 8-bit dentro do HEVC Main10"
+                warnings += ctx.getString(R.string.tc_surface8)
             }
-            val window = win ?: error("sem superfície EGL para o codificador")
+            val window = win ?: error(ctx.getString(R.string.tc_no_surface))
             val egl = egl!!
             egl.makeCurrent(window)
 
@@ -163,7 +165,7 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
             val y2y = info.tenBit && Gl.glExtensions().contains("GL_EXT_YUV_target")
             pipeline = runCatching { LookPipeline(if (y2y) LookShader.Source.OES_Y2Y else LookShader.Source.OES) }
                 .getOrElse { LookPipeline(LookShader.Source.OES) }
-            progress(0f, "gerando LUT 65³")
+            progress(0f, ctx.getString(R.string.tc_lut))
             val choice = LookCatalog.byId(s.lookId)
             val (look, base0) = LookCatalog.luts(choice, LutFactory.EXPORT_SIZE, s.gamma, s.adjust)
             pipeline.setLuts(look, base0)
@@ -226,12 +228,12 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
                     when {
                         idx == MediaCodec.INFO_TRY_AGAIN_LATER -> {
                             if (!eos) return
-                            if (SystemClock.elapsedRealtime() > deadline) { warnings += "codificador não sinalizou o fim"; encDone = true; return }
+                            if (SystemClock.elapsedRealtime() > deadline) { warnings += ctx.getString(R.string.tc_eos); encDone = true; return }
                         }
                         idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                             check(!muxStarted)
                             vOut = muxer.addTrack(encoder.outputFormat)
-                            audioFormat?.let { aOut = runCatching { muxer.addTrack(it) }.getOrElse { e -> warnings += "áudio não copiado: ${e.message}"; audioDone = true; -1 } }
+                            audioFormat?.let { aOut = runCatching { muxer.addTrack(it) }.getOrElse { e -> warnings += ctx.getString(R.string.tc_audio_skipped, e.message ?: ""); audioDone = true; -1 } }
                             muxer.start(); muxStarted = true
                         }
                         idx >= 0 -> {
@@ -309,11 +311,12 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
                             if (frameCount % 15 == 0) {
                                 val p = if (info.durationUs > 0) (rel.toFloat() / info.durationUs).coerceIn(0f, 1f) else 0f
                                 val el = (SystemClock.elapsedRealtime() - t0) / 1000.0
-                                progress(p, "%d quadros · %.1f× tempo real".format(framesOut, rel / 1e6 / el.coerceAtLeast(0.001)))
+                                progress(p, ctx.resources.getQuantityString(R.plurals.tc_progress, framesOut, framesOut, (rel / 1e6 / el.coerceAtLeast(0.001)).br(1)))
                                 if (pm.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE) {
-                                    if ("pausas por temperatura" !in warnings) warnings += "pausas por temperatura"
+                                    val hotMsg = ctx.getString(R.string.tc_thermal_pauses)
+                                    if (hotMsg !in warnings) warnings += hotMsg
                                     while (pm.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE && !cancelled) {
-                                        progress(p, "pausado: aparelho quente (esfriando)")
+                                        progress(p, ctx.getString(R.string.tc_paused_hot))
                                         Thread.sleep(3000)
                                     }
                                 }
@@ -353,7 +356,7 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
             val deadline = SystemClock.elapsedRealtime() + 2500
             while (!ready()) {
                 val left = deadline - SystemClock.elapsedRealtime()
-                if (left <= 0) throw IllegalStateException("decodificador não entregou o quadro")
+                if (left <= 0) throw IllegalStateException(ctx.getString(R.string.tc_frame_timeout))
                 lock.wait(left)
             }
             consume()

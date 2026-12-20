@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_ok">OK</string>
+    <string name="ui_cancel">Cancelar</string>
+    <string name="ui_close">Fechar</string>
+    <string name="ui_back">Voltar</string>
+    <string name="ui_share">Compartilhar</string>
+    <string name="ui_delete">Excluir</string>
+    <string name="ui_undo">Desfazer</string>
+    <string name="ui_save">Salvar</string>
+    <string name="ui_rename">Renomear</string>
+    <string name="ui_retry">Tentar de novo</string>
+    <string name="ui_reset">Zerar</string>
+    <string name="ui_more">Mais opções</string>
+    <string name="ui_before">Antes</string>
+    <string name="ui_after">Depois</string>
+    <string name="ui_error_generic">Algo deu errado: %1$s</string>
+    <string name="ui_loading">Carregando</string>
+</resources>

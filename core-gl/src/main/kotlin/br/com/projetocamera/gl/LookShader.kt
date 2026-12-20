@@ -71,6 +71,8 @@ uniform float uStripe;     // animated stripe phase (pixels)
 uniform int uPeaking;
 uniform float uPeakThreshold;
 uniform vec2 uTexel;
+uniform float uSplit;      // >0: left of this screen fraction shows the source (before/after)
+uniform float uViewW;      // viewport width in pixels
 
 const float LOG10E = 0.4342944819032518;
 const mat3 M709_TO_2020 = mat3(
@@ -153,8 +155,11 @@ void main() {
               : vec3(slogEncode(lin.r), slogEncode(lin.g), slogEncode(lin.b));
     float stops = log2(max(dot(lin, LUMA2020), 1e-6) / 0.18);
     vec3 outc;
-    if (uView == 1) outc = clamp(src, 0.0, 1.0);
-    else if (uView == 2) outc = tetra(uBase, slog);
+    int view = uView;
+    bool splitSide = uSplit > 0.0 && view == 0 && gl_FragCoord.x < uSplit * uViewW;
+    if (splitSide) view = 1;
+    if (view == 1) outc = clamp(src, 0.0, 1.0);
+    else if (view == 2) outc = tetra(uBase, slog);
     else {
         vec3 look = tetra(uLut, slog);
         outc = uIntensity == 1.0 ? look : mix(tetra(uBase, slog), look, uIntensity);
@@ -175,6 +180,7 @@ void main() {
         float gy = srcLuma(vTex + vec2(0.0, uTexel.y)) - srcLuma(vTex - vec2(0.0, uTexel.y));
         if (sqrt(gx * gx + gy * gy) > uPeakThreshold) outc = vec3(1.0, 0.1, 0.1);
     }
+    if (uSplit > 0.0 && uView == 0 && abs(gl_FragCoord.x - uSplit * uViewW) < 1.5) outc = vec3(1.0);
     fragColor = vec4(outc, 1.0);
 }
 """

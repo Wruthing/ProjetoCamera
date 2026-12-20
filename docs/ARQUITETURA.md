@@ -5,15 +5,19 @@
 app ──► studio ─┐
     ├─► camera ─┼─► probe ─► core-gl ─► core-color (Kotlin/JVM puro)
     ├─► photo ──┘
-    └─► probe
+    ├─► probe
+    └─► core-ui ◄── studio, camera, photo (tema, componentes, JsonStore, ErrorLog, Incoming)
 ```
 - **core-color** (JVM, sem Android): `ColorMath` (Samsung Log, Apple Log, HLG, matrizes BT.2020/709/P3, Oklab, CAT02, RGC),
   `Tone` (curva paramétrica + Brent), `LookEngine`/`BaseEngine`/`LookRenderer` (pipeline do `lookengine.py`),
-  `Lut3D` (geração multi-thread, .cube, tetraédrica), `InputCurve`, `Presets` (JSON).
+  `Lut3D` (geração multi-thread, .cube, tetraédrica), `InputCurve`, `Presets` (JSON), `LookCatalog`/`LookAdjust`,
+  `SyntheticChart` e `LookThumbs` (miniaturas na CPU com a mesma conta do shader).
 - **core-gl**: `EglCore` (EGL 1.4, configuração RGBA1010102 + recordable), `LookShader` (GLSL ES 3.0), `LookPipeline`,
-  `LutTexture` (3D RGBA32F, `texelFetch`), `GlPreviewThread` (SurfaceTexture → look → tela + escopos), `Scopes`.
+  `LutTexture` (3D RGBA32F, `texelFetch`), `GlPreviewThread` (SurfaceTexture → look → tela + escopos + captura da fonte), `Scopes`.
+- **core-ui** (Compose): tema Material 3 Expressive, componentes, ícones como dados, persistência JSON, registro de erros, `UiText`, `Incoming`.
 - **probe**: Sondagem → `capabilities.json` (lido em tempo de execução por todos os módulos).
-- **studio / camera / photo**: telas Compose + serviços em primeiro plano.
+- **studio**: `StudioViewModel` (ExoPlayer + GL + preferências), painéis, `Transcoder`, `ExportService`.
+- **app**: rotas tipadas, barra inferior/trilho, Início, Mais, Diagnóstico, `CrashReporter`, roteamento de arquivos recebidos.
 
 ## Fluxo de cor (igual em preview, exportação e foto)
 ```

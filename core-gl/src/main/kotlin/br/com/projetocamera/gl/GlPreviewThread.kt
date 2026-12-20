@@ -87,6 +87,37 @@ class GlPreviewThread(
         redraw()
     }
 
+    /**
+     * Grabs the current frame as the SOURCE signal (no look) at [w]x[h], letterboxed, top row first.
+     * Values are source codes 0..1 (RGB, after the Y'CbCr matrix). Used for the look thumbnails.
+     * [cb] runs on the GL thread; it receives null if no frame was decoded yet.
+     */
+    fun captureSource(w: Int, h: Int, cb: (FloatArray?) -> Unit) = handler.post {
+        val p = pipeline
+        if (p == null || texMatrix.all { it == 0f }) { cb(null); return@post }
+        try {
+            egl.makeCurrent(window ?: dummy)
+            val t = AnalysisTarget(w, h)
+            val s = settings.copy(view = LookSettings.View.SOURCE, falseColor = false, zebra = false, peaking = false, split = 0f)
+            val buf = t.capture {
+                GLES30.glClearColor(0f, 0f, 0f, 1f); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+                p.draw(oesTex, texMatrix, s, srcWidth, srcHeight, LookPipeline.fitMvp(srcWidth, srcHeight, w, h, rotationDeg))
+            }
+            val out = FloatArray(w * h * 3)
+            for (y in 0 until h) for (x in 0 until w) {
+                val i = ((h - 1 - y) * w + x) * 4
+                val o = (y * w + x) * 3
+                out[o] = (buf.get(i).toInt() and 0xff) / 255f
+                out[o + 1] = (buf.get(i + 1).toInt() and 0xff) / 255f
+                out[o + 2] = (buf.get(i + 2).toInt() and 0xff) / 255f
+            }
+            t.release()
+            cb(out)
+        } catch (e: Throwable) {
+            onError(e); cb(null)
+        }
+    }
+
     /** Redraws the last frame (e.g. after a settings change while paused). */
     fun redraw() = handler.post { drawFrame(update = false) }
 

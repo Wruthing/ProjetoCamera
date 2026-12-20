@@ -1,43 +1,53 @@
 # STATUS
 
-*Atualizado: 20/12/2026, marco M2.*
+*Atualizado: 20/12/2026, marco N1 (v0.3.0) do prompt v2.*
 
-Legenda: **[testado no CI]** passou em teste automatizado · **[precisa de teste no aparelho]** compila, lógica pronta, nunca rodou num S25U · **[não implementado]**.
+Legenda: **[testado no CI]** passou em teste automatizado na JVM · **[testado no emulador do CI]** passou em teste instrumentado · **[precisa de teste no aparelho]** compila, lógica pronta, nunca rodou num S25U · **[não implementado]**.
 
 ## Feito
-- M0: pesquisa, matriz de viabilidade e decisões em `docs/DECISOES.md`.
-- **M1 (v0.1.0)**
-  - Motor de cor em Kotlin (`core-color`):
-    - paridade com o Python: ΔE médio ≈ 4e-11 (meta < 0,3) **[testado no CI]**;
-    - `.cube` 33³/65³ iguais aos do pack **[testado no CI]**;
-    - validadores do relatório (eixo cinza monótono, exposição monótona no ColorChecker, cinza 18% → 0,414/0,439) **[testado no CI]**.
-  - Pipeline GL (`core-gl`): LUT RGBA32F + tetraédrica em GLSL, intensidade por mistura com a Base 0, entradas Samsung Log/HLG/Apple Log/Rec.709/linear, false color, zebra no sinal gravado, peaking, escopos **[precisa de teste no aparelho]**.
-  - Sondagem (`probe`) **[precisa de teste no aparelho]**:
-    - inventário: todas as câmeras (inclusive físicas), todas as chaves, mapas de stream (inclusive resolução máxima), DynamicRangeProfiles, alta velocidade, codificadores, GPU e térmica;
-    - auto-teste real com fps medido;
-    - varredura de ruído por ISO;
-    - JSON + relatório para compartilhar.
-  - App: tela inicial, permissões, "Gravar em Log" (abre a Câmera Samsung) **[precisa de teste no aparelho]**.
-  - CI: lint, testes, verificação Python→golden, APK assinado, tamanho, **lista fechada de permissões** **[testado no CI]**.
-- **M2 (v0.2.0): Estúdio**
-  - Importar um ou vários vídeos pelo seletor do sistema ou por "Compartilhar" de outro app. Leitura de cor, 10-bit, rotação, fps medido e VFR (`MediaInfo`) **[precisa de teste no aparelho]**.
-  - Preview com o look em tempo real **[precisa de teste no aparelho]**:
-    - controles: look, intensidade, exposição, curva de entrada (auto/forçada), gama 2,4/2,2;
-    - ajustes finos no motor: temperatura, tint, saturação, contraste, realces, pele, céu;
-    - monitoramento: Look/Base/Original, falsa cor, zebra, foco, histograma em stops e forma de onda.
-  - Catálogo de looks + ajustes (`LookCatalog`) **[testado no CI]**.
-  - Exportação HEVC Main10 Rec.709 (LUT 65³) com áudio copiado, fps constante opcional, taxa, all-intra e fallbacks com aviso. Fila em serviço `mediaProcessing` com notificação, cancelamento e pausa térmica **[precisa de teste no aparelho]**.
-  - Exportar `.cube` 65³ do look atual (com ajustes e intensidade) **[precisa de teste no aparelho]**. O gerador é **[testado no CI]**.
+
+### Antes do prompt v2
+- **M1 (v0.1.0):** motor de cor em Kotlin com paridade medida contra o Python **[testado no CI]**, pipeline GL **[precisa de teste no aparelho]**, Sondagem **[precisa de teste no aparelho]**, CI com lista fechada de permissões **[testado no CI]**.
+- **M2 (v0.2.0):** Estúdio com exportação HEVC 10 bits, fila e `.cube` **[precisa de teste no aparelho]**.
+
+### N1. Fundação de UI (v0.3.0)
+- Build migrado para AGP 9.5.3, Gradle 9.9.4, compileSdk 37.2, Material 3 1.5.0 Expressive (D10) **[testado no CI]**.
+- Módulo `core-ui` com tema expressivo, componentes, ícones e fonte Inter **[precisa de teste no aparelho]**. `JsonStore` **[testado no CI]**.
+- Navegação tipada:
+  - barra inferior Estúdio, Foto, Câmera, Galeria e Mais;
+  - trilho lateral em tela larga;
+  - Início viva com o resumo da Sondagem e o último arquivo do app.
+  
+  **[precisa de teste no aparelho]**
+- Primeira execução com tela de Sondagem e barra de progresso **[precisa de teste no aparelho]**.
+- Tratador de falhas local, oferta de compartilhar na abertura seguinte e Mais > Diagnóstico **[precisa de teste no aparelho]**.
+- Estúdio em `ViewModel` + painéis **[precisa de teste no aparelho]**:
+  - preview fixo e folha com abas;
+  - miniaturas reais dos looks;
+  - antes/depois por divisória e toque longo;
+  - fila em folha própria;
+  - estado que sobrevive à rotação.
+- Lembra look, ajustes e opções de exportação entre aberturas **[testado no CI]** (serialização), restauração **[precisa de teste no aparelho]**.
+- Miniaturas: conta de cor das miniaturas igual à do shader **[testado no CI]**.
+- Arquivos recebidos de outros apps (Compartilhar / Abrir com) vão para a tela certa **[precisa de teste no aparelho]**.
+- Ícone adaptativo próprio e tela de abertura **[precisa de teste no aparelho]**.
 
 ## Pendente
-- **Testar no S25U**: preview 4K ≥ 30 fps, exportação 4K24 ≥ 1× tempo real, rotação em retrato, 10-bit real na saída (conferir com MediaInfo no PC), etiqueta de cor do Samsung Log.
-- Estúdio:
+- **Telas provisórias até N4/N5:** as abas Foto e Câmera só oferecem abrir a câmera da Samsung. A aba Galeria mostra só o último arquivo. Isso é substituído nos próximos marcos.
+- N2 Biblioteca de LUTs, N3 Galeria, N4 Foto Log + RAW, N5 Câmera de vídeo, N6 Acabamento.
+- Pendências antigas que continuam:
+  - teste instrumentado do transcodificador (N6, emulador no CI);
   - entrada PQ/HDR10 **[não implementado]**;
-  - lembrar o último look e ajustes entre aberturas **[não implementado]**;
-  - teste instrumentado do transcodificador num emulador do CI **[não implementado]**.
-- M3 Câmera, M4 Foto, M5, M6 (roadmap em `docs/DECISOES.md`).
-- **Tags/Releases**: o proxy das sessões do Claude recusa criar tags (push e API). O dono cria em GitHub > Releases > "Draft a new release": tag `v0.1.0` com alvo no commit `00462e2` (M1) e tag `v0.2.0` com alvo na branch `claude/peaceful-wozniak-rt6v55` (M2). O CI roda na tag e anexa o APK assinado à Release (se ela já existir, só faz o upload). Se o CI não disparar, use Actions > CI > "Run workflow" escolhendo a tag.
-- Proteção da branch `main`: o dono precisa fazer em Settings > Branches (a integração desta sessão não altera regras do repositório).
+  - conferir no S25U: preview 4K ≥ 30 fps, exportação 4K24 ≥ 1× tempo real, rotação em retrato, 10 bits real, etiqueta de cor do Samsung Log.
+
+## Tags a criar pelo dono
+O proxy das sessões recusa tags. No PC, dentro do repositório:
+```
+git fetch origin
+git tag v0.2.0 f93c6e7 && git push origin v0.2.0
+git tag v0.3.0 <commit do N1, ver git log> && git push origin v0.3.0
+```
+(`v0.1.0` já existe.) Cada tag dispara o CI, que cria a Release com o APK assinado. Lembrete: se a chave do CI for renovada (cache expirado), desinstale a versão anterior antes de instalar a nova.
 
 ## Próximo passo
-M3 — Câmera: controles manuais Camera2 (ISO/obturador/foco/WB), gravação HLG10 HEVC 10-bit, monitoramento com o mesmo pipeline GL, Auto-ETTR usando o ISO recomendado pela Sondagem.
+N2: biblioteca de LUTs próprios (parser robusto, importação de `.cube` e `.zip`, espaço de entrada, pilha de até 3 LUTs com intensidade, presets do usuário).

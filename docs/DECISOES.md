@@ -35,6 +35,12 @@ Bibliotecas usadas e licenças (todas verificadas):
 | AndroidX (Compose, Activity, Lifecycle, Core) | UI | Apache-2.0 [oficial] |
 | AndroidX Media3 ExoPlayer | decodificar vídeo no preview do Estúdio | Apache-2.0 [oficial] |
 | kotlinx.serialization, kotlinx.coroutines | JSON, concorrência | Apache-2.0 [oficial] |
+| AndroidX Navigation Compose 2.9.3 (rotas tipadas) | navegação | Apache-2.0 [oficial] |
+| AndroidX Core SplashScreen 1.2.0 | tela de abertura | Apache-2.0 [oficial] |
+| Compose Material 3 1.5.0 (Expressive) + androidx.graphics:graphics-shapes | tema, formas que se transformam | Apache-2.0 [oficial] |
+| Ícones: caminhos do Material Icons embutidos como dados (`AppIcons`) | ícones | Apache-2.0 [oficial: google/material-design-icons] |
+| Fonte Inter (variável, `res/font/inter_variable.ttf`) | tipografia | SIL Open Font License 1.1 [oficial: google/fonts/ofl/inter] (ver D11) |
+| JUnit 4/5, kotlinx-coroutines-test, AndroidX Test | testes | EPL-1.0 (JUnit 4, só testes) / EPL-2.0 (JUnit 5, só testes) / Apache-2.0 |
 | Nenhuma biblioteca de terceiros com código nativo | — | — |
 
 ## D2. Media3 só para decodificar no preview; efeito de LUT próprio
@@ -125,6 +131,40 @@ O que se sabe **antes** da Sondagem:
 - **.cube exportado** (65³, entrada Samsung Log) com a intensidade já misturada nó a nó em código de saída, que é a definição de intensidade do motor. Vai para `Downloads/ProjetoCamera`.
 - **Android 14 (API 34):** o tipo `mediaProcessing` não existe; lá a exportação é recusada com aviso (o alvo é Android 15/16). Preview e `.cube` funcionam.
 - **Saída:** `Filmes/ProjetoCamera` via MediaStore (`IS_PENDING` até terminar; apagado se falhar ou for cancelado).
+
+## D10. Build: AGP 9.5.3, Gradle 9.9.4, compileSdk 37.2 (20/12/2026)
+
+- O prompt v2 pede Material 3 Expressive **1.5.0 estável**. Ele existe no Google Maven (dez/2026), mas o `aar-metadata` exige **compileSdk 37 (Compose UI 1.13 pede 37.1) e AGP ≥ 9.1.0** **[oficial: META-INF/aar-metadata.properties dos AARs]**. Ficar no 1.4.0 evitaria a migração, mas perderia a API estável pedida.
+- **Decisão:** migrar para AGP 9.5.3 (último estável), Gradle 9.9.4, `compileSdk = 37` + `compileSdkMinor = 2` (plataforma `android-37.2`), Compose BOM 2026.12.00. O Kotlin passa a vir do suporte embutido do AGP 9 (o plugin `kotlin-android` foi removido; KGP fica em 2.2.21, versão acima da mínima do AGP 9.5, 2.2.10 **[oficial: POM do AGP]**).
+- **targetSdk continua 36** (Android 16). Subir para 37 mudaria comportamentos em tempo de execução sem ganho para o S25U agora.
+- O CI instala `platforms;android-37.2` e `build-tools;37.0.0` antes do build.
+- Nullability do SDK 37 ficou mais estrita (`MediaCodecInfo.videoCapabilities` passou a ser anulável). Corrigido no Transcoder.
+
+## D11. Fundação de UI (N1, v0.3.0)
+
+- **Módulo `core-ui`:** tema `ProjetoCameraTheme` (`MaterialExpressiveTheme` + `MotionScheme.expressive()`), esquema escuro fixo derivado do âmbar `E8A33D`, esquema claro para Galeria/Mais/Início, componentes (`MorphCard`, `MorphBadge`, `LabeledSlider` com duplo toque e háptico, `ChipRow`, `SectionCard`, `BottomSheetTabs`, `EmptyState`, `Dial`, `BeforeAfterSplit`, `Tag`), `JsonStore` (preferências em JSON no `filesDir`, gravação atômica), `ErrorLog` (`filesDir/erros.log`, 300 linhas), `UiText` (texto de ViewModel sem Context) e `Incoming` (arquivos recebidos de outros apps).
+- **Cores:** Estúdio, Foto e Câmera usam sempre o esquema fixo escuro (o preview não pode ser tingido pelo papel de parede). Cor dinâmica só em Início, Galeria e Mais, e só se o usuário ligar em Mais.
+- **Navegação:** rotas tipadas `@Serializable`. Barra inferior com Estúdio, Foto, Câmera, Galeria e Mais. **A Início é o destino inicial** e mostra a barra sem item selecionado. O prompt pede a Home viva e a barra com 5 abas; esta é a forma de ter as duas coisas sem uma sexta aba. Foto e Câmera escondem a barra. Com largura ≥ 600 dp, a barra vira `NavigationRail` (medida por `LocalWindowInfo.containerSize`, sem biblioteca extra).
+- **Ícones:** em vez do `material-icons-extended` (vários MB; já removido no M1 pelo limite de APK), os caminhos SVG dos ícones Material (Apache-2.0) estão em `AppIcons` e viram `ImageVector` em tempo de execução.
+- **Fonte:** Inter variável (SIL OFL 1.1). A regra de licença do projeto (Apache/MIT/BSD) vale para código. Para fonte, o próprio prompt sugere Inter ou Roboto Flex, ambas OFL. A OFL permite embutir em apps, desde que a fonte não seja vendida sozinha. Texto da licença em `docs/licencas/OFL-Inter.txt`.
+- **Falhas:** `CrashReporter` grava `cache/relatorios/falha.txt` no `UncaughtExceptionHandler`. Na abertura seguinte o app oferece Compartilhar (share sheet) ou Descartar. Mais > Diagnóstico reúne versão, aparelho, recursos com estado e motivo, últimos erros e o resumo da Sondagem, e compartilha como texto.
+- **Arquivos recebidos:** `ACTION_SEND`, `SEND_MULTIPLE` e `VIEW` para vídeo, imagem, `application/octet-stream`, `application/zip` e `application/x-cube`. A classificação usa o nome do arquivo antes do MIME, porque `.cube`, `.zip` e `.dng` costumam chegar como `octet-stream`. Vídeo vai para o Estúdio, foto/DNG/TIFF para a Foto, `.cube`/`.zip` para a biblioteca de LUTs (N2).
+- **Exceção registrada à regra "todo texto em strings.xml":** o *conteúdo* dos relatórios técnicos (Sondagem, Diagnóstico, falha) é gerado em código, porque é um documento exportável e não um texto de interface. Os títulos, botões e mensagens dessas telas estão em `strings.xml`.
+- `android:largeHeap` **não** foi ligado: nada no N1 justifica. Será medido no N4 (fotos grandes), que já trabalha em faixas.
+- **Tela de abertura** pela API `SplashScreen` (core-splashscreen), ícone adaptativo próprio (anel de lente com um cubo de LUT, com camada monocromática para ícones temáticos).
+
+## D12. Estúdio reorganizado (N1)
+
+- `StudioViewModel` guarda o ExoPlayer e a `GlPreviewThread`. Girar a tela não perde clipes, posição, look nem a fila. A Activity também trata `configChanges`.
+- **Preferências lembradas** em `filesDir/estudio.json` (`StudioPrefs`): look, intensidade, exposição, entrada, ajustes, gama, visualização, monitores, fps, taxa, 10 bits, só quadros-chave e a aba aberta.
+- **Layout:** preview fixo no topo e folha parcialmente expansível com as abas Look, Ajustes, LUTs, Monitor e Exportar. Em telas largas, dois painéis lado a lado. A fila fica numa folha própria.
+- **Miniaturas dos looks:** a GPU captura o quadro atual em 160×90 no sinal da fonte (sem look). A CPU converte para Samsung Log (mesma conta do shader, `LookThumbs.toSamsungLog`) e aplica cada look com LUT 17³ tetraédrica e a mistura de intensidade. Sem vídeo, usa uma carta sintética (rampa de cinza de −6 a +6 stops, ColorChecker, peles e céu) gerada em código (`SyntheticChart`). **[testado no CI]**: cinza 18% da carta cai no código 0,528 e a conversão HLG bate com `InputCurve`.
+- **Antes/depois:** novo uniform `uSplit` no shader. À esquerda da divisória, em coordenadas de tela, aparece a fonte. A conta de cor não mudou. Toque longo mostra o original inteiro; duplo toque desliga a divisória.
+
+## D13. Fluxo de Git (20/12/2026)
+
+- A branch padrão do repositório **é a própria branch da sessão** (`claude/peaceful-wozniak-rt6v55`; não existe `main`). Um PR "para a branch padrão" teria origem e destino iguais, e o GitHub não permite isso. **Decisão:** os marcos são commitados e enviados direto nessa branch, sem PR. Se o dono criar uma `main`, os próximos marcos passam a abrir PR para ela.
+- Tags continuam com o dono (o proxy da sessão recusa). Os comandos estão em `STATUS.md`, seção "Tags a criar pelo dono".
 
 ## Matriz de viabilidade (fim da Fase 0)
 

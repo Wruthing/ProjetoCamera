@@ -11,6 +11,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import br.com.projetocamera.ui.ErrorLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -39,7 +40,7 @@ object ExportQueue {
     val supported get() = Build.VERSION.SDK_INT >= 35
 
     fun enqueue(ctx: Context, items: List<Pair<MediaInfo, ExportSettings>>) {
-        val st: JobState = if (supported) JobState.Waiting else JobState.Failed("a exportação exige Android 15 ou mais novo")
+        val st: JobState = if (supported) JobState.Waiting else JobState.Failed(ctx.getString(R.string.exp_needs_android15))
         _jobs.update { it + items.map { (i, s) -> ExportJob(ids.getAndIncrement(), i, s, st) } }
         if (supported) ctx.startForegroundService(Intent(ctx, ExportService::class.java))
     }
@@ -74,13 +75,13 @@ class ExportService : Service() {
         super.onCreate()
         nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Exportação e gravação", NotificationManager.IMPORTANCE_LOW))
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.svc_channel), NotificationManager.IMPORTANCE_LOW))
         }
     }
 
     @androidx.annotation.RequiresApi(35)
     private fun startFg() {
-        startForeground(NOTIF_ID, notification("Preparando exportação", 0f), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING)
+        startForeground(NOTIF_ID, notification(getString(R.string.svc_preparing), 0f), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -103,7 +104,7 @@ class ExportService : Service() {
                 val token = CancelToken()
                 val t = Transcoder(applicationContext, token)
                 ExportQueue.current = token; ExportQueue.currentId = job.id
-                ExportQueue.set(job.id) { JobState.Running(0f, "iniciando") }
+                ExportQueue.set(job.id) { JobState.Running(0f, getString(R.string.tc_starting)) }
                 var lastNotif = 0L
                 try {
                     val r = t.run(job.info, job.settings) { p, msg ->
@@ -112,7 +113,7 @@ class ExportService : Service() {
                         if (now - lastNotif > 1000) {
                             lastNotif = now
                             val hot = pm.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE
-                            nm.notify(NOTIF_ID, notification("${job.info.name}: $msg" + if (hot) " · aparelho aquecendo" else "", p))
+                            nm.notify(NOTIF_ID, notification("${job.info.name}: $msg" + if (hot) " · " + getString(R.string.svc_hot) else "", p))
                         }
                     }
                     ExportQueue.set(job.id) { JobState.Done(r) }
@@ -120,7 +121,10 @@ class ExportService : Service() {
                 } catch (_: ExportCancelled) {
                     ExportQueue.set(job.id) { JobState.Cancelled }
                 } catch (e: Throwable) {
-                    ExportQueue.set(job.id) { JobState.Failed(e.message ?: e.javaClass.simpleName) }
+                    val msg = e.message ?: e.javaClass.simpleName
+                    val nice = if ("ENOSPC" in msg || "No space left" in msg) getString(R.string.tc_no_space) else msg
+                    ErrorLog.record("export ${job.info.name}", e)
+                    ExportQueue.set(job.id) { JobState.Failed(nice) }
                     failed++
                 } finally {
                     ExportQueue.current = null; ExportQueue.currentId = -1
@@ -132,8 +136,8 @@ class ExportService : Service() {
             if (done + failed > 0) {
                 nm.notify(NOTIF_DONE_ID, Notification.Builder(this, CHANNEL)
                     .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                    .setContentTitle("Exportação concluída")
-                    .setContentText("$done pronto(s) em Filmes/ProjetoCamera" + if (failed > 0) " · $failed com erro" else "")
+                    .setContentTitle(getString(R.string.svc_done_title))
+                    .setContentText(resources.getQuantityString(R.plurals.svc_done_body, done, done) + if (failed > 0) " · " + resources.getQuantityString(R.plurals.svc_done_failed, failed, failed) else "")
                     .setContentIntent(openApp())
                     .setAutoCancel(true)
                     .build())
@@ -154,7 +158,7 @@ class ExportService : Service() {
     private fun notification(text: String, progress: Float): Notification =
         Notification.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_upload)
-            .setContentTitle("Exportando vídeo")
+            .setContentTitle(getString(R.string.svc_exporting))
             .setContentText(text)
             .setProgress(1000, (progress * 1000).toInt(), progress <= 0f)
             .setOngoing(true)

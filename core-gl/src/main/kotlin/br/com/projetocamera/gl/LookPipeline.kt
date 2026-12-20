@@ -26,6 +26,8 @@ data class LookSettings(
     val fullRangeYuv: Boolean = false,
     /** Y2Y only: Y'CbCr matrix; BT.2020 for Log/HLG sources, BT.709 for SDR sources. */
     val bt2020Matrix: Boolean = true,
+    /** Before/after: 0 = off; otherwise the screen fraction (from the left) that shows the source. */
+    val split: Float = 0f,
 ) {
     enum class View(val id: Int) { LOOK(0), SOURCE(1), BASE(2), ANALYSIS(3) }
 }
@@ -59,6 +61,8 @@ class LookPipeline(val source: LookShader.Source) {
      * Draws the source texture into the current framebuffer/viewport.
      * [texMatrix] comes from SurfaceTexture.getTransformMatrix (or identity), [mvp] positions the quad.
      */
+    private val viewport = IntArray(4)
+
     fun draw(textureId: Int, texMatrix: FloatArray, s: LookSettings, srcWidth: Int, srcHeight: Int, mvp: FloatArray = identity, stripePhase: Float = 0f) {
         val l = lut ?: return
         val b = base ?: return
@@ -85,6 +89,9 @@ class LookPipeline(val source: LookShader.Source) {
         GLES30.glUniform1i(u("uPeaking"), if (s.peaking) 1 else 0)
         GLES30.glUniform1f(u("uPeakThreshold"), s.peakThreshold.toFloat())
         GLES30.glUniform2f(u("uTexel"), 1f / srcWidth.coerceAtLeast(1), 1f / srcHeight.coerceAtLeast(1))
+        GLES30.glGetIntegerv(GLES30.GL_VIEWPORT, viewport, 0)
+        GLES30.glUniform1f(u("uSplit"), s.split)
+        GLES30.glUniform1f(u("uViewW"), viewport[2].toFloat())
         val (m, off) = YuvMatrices.forSettings(s)
         GLES30.glUniformMatrix3fv(u("uYuv2Rgb"), 1, false, m, 0)
         GLES30.glUniform3f(u("uYuvOffset"), off[0], off[1], off[2])
