@@ -178,7 +178,7 @@ jobs:
           # each line runs in its own shell: keep the test status and still collect results
           script: |
             mkdir -p capturas
-            ./gradlew :app:connectedDebugAndroidTest; s=$?; adb pull /sdcard/Android/data/br.com.projetocamera/files/capturas capturas; adb logcat -d -s ProjetoCameraTest AndroidRuntime > capturas/logcat-testes.txt; cat capturas/logcat-testes.txt | tail -60; for f in app/build/outputs/androidTest-results/connected/debug/*.xml; do grep -o 'testcase name="[^"]*"' "$f"; grep -A25 '<failure' "$f" | head -80; done; exit $s
+            ./gradlew :app:connectedDebugAndroidTest; s=$?; adb pull /sdcard/Android/data/br.com.projetocamera/files/capturas capturas; adb logcat -d ProjetoCameraTest:V AndroidRuntime:E '*:E' > capturas/logcat-testes.txt; grep -E 'ProjetoCamera|FATAL|br.com.projetocamera' capturas/logcat-testes.txt | tail -150; for f in app/build/outputs/androidTest-results/connected/debug/*.xml; do grep -o 'testcase name="[^"]*"' "$f"; grep -A25 '<failure' "$f" | head -80; done; exit $s
 
       - uses: actions/upload-artifact@v4
         if: always()

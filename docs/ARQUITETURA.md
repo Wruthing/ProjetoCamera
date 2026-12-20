@@ -2,22 +2,25 @@
 
 ## Módulos Gradle
 ```
-app ──► studio ─┐
-    ├─► camera ─┼─► probe ─► core-gl ─► core-color (Kotlin/JVM puro)
-    ├─► photo ──┘
-    ├─► probe
-    └─► core-ui ◄── studio, camera, photo (tema, componentes, JsonStore, ErrorLog, Incoming)
+app ─► studio ─┬─► gallery ─► core-ui ─► core-color (Kotlin/JVM puro)
+    ├─► photo ─┤               ▲   ▲
+    ├─► camera ┴─► core-capture┘   └── core-image (Kotlin/JVM puro: TIFF, DNG, LJ92, demosaic, Foto Log, fusão)
+    ├─► gallery
+    └─► probe ─► core-gl ─► core-color
 ```
-- **core-color** (JVM, sem Android): `ColorMath` (Samsung Log, Apple Log, HLG, matrizes BT.2020/709/P3, Oklab, CAT02, RGC),
-  `Tone` (curva paramétrica + Brent), `LookEngine`/`BaseEngine`/`LookRenderer` (pipeline do `lookengine.py`),
-  `Lut3D` (geração multi-thread, .cube, tetraédrica), `InputCurve`, `Presets` (JSON), `LookCatalog`/`LookAdjust`,
-  `SyntheticChart` e `LookThumbs` (miniaturas na CPU com a mesma conta do shader).
-- **core-gl**: `EglCore` (EGL 1.4, configuração RGBA1010102 + recordable), `LookShader` (GLSL ES 3.0), `LookPipeline`,
-  `LutTexture` (3D RGBA32F, `texelFetch`), `GlPreviewThread` (SurfaceTexture → look → tela + escopos + captura da fonte), `Scopes`.
-- **core-ui** (Compose): tema Material 3 Expressive, componentes, ícones como dados, persistência JSON, registro de erros, `UiText`, `Incoming`.
-- **probe**: Sondagem → `capabilities.json` (lido em tempo de execução por todos os módulos).
-- **studio**: `StudioViewModel` (ExoPlayer + GL + preferências), painéis, `Transcoder`, `ExportService`.
-- **app**: rotas tipadas, barra inferior/trilho, Início, Mais, Diagnóstico, `CrashReporter`, roteamento de arquivos recebidos.
+- **core-color** (JVM): motor de cor (paridade com o Python), `Lut3D`, `CubeParser` (1D/3D/1D+3D), `LutStack` (pilha de LUTs),
+  `LutLibrary` (biblioteca em disco, `.zip`, lixeira), `PresetStore`, `LookCatalog`/`LookAdjust`, miniaturas (`SyntheticChart`, `LookThumbs`, `LutThumbs`).
+- **core-image** (JVM): `TiffWriter`/`TiffReader`, `Lj92`, `DngReader`, `CameraColor` (cor do DNG), `RawDeveloper` (demosaic, NR, nitidez, por faixas),
+  `PhotoLog`, `LookApplier` (sRGB/P3/2020), `DisplayInput`, `BurstFusion`, `DngWriter`.
+- **core-gl**: EGL/GLES 3, `LookShader` (tetraédrica, falsa cor, zebra, foco, antes/depois), `LookPipeline`, `GlPreviewThread`, `Scopes`.
+- **core-ui** (Compose): tema Material 3 Expressive, componentes, `AppIcons`, `JsonStore`, `ErrorLog`, `UiText`, `Incoming`, `LutRepo` + telas da biblioteca de LUTs.
+- **core-capture**: Camera2 com corrotinas (`CameraController`), lentes, controles manuais, WB em Kelvin, RAW_SENSOR → `RawImage`.
+- **gallery**: `MediaRegistry` (índice `galeria.json` + MediaStore), `GalleryLogic` (puro), grade e detalhe.
+- **probe**: Sondagem → `capabilities.json`.
+- **studio**: Estúdio (`StudioViewModel`, painéis, `Transcoder`, `ExportService`, `CubeExport`).
+- **photo**: Foto (captura Camera2, `DevelopViewModel`/`DevelopScreen`, `PhotoExporter`, `DevelopService`).
+- **camera**: Câmera de vídeo (`CameraViewModel`, `VideoRecorder`, `RecordingService`, `Ettr`, diálogo Samsung Log).
+- **app**: rotas tipadas, barra/trilho, Início, Mais (Sondagem, Diagnóstico, Biblioteca de LUTs, Armazenamento, Sobre), tutorial, `CrashReporter`.
 
 ## Fluxo de cor (igual em preview, exportação e foto)
 ```
@@ -42,6 +45,34 @@ Exportar: ExportQueue ─► ExportService (FGS mediaProcessing, WAKE_LOCK) ─�
 Saída: Filmes/ProjetoCamera/*.mp4 · Downloads/ProjetoCamera/*.cube
 ```
 
+## Pilha de LUTs (N2)
+```
+código Samsung Log x ──► look 100% (motor, com ajustes) ──► y
+   para cada LUT do usuário (até 3):  z = LUT(y) se Rec.709, ou LUT(x convertido para Samsung/Apple Log/HLG) se técnico
+                                       y = y + k·(z − y), limitado a [0,1]
+LutStack gera UMA LUT 3D (33³ prévia, 65³ exportação); o shader mistura com a Base 0 pela intensidade global.
+```
+
+## Foto (N4)
+```
+Camera2 RAW_SENSOR ──DngCreator──► DNG (Fotos/ProjetoCamera) ──► fila de revelação (DevelopService)
+rajada RAW ──RawFromCamera──► BurstFusion ──DngWriter──► DNG fundido ──► fila de revelação
+Revelar: DNG (DngReader → RawDeveloper) | JPEG/HEIC (BitmapRegionDecoder por faixas) | TIFF Log
+   └─► cena linear BT.2020 por faixas ─┬─► Foto Log TIFF 16 / JPEG 8
+                                        ├─► LookApplier (pilha 65³) ─► JPEG Display P3 · Ultra HDR · TIFF 16 (sRGB/P3/2020)
+                                        └─► MediaRegistry (grupo do disparo)
+```
+
+## Câmera de vídeo (N5)
+```
+Camera2 (TEMPLATE_RECORD, HLG10) ─┬─► SurfaceTexture ─► LookPipeline (monitor, escopos, Auto-ETTR)
+                                  └─► superfície persistente ─► HEVC Main10 ─┐
+AudioRecord 48 kHz ─► AAC 256 kb/s ─────────────────────────────────────────┴─► MediaMuxer ─► Filmes/ProjetoCamera + Galeria
+```
+
 ## Dados em tempo de execução
 - `files/capabilities.json`: matriz da Sondagem.
+- `files/estudio.json`, `revelar.json`, `foto_captura.json`, `camera_video.json`, `galeria_prefs.json`, `app.json`: preferências (JsonStore).
+- `files/luts/` (+ `index.json`): biblioteca de LUTs; `files/presets/index.json`: Meus looks; `files/galeria.json`: índice da Galeria; `files/erros.log`: erros recentes.
+- `cache/relatorios/falha.txt`: relatório de falha local.
 - `cache/relatorios/sondagem.txt`: relatório completo (compartilhável via FileProvider).

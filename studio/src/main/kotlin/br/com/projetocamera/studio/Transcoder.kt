@@ -133,18 +133,24 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
             val outW = info.displayWidth and 1.inv()
             val outH = info.displayHeight and 1.inv()
             val fps = s.targetFps ?: info.measuredFps.takeIf { it > 0 } ?: info.frameRate.takeIf { it > 0 } ?: 30.0
+            var videoMime = MediaFormat.MIMETYPE_VIDEO_HEVC
             val encInfo = pickEncoder(outW, outH, tenBit)
                 ?: pickEncoder(outW, outH, false)?.also { if (tenBit) { warnings += ctx.getString(R.string.tc_no_main10, outW, outH); tenBit = false } }
+                ?: pickEncoder(outW, outH, false, MediaFormat.MIMETYPE_VIDEO_AVC)?.also {
+                    // no HEVC encoder at all (some emulators): H.264 High 8-bit instead of failing
+                    videoMime = MediaFormat.MIMETYPE_VIDEO_AVC; tenBit = false
+                    warnings += ctx.getString(R.string.tc_avc_fallback)
+                }
                 ?: error(ctx.getString(R.string.tc_no_encoder, outW, outH))
-            val maxBr = runCatching { encInfo.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_HEVC).videoCapabilities!!.bitrateRange.upper }.getOrDefault(200_000_000)
+            val maxBr = runCatching { encInfo.getCapabilitiesForType(videoMime).videoCapabilities!!.bitrateRange.upper }.getOrDefault(200_000_000)
             val auto = (0.25 * outW * outH * fps * (if (s.allIntra) 3 else 1)).toLong()
             val bitrate = ((s.bitrateMbps?.toLong()?.times(1_000_000)) ?: auto).coerceAtMost(maxBr.toLong()).toInt()
-            val fmt = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_HEVC, outW, outH).apply {
+            val fmt = MediaFormat.createVideoFormat(videoMime, outW, outH).apply {
                 setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
                 setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
                 setFloat(MediaFormat.KEY_FRAME_RATE, fps.toFloat())
                 setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, if (s.allIntra) 0 else 1)
-                setInteger(MediaFormat.KEY_PROFILE, if (tenBit) MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10 else MediaCodecInfo.CodecProfileLevel.HEVCProfileMain)
+                setInteger(MediaFormat.KEY_PROFILE, when { videoMime == MediaFormat.MIMETYPE_VIDEO_AVC -> MediaCodecInfo.CodecProfileLevel.AVCProfileHigh; tenBit -> MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10; else -> MediaCodecInfo.CodecProfileLevel.HEVCProfileMain })
                 setInteger(MediaFormat.KEY_COLOR_STANDARD, MediaFormat.COLOR_STANDARD_BT709)
                 setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_SDR_VIDEO)
                 setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_LIMITED)
@@ -385,12 +391,13 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
         }
     }
 
-    private fun pickEncoder(w: Int, h: Int, tenBit: Boolean): MediaCodecInfo? {
-        val all = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { it.isEncoder && MediaFormat.MIMETYPE_VIDEO_HEVC in it.supportedTypes.map { t -> t.lowercase() } }
+    private fun pickEncoder(w: Int, h: Int, tenBit: Boolean, mime: String = MediaFormat.MIMETYPE_VIDEO_HEVC): MediaCodecInfo? {
+        val all = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { it.isEncoder && mime in it.supportedTypes.map { t -> t.lowercase() } }
         fun ok(i: MediaCodecInfo) = runCatching {
-            val c = i.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_HEVC)
+            val c = i.getCapabilitiesForType(mime)
             c.videoCapabilities?.isSizeSupported(w, h) == true && (!tenBit || c.profileLevels.any { it.profile == MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10 })
         }.getOrDefault(false)
         return all.filter { it.isHardwareAccelerated }.firstOrNull(::ok) ?: all.firstOrNull(::ok)
     }
+
 }

@@ -120,6 +120,7 @@
     <string name="tc_no_egl10">A GPU não ofereceu EGL 10 bits. Exportado em 8 bits.</string>
     <string name="tc_no_main10">Nenhum codificador HEVC Main10 para %1$dx%2$d. Exportado em 8 bits.</string>
     <string name="tc_no_encoder">Nenhum codificador HEVC aceita %1$dx%2$d.</string>
+    <string name="tc_avc_fallback">Nenhum codificador HEVC neste aparelho. Exportado em H.264 8 bits.</string>
     <string name="tc_no_intra">O codificador recusou só quadros-chave. Usando GOP de 1 s.</string>
     <string name="tc_surface8">Superfície 10 bits recusada. Render em 8 bits dentro do HEVC Main10.</string>
     <string name="tc_no_surface">Sem superfície EGL para o codificador.</string>

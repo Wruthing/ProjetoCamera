@@ -26,7 +26,8 @@ O GLSL (`core-gl/LookShader.kt`) espelha `Lut3D.apply` (tetraédrica) e as curva
 ## Build
 - Local: Android SDK em `/opt/android-sdk` (precisa de `dl.google.com` liberado no ambiente "ProjetoCamera").
   `./gradlew :core-color:test lint assembleRelease`. Só o motor: `./gradlew -PcoreOnly=true :core-color:test`.
-- CI: `.github/workflows/ci.yml` (lint, testes, paridade Python, APK assinado, release em tags `v*`).
+- CI: `.github/workflows/ci.yml`: job `build` (lint, testes JVM, paridade Python, APK assinado, lista de permissões, release em tags `v*`) e job `emulador` (API 35, testes instrumentados em `app/src/androidTest`, capturas de tela como artefato).
+- Roteiro de teste no aparelho: `docs/TESTE_NO_APARELHO.md`. Relatório final: `docs/RELATORIO_FINAL_v2.md`.
 - Versões: AGP 9.5.3 (Kotlin embutido, KGP 2.2.21), Gradle 9.9.4, compileSdk 37 + compileSdkMinor 2, targetSdk 36, Compose BOM 2026.12.00 / Material 3 1.5.0 Expressive (ver D10). SDK local precisa de `platforms;android-37.2` e `build-tools;37.0.0`.
 
 ## Mapa
@@ -34,9 +35,12 @@ O GLSL (`core-gl/LookShader.kt`) espelha `Lut3D.apply` (tetraédrica) e as curva
 - `core-gl/` EGL/GLES3: LookShader (GLSL), LookPipeline, LutTexture (RGBA32F), GlPreviewThread, Scopes.
 - `probe/` Sondagem: StaticProbe, AutoTest, ProbeRunner, Capabilities(JSON), ProbeScreen.
 - `studio/` Estúdio: MediaInfo, Transcoder (export próprio, ver D9), ExportService/ExportQueue (FGS mediaProcessing), CubeExport, StudioScreen.
-- `core-ui/` tema expressivo, componentes, AppIcons (ícones como path data), JsonStore, ErrorLog, UiText, Incoming (D11).
+- `core-ui/` tema expressivo, componentes, AppIcons (ícones como path data), JsonStore, ErrorLog, UiText, Incoming, LutRepo + telas de LUT (D11, D14).
+- `core-image/` (JVM) TIFF, LJ92, DNG, cor do DNG, demosaic, Foto Log, LookApplier, fusão de rajada, DngWriter (D16). Testes: `./gradlew :core-image:test`.
+- `core-capture/` Camera2 compartilhado (lentes, manual, Kelvin, RAW → RawImage). `gallery/` índice + Galeria (D15).
+- `photo/` captura e Revelar (D16). `camera/` câmera de vídeo HLG10 + Auto-ETTR (D17).
 - `app/` rotas tipadas, Início, Mais, Diagnóstico, CrashReporter, roteamento de arquivos recebidos.
-- `camera/`, `photo/` módulos de recurso. `probe/ui/ScopesView` é compartilhado.
+- `probe/ui/ScopesView` é compartilhado.
 - Texto de UI só em `res/values/strings.xml` de cada módulo (plurais com `<plurals>`); ViewModels devolvem `UiText`. Sem travessão em texto de UI/docs.
 - Sem PR: a branch padrão é a própria branch da sessão (D13). Tags: só o dono (lista em STATUS.md).
 - Permissões: lista fechada no CI (`ci.yml`). Biblioteca que injetar permissão nova quebra o build; remova com `tools:node="remove"`.

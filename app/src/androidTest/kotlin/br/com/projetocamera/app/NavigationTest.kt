@@ -5,6 +5,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToLog
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
@@ -22,7 +24,17 @@ class NavigationTest {
 
     private fun str(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
-    private fun waitText(t: String) = compose.waitUntil(15_000) { compose.onAllNodes(hasText(t, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitText(t: String) {
+        try {
+            compose.waitUntil(20_000) { compose.onAllNodes(hasText(t, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        } catch (e: Throwable) {
+            // leave the screen's semantics in the log so the CI shows what was there
+            runCatching { compose.onRoot().printToLog("ProjetoCameraTest") }
+            android.util.Log.e("ProjetoCameraTest", "esperava: $t")
+            Shots.take("falha_" + t.take(20).replace(Regex("[^A-Za-z0-9]"), "_"))
+            throw e
+        }
+    }
 
     private fun tab(label: Int) = compose.onAllNodesWithText(str(label)).onFirst().performClick()
 
