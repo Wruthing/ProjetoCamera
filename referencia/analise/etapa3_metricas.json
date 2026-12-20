@@ -1,0 +1,982 @@
+[
+ {
+  "nome": "Pack 0 — Base neutra (este projeto)",
+  "dominio": "scene",
+  "cinza18_saida": 0.41335721186306684,
+  "contraste_meio": 0.12083883456003885,
+  "preto_saida": 0.0,
+  "stops_ate_95": 4.793840579055641,
+  "branco_max": 1.0,
+  "stops_sombra_ate_5pct": 5.085276817865676,
+  "cinza_-1st": 0.30246854686484737,
+  "cinza_+1st": 0.5420604411882591,
+  "monotono_cinza": true,
+  "croma_max_eixo_neutro": 3.534666080543473e-08,
+  "croma_var_eixo_neutro": 2.9650710649623762e-08,
+  "sat_por_faixa": {
+   "vermelho": 0.8514650838188006,
+   "laranja/pele": 0.8875109869946416,
+   "amarelo": 0.9409856260891888,
+   "verde": 0.9115664353680941,
+   "ciano": 0.9108924606341194,
+   "azul/céu": 0.8270536800208429,
+   "roxo/magenta": 0.8670766199999715
+  },
+  "matiz_por_faixa": {
+   "vermelho": -0.5330553874185568,
+   "laranja/pele": 3.4209186110639678,
+   "amarelo": 1.409198758861848,
+   "verde": -0.004804855433633293,
+   "ciano": -0.5075058209002918,
+   "azul/céu": -2.7587452488102713,
+   "roxo/magenta": 0.10942403010088242
+  },
+  "sat_media": 0.8875109869946416,
+  "pele_matiz_entrada": 50.31930068368433,
+  "pele_matiz_saida": 54.14386502658773,
+  "pele_sat": 0.8039118831135657,
+  "realces": {
+   "laranja": {
+    "croma": [
+     0.082,
+     0.085,
+     0.079,
+     0.065,
+     0.046
+    ],
+    "canal_clip": 0,
+    "matiz": [
+     74.6,
+     79.3,
+     84.4,
+     88.7,
+     91.6
+    ]
+   },
+   "céu": {
+    "croma": [
+     0.065,
+     0.06,
+     0.049,
+     0.034,
+     0.022
+    ],
+    "canal_clip": 0,
+    "matiz": [
+     248.1,
+     244.2,
+     239.5,
+     235.1,
+     231.8
+    ]
+   }
+  },
+  "saltos_10bit_max": 2,
+  "irregularidade_rampa": 0.008305355261531372,
+  "maior_salto_matiz_graus": 1.5432243997439055,
+  "grade": "analítico/OCIO"
+ },
+ {
+  "nome": "ACES 1.3 SDR Rec.1886 (OCIO)",
+  "dominio": "scene",
+  "cinza18_saida": 0.3895283838113149,
+  "contraste_meio": 0.17126182715098004,
+  "preto_saida": 0.00021338093210943043,
+  "stops_ate_95": 4.3847953001747175,
+  "branco_max": 1.0045016209284465,
+  "stops_sombra_ate_5pct": 4.405027782226767,
+  "cinza_-1st": 0.25043147802352905,
+  "cinza_+1st": 0.5737167000770569,
+  "monotono_cinza": true,
+  "croma_max_eixo_neutro": 2.2158523705441297e-07,
+  "croma_var_eixo_neutro": 2.155050093817262e-07,
+  "sat_por_faixa": {
+   "vermelho": 0.9838577815442531,
+   "laranja/pele": 1.0140286872423914,
+   "amarelo": 0.9772062630274772,
+   "verde": 1.0957640567979512,
+   "ciano": 1.0355205164581411,
+   "azul/céu": 1.105606121815069,
+   "roxo/magenta": 1.1157455951543382
+  },
+  "matiz_por_faixa": {
+   "vermelho": 0.886824093999067,
+   "laranja/pele": -1.9259921119607526,
+   "amarelo": -1.5641070418066363,
+   "verde": 0.8439457072012857,
+   "ciano": 0.34271253504812194,
+   "azul/céu": -1.1156289504116899,
+   "roxo/magenta": -0.0623669304953296
+  },
+  "sat_media": 1.0355205164581411,
+  "pele_matiz_entrada": 50.31930068368433,
+  "pele_matiz_saida": 52.04806017905349,
+  "pele_sat": 0.923088294038178,
+  "realces": {
+   "laranja": {
+    "croma": [
+     0.098,
+     0.094,
+     0.064,
+     0.036,
+     0.02
+    ],
+    "canal_clip": 0,
+    "matiz": [
+     71.4,
+     81.3,
+     86.3,
+     85.2,
+     85.1
+    ]
+   },
+   "céu": {
+    "croma": [
+     0.082,
+     0.054,
+     0.029,
+     0.016,
+     0.009
+    ],
+    "canal_clip": 0,
+    "matiz": [
+     250.4,
+     242.5,
+     242.2,
+     243.2,
+     242.3
+    ]
+   }
+  },
+  "saltos_10bit_max": 3,
+  "irregularidade_rampa": 0.009907742600102744,
+  "maior_salto_matiz_graus": 1.4673527194671403,
+  "grade": "analítico/OCIO"
+ },
+ {
+  "nome": "ACES 2.0 SDR Rec.1886 (OCIO)",
+  "dominio": "scene",
+  "cinza18_saida": 0.38311639428138733,
+  "contraste_meio": 0.13138443231582553,
+  "preto_saida": 0.0,
+  "stops_ate_95": 5.06564121668188,
+  "branco_max": 0.984216054280599,
+  "stops_sombra_ate_5pct": 4.131303212469934,
+  "cinza_-1st": 0.26202547550201416,
+  "cinza_+1st": 0.5210188627243042,
+  "monotono_cinza": true,
+  "croma_max_eixo_neutro": 3.5612094533532767e-07,
+  "croma_var_eixo_neutro": 3.509983121440051e-07,
+  "sat_por_faixa": {
+   "vermelho": 0.9163139505462795,
+   "laranja/pele": 0.9205644105205089,
+   "amarelo": 0.9110428514147675,
+   "verde": 0.9288271275747164,
+   "ciano": 0.8635537419866738,
+   "azul/céu": 0.9078171671177409,
+   "roxo/magenta": 0.9202324085856141
+  },
+  "matiz_por_faixa": {
+   "vermelho": 0.2743614132536436,
+   "laranja/pele": 0.09888583554526065,
+   "amarelo": 0.08253108143654231,
+   "verde": 0.4013319510823834,
+   "ciano": -0.01140529386358935,
+   "azul/céu": -0.2611348973695726,
+   "roxo/magenta": 0.24136508131465462
+  },
+  "sat_media": 0.9163139505462795,
+  "pele_matiz_entrada": 50.31930068368433,
+  "pele_matiz_saida": 50.24151786875595,
+  "pele_sat": 0.8244361332932078,
+  "realces": {
+   "laranja": {
+    "croma": [
+     0.08,
+     0.076,
+     0.064,
+     0.047,
+     0.029
+    ],
+    "canal_clip": 0,
+    "matiz": [
+     67.7,
+     67.8,
+     67.8,
+     67.7,
+     67.7
+    ]
+   },
+   "céu": {
+    "croma": [
+     0.065,
+     0.055,
+     0.041,
+     0.026,
+     0.015
+    ],
+    "canal_clip": 0,
+    "matiz": [
+     254.5,
+     255.3,
+     255.8,
+     256.0,
+     256.1
+    ]
+   }
+  },
+  "saltos_10bit_max": 2,
+  "irregularidade_rampa": 0.004126596377390373,
+  "maior_salto_matiz_graus": 0.3377110495319094,
+  "grade": "analítico/OCIO"
+ },
+ {
+  "nome": "AgX Base Rec.1886 (EaryChow)",
+  "dominio": "scene",
+  "cinza18_saida": 0.4894178907076518,
+  "contraste_meio": 0.14433622360229403,
+  "preto_saida": 6.666666507726404e-07,
+  "stops_ate_95": 5.143689166601031,
+  "branco_max": 1.0,
+  "stops_sombra_ate_5pct": 6.5258581343812,
+  "cinza_-1st": 0.3558557828267415,
+  "cinza_+1st": 0.6260355114936829,
+  "monotono_cinza": true,
+  "croma_max_eixo_neutro": 1.4218162439641651e-05,
+  "croma_var_eixo_neutro": 1.0236340022267683e-05,
+  "sat_por_faixa": {
+   "vermelho": 0.8907052400383941,
+   "laranja/pele": 1.0032182920610937,
+   "amarelo": 1.0315934446019703,
+   "verde": 0.9339438196264185,
+   "ciano": 0.9673260994873484,
+   "azul/céu": 0.8366723634924995,
+   "roxo/magenta": 0.7970146582495787
+  },
+  "matiz_por_faixa": {
+   "vermelho": 1.7411714402926464,
+   "laranja/pele": 1.0637058376695023,
+   "amarelo": -3.038362400863832,
+   "verde": -1.8610975694138148,
+   "ciano": 0.5539955993552894,
+   "azul/céu": -6.0236088150699345,
+   "roxo/magenta": -1.9430379290860174
+  },
+  "sat_media": 0.9339438196264185,
+  "pele_matiz_entrada": 50.31930068368433,
+  "pele_matiz_saida": 51.077747036910466,
+  "pele_sat": 0.823180410940962,
+  "realces": {
+   "laranja": {
+    "croma": [
+     0.076,
+     0.06,
+     0.045,
+     0.034,
+     0.025
+    ],
+    "canal_clip": 0,
+    "matiz": [
+     67.8,
+     66.2,
+     64.7,
+     63.8,
+     64.4
+    ]
+   },
+   "céu": {
+    "croma": [
+     0.052,
+     0.04,
+     0.03,
+     0.023,
+     0.017
+    ],
+    "canal_clip": 0,
+    "matiz": [
+     248.1,
+     249.5,
+     250.6,
+     251.3,
+     250.6
+    ]
+   }
+  },
+  "saltos_10bit_max": 2,
+  "irregularidade_rampa": 0.09034300378233792,
+  "maior_salto_matiz_graus": 2.1399519760317167,
+  "grade": "analítico/OCIO"
+ },
+ {
+  "nome": "AgX Punchy Rec.1886",
+  "dominio": "scene",
+  "cinza18_saida": 0.38038282593091327,
+  "contraste_meio": 0.12448022762934219,
+  "preto_saida": 0.021985533957680065,
+  "stops_ate_95": 5.725113005103321,
+  "branco_max": 0.9966825842857361,
+  "stops_sombra_ate_5pct": 4.1952105724074915,
+  "cinza_-1st": 0.262468417485555,
+  "cinza_+1st": 0.5192306041717529,
+  "monotono_cinza": true,
+  "croma_max_eixo_neutro": 1.4329104852130721e-05,
+  "croma_var_eixo_neutro": 1.0387439351520138e-05,
+  "sat_por_faixa": {
+   "vermelho": 0.8554136250679731,
+   "laranja/pele": 0.9418233329335519,
+   "amarelo": 0.968074149185536,
+   "verde": 0.8544384149354114,
+   "ciano": 0.9085547455962157,
+   "azul/céu": 0.852011343121783,
+   "roxo/magenta": 0.7740238320473205
+  },
+  "matiz_por_faixa": {
+   "vermelho": 2.188565796216551,
+   "laranja/pele": 2.525839231864012,
+   "amarelo": -1.567728898967971,
+   "verde": -2.0858097389665176,
+   "ciano": 0.40491452765110125,
+   "azul/céu": -7.084319357347113,
+   "roxo/magenta": -2.221061500868217
+  },
+  "sat_media": 0.8554136250679731,
+  "pele_matiz_entrada": 50.31930068368433,
+  "pele_matiz_saida": 53.07224476965611,
+  "pele_sat": 0.8595376087842437,
+  "realces": {
+   "laranja": {
+    "croma": [
+     0.084,
+     0.074,
+     0.057,
+     0.043,
+     0.032
+    ],
+    "canal_clip": 0,
+    "matiz": [
+     67.5,
+     67.0,
+     65.5,
+     64.4,
+     63.2
+    ]
+   },
+   "céu": {
+    "croma": [
+     0.064,
+     0.051,
+     0.038,
+     0.029,
+     0.022
+    ],
+    "canal_clip": 0,
+    "matiz": [
+     247.5,
+     249.1,
+     250.2,
+     250.6,
+     251.6
+    ]
+   }
+  },
+  "saltos_10bit_max": 2,
+  "irregularidade_rampa": 0.09129579430165577,
+  "maior_salto_matiz_graus": 2.0398991134778734,
+  "grade": "analítico/OCIO"
+ },
+ {
+  "nome": "Khronos PBR Neutral (sRGB)",
+  "dominio": "scene",
+  "cinza18_saida": 0.4113084375858307,
+  "contraste_meio": 0.18359094858169556,
+  "preto_saida": 0.00030757239437662065,
+  "stops_ate_95": 2.5936777268823366,
+  "branco_max": 0.9988687634468079,
+  "stops_sombra_ate_5pct": 2.8527979179181444,
+  "cinza_-1st": 0.24912643432617188,
+  "cinza_+1st": 0.602575957775116,
+  "monotono_cinza": true,
+  "croma_max_eixo_neutro": 3.528815668716572e-08,
+  "croma_var_eixo_neutro": 2.964537992817811e-08,
+  "sat_por_faixa": {
+   "vermelho": 1.240705657302886,
+   "laranja/pele": 1.2519123563715957,
+   "amarelo": 1.218510819115097,
+   "verde": 1.268104035154245,
+   "ciano": 1.101831214917022,
+   "azul/céu": 1.2130881972815197,
+   "roxo/magenta": 1.2409851366324736
+  },
+  "matiz_por_faixa": {
+   "vermelho": 1.1658406911295742,
+   "laranja/pele": 2.1068991230548164,
+   "amarelo": 0.9319644176130737,
+   "verde": -0.5709978702020777,
+   "ciano": -0.010993238487969847,
+   "azul/céu": -1.339755621278698,
+   "roxo/magenta": 0.3498498786071309
+  },
+  "sat_media": 1.240705657302886,
+  "pele_matiz_entrada": 50.31930068368433,
+  "pele_matiz_saida": 51.52838854290596,
+  "pele_sat": 1.189746422953903,
+  "realces": {
+   "laranja": {
+    "croma": [
+     0.118,
+     0.12,
+     0.094,
+     0.065,
+     0.041
+    ],
+    "canal_clip": 0,
+    "matiz": [
+     68.4,
+     66.9,
+     64.2,
+     61.5,
+     59.5
+    ]
+   },
+   "céu": {
+    "croma": [
+     0.106,
+     0.103,
+     0.08,
+     0.056,
+     0.035
+    ],
+    "canal_clip": 0,
+    "matiz": [
+     252.9,
+     254.3,
+     256.4,
+     258.4,
+     259.8
+    ]
+   }
+  },
+  "saltos_10bit_max": 4,
+  "irregularidade_rampa": 0.22149411417009626,
+  "maior_salto_matiz_graus": 1.127760816350881,
+  "grade": "analítico/OCIO"
+ },
+ {
+  "nome": "Filmic Blender Base (sRGB)",
+  "dominio": "scene",
+  "cinza18_saida": 0.5002112984657288,
+  "contraste_meio": 0.13530999422073275,
+  "preto_saida": 1.4778452168684453e-05,
+  "stops_ate_95": 4.487966460960557,
+  "branco_max": 1.0,
+  "stops_sombra_ate_5pct": 5.582792134435789,
+  "cinza_-1st": 0.3693629503250122,
+  "cinza_+1st": 0.6344404816627502,
+  "monotono_cinza": true,
+  "croma_max_eixo_neutro": 3.536231065660419e-08,
+  "croma_var_eixo_neutro": 2.968983304395219e-08,
+  "sat_por_faixa": {
+   "vermelho": 0.8921256678998671,
+   "laranja/pele": 0.9725438600528129,
+   "amarelo": 1.0874477401932472,
+   "verde": 1.022758721987929,
+   "ciano": 1.053081592753072,
+   "azul/céu": 0.849841021655278,
+   "roxo/magenta": 0.9236158916218096
+  },
+  "matiz_por_faixa": {
+   "vermelho": -1.3005663656721396,
+   "laranja/pele": 6.6490090088944385,
+   "amarelo": 2.640554319802206,
+   "verde": 0.10871853633268813,
+   "ciano": -1.083998741471504,
+   "azul/céu": -5.428034719360028,
+   "roxo/magenta": 0.1400145764781371
+  },
+  "sat_media": 0.9725438600528129,
+  "pele_matiz_entrada": 50.31930068368433,
+  "pele_matiz_saida": 56.50881362322498,
+  "pele_sat": 0.820914698215152,
+  "realces": {
+   "laranja": {
+    "croma": [
+     0.085,
+     0.079,
+     0.066,
+     0.049,
+     0.033
+    ],
+    "canal_clip": 0,
+    "matiz": [
+     79.5,
+     83.8,
+     87.4,
+     90.2,
+     92.8
+    ]
+   },
+   "céu": {
+    "croma": [
+     0.06,
+     0.05,
+     0.037,
+     0.024,
+     0.014
+    ],
+    "canal_clip": 0,
+    "matiz": [
+     244.3,
+     240.5,
+     236.9,
+     233.5,
+     229.5
+    ]
+   }
+  },
+  "saltos_10bit_max": 2,
+  "irregularidade_rampa": 0.015163085209729928,
+  "maior_salto_matiz_graus": 1.3981269791042015,
+  "grade": "analítico/OCIO"
+ },
+ {
+  "nome": "Conversão ingênua (clip, sem tone map)",
+  "dominio": "scene",
+  "cinza18_saida": 0.4090077288641505,
+  "contraste_meio": 0.1584622798311459,
+  "preto_saida": 0.0,
+  "stops_ate_95": 2.3245521635412523,
+  "branco_max": 1.0,
+  "stops_sombra_ate_5pct": 4.018121474613096,
+  "cinza_-1st": 0.27288342462991316,
+  "cinza_+1st": 0.5949590083708013,
+  "monotono_cinza": true,
+  "croma_max_eixo_neutro": 3.504620588014183e-08,
+  "croma_var_eixo_neutro": 2.9415979888855504e-08,
+  "sat_por_faixa": {
+   "vermelho": 1.1676299154630834,
+   "laranja/pele": 1.1367759631772634,
+   "amarelo": 1.0656169866325191,
+   "verde": 1.111955706196322,
+   "ciano": 1.0148982405494151,
+   "azul/céu": 1.1646993261490473,
+   "roxo/magenta": 1.1527256923527829
+  },
+  "matiz_por_faixa": {
+   "vermelho": 1.3128399634351808,
+   "laranja/pele": -2.031993971845452,
+   "amarelo": -1.0935784455763695,
+   "verde": -0.4481227726757595,
+   "ciano": 0.5913595625174821,
+   "azul/céu": 0.23438495089561684,
+   "roxo/magenta": 0.20031484904114905
+  },
+  "sat_media": 1.1367759631772634,
+  "pele_matiz_entrada": 50.31930068368433,
+  "pele_matiz_saida": 48.8925865087145,
+  "pele_sat": 1.1622430723685508,
+  "realces": {
+   "laranja": {
+    "croma": [
+     0.115,
+     0.128,
+     0.119,
+     0.032,
+     0.0
+    ],
+    "canal_clip": 4,
+    "matiz": [
+     65.2,
+     77.6,
+     108.4,
+     107.0,
+     89.9
+    ]
+   },
+   "céu": {
+    "croma": [
+     0.11,
+     0.086,
+     0.037,
+     0.0,
+     0.0
+    ],
+    "canal_clip": 4,
+    "matiz": [
+     254.6,
+     231.4,
+     196.6,
+     89.9,
+     89.9
+    ]
+   }
+  },
+  "saltos_10bit_max": 4,
+  "irregularidade_rampa": 0.007467944584043457,
+  "maior_salto_matiz_graus": 1.744196004165262,
+  "grade": "analítico/OCIO"
+ },
+ {
+  "nome": "ERRO comum: Samsung Log lido como S-Log3",
+  "dominio": "scene",
+  "cinza18_saida": 0.6851675113042196,
+  "contraste_meio": 0.19474804401397616,
+  "preto_saida": 0.03196462243795395,
+  "stops_ate_95": 3.09778571079867,
+  "branco_max": 1.0173927148183186,
+  "stops_sombra_ate_5pct": 5.520826507600442,
+  "cinza_-1st": 0.4860174258550008,
+  "cinza_+1st": 0.835989236831665,
+  "monotono_cinza": true,
+  "croma_max_eixo_neutro": 1.858026106678633e-07,
+  "croma_var_eixo_neutro": 1.8246912676481945e-07,
+  "sat_por_faixa": {
+   "vermelho": 0.9872184373352089,
+   "laranja/pele": 1.1836263013903294,
+   "amarelo": 1.338369098689602,
+   "verde": 1.205506579083918,
+   "ciano": 1.2090200073905442,
+   "azul/céu": 0.9171193603256236,
+   "roxo/magenta": 1.1131767897282188
+  },
+  "matiz_por_faixa": {
+   "vermelho": 0.4892050394329601,
+   "laranja/pele": 8.93266739763942,
+   "amarelo": 2.372280480903868,
+   "verde": -1.0875476022677333,
+   "ciano": -2.0300933099574934,
+   "azul/céu": -7.559053591613093,
+   "roxo/magenta": 2.3425039543164132
+  },
+  "sat_media": 1.1836263013903294,
+  "pele_matiz_entrada": 50.31930068368433,
+  "pele_matiz_saida": 60.652118250391425,
+  "pele_sat": 0.8365840045603234,
+  "realces": {
+   "laranja": {
+    "croma": [
+     0.081,
+     0.046,
+     0.025,
+     0.014,
+     0.007
+    ],
+    "canal_clip": 2,
+    "matiz": [
+     85.6,
+     85.6,
+     84.9,
+     89.0,
+     106.4
+    ]
+   },
+   "céu": {
+    "croma": [
+     0.038,
+     0.02,
+     0.011,
+     0.006,
+     0.001
+    ],
+    "canal_clip": 2,
+    "matiz": [
+     242.3,
+     243.4,
+     242.9,
+     237.9,
+     197.1
+    ]
+   }
+  },
+  "saltos_10bit_max": 3,
+  "irregularidade_rampa": 0.009264997061010388,
+  "maior_salto_matiz_graus": 0.7426087541560139,
+  "grade": "analítico/OCIO"
+ },
+ {
+  "nome": "Apple Fotos — Vívido",
+  "dominio": "display",
+  "cinza18_saida": 0.5738222935481697,
+  "contraste_meio": 0.9346405228758243,
+  "preto_saida": 0.01437908496732026,
+  "branco_max": 0.9555555555555556,
+  "stops_ate_95": NaN,
+  "stops_sombra_ate_5pct": NaN,
+  "cinza_-1st": NaN,
+  "cinza_+1st": NaN,
+  "monotono_cinza": true,
+  "croma_max_eixo_neutro": 0.014029565481430247,
+  "croma_var_eixo_neutro": 0.012778826566088874,
+  "sat_por_faixa": {
+   "vermelho": 1.2636641665752553,
+   "laranja/pele": 1.2556224310784545,
+   "amarelo": 1.471301173257325,
+   "verde": 1.3069430553073045,
+   "ciano": 1.1579964907964218,
+   "azul/céu": 1.173709989287567,
+   "roxo/magenta": 1.4164064973607822
+  },
+  "matiz_por_faixa": {
+   "vermelho": 1.0218490493934098,
+   "laranja/pele": 5.319115109174007,
+   "amarelo": 3.664901770631758,
+   "verde": 2.795125423471532,
+   "ciano": 7.464947252028793,
+   "azul/céu": -9.814918886004307,
+   "roxo/magenta": -4.4041458003283935
+  },
+  "sat_media": 1.2636641665752553,
+  "pele_matiz_entrada": 50.31930068368433,
+  "pele_matiz_saida": 54.17746675841683,
+  "pele_sat": 1.2043970065046867,
+  "saltos_10bit_max": 2,
+  "irregularidade_rampa": 0.39139923224546214,
+  "maior_salto_matiz_graus": 2.4982666294411078,
+  "grade": "144³ (HaldCLUT)"
+ },
+ {
+  "nome": "Apple Fotos — Vívido Quente",
+  "dominio": "display",
+  "cinza18_saida": 0.532333392771623,
+  "contraste_meio": 1.1215686274509693,
+  "preto_saida": 0.03398692810457516,
+  "branco_max": 0.9620915032679739,
+  "stops_ate_95": NaN,
+  "stops_sombra_ate_5pct": NaN,
+  "cinza_-1st": NaN,
+  "cinza_+1st": NaN,
+  "monotono_cinza": true,
+  "croma_max_eixo_neutro": 0.048326555159893904,
+  "croma_var_eixo_neutro": 0.03164455469767736,
+  "sat_por_faixa": {
+   "vermelho": 1.3036015823127063,
+   "laranja/pele": 1.4471199736846065,
+   "amarelo": 1.420773544402015,
+   "verde": 0.856802191186739,
+   "ciano": 0.7284051845156645,
+   "azul/céu": 1.1090795882716535,
+   "roxo/magenta": 1.0972602545084027
+  },
+  "matiz_por_faixa": {
+   "vermelho": 9.679741993762548,
+   "laranja/pele": -4.088941064729795,
+   "amarelo": -21.01467425471715,
+   "verde": -26.876016999657907,
+   "ciano": -2.769168334666489,
+   "azul/céu": -16.11757419340944,
+   "roxo/magenta": 16.836945221735277
+  },
+  "sat_media": 1.1090795882716535,
+  "pele_matiz_entrada": 50.31930068368433,
+  "pele_matiz_saida": 49.66968573193607,
+  "pele_sat": 1.409065459607876,
+  "saltos_10bit_max": 2,
+  "irregularidade_rampa": 0.42928125899624586,
+  "maior_salto_matiz_graus": 11.276826558383426,
+  "grade": "144³ (HaldCLUT)"
+ },
+ {
+  "nome": "Apple Fotos — Dramático Quente",
+  "dominio": "display",
+  "cinza18_saida": 0.38293853736328487,
+  "contraste_meio": 1.1215686274509693,
+  "preto_saida": 0.030065359477124184,
+  "branco_max": 0.9555555555555556,
+  "stops_ate_95": NaN,
+  "stops_sombra_ate_5pct": NaN,
+  "cinza_-1st": NaN,
+  "cinza_+1st": NaN,
+  "monotono_cinza": true,
+  "croma_max_eixo_neutro": 0.04668152516270382,
+  "croma_var_eixo_neutro": 0.037612441335457214,
+  "sat_por_faixa": {
+   "vermelho": 1.135762072264631,
+   "laranja/pele": 1.0842469804477748,
+   "amarelo": 0.6717639900177814,
+   "verde": 0.7956838423271189,
+   "ciano": 1.108243179839082,
+   "azul/céu": 0.6986277543688983,
+   "roxo/magenta": 0.8437945565630252
+  },
+  "matiz_por_faixa": {
+   "vermelho": 11.318228067090274,
+   "laranja/pele": -3.6721616065208877,
+   "amarelo": -22.272742413590834,
+   "verde": -2.248017807088246,
+   "ciano": -16.437479085611358,
+   "azul/céu": -40.9287528752037,
+   "roxo/magenta": 17.92602972676201
+  },
+  "sat_media": 0.8437945565630252,
+  "pele_matiz_entrada": 50.31930068368433,
+  "pele_matiz_saida": 50.47350527419076,
+  "pele_sat": 1.2107669087331685,
+  "saltos_10bit_max": 2,
+  "irregularidade_rampa": 0.38909931380880236,
+  "maior_salto_matiz_graus": 4.613713513133867,
+  "grade": "144³ (HaldCLUT)"
+ },
+ {
+  "nome": "RT Film — Kodak Portra 400",
+  "dominio": "display",
+  "cinza18_saida": 0.5788804694266392,
+  "contraste_meio": 1.1215686274509835,
+  "preto_saida": 0.01568627450980392,
+  "branco_max": 1.0,
+  "stops_ate_95": NaN,
+  "stops_sombra_ate_5pct": NaN,
+  "cinza_-1st": NaN,
+  "cinza_+1st": NaN,
+  "monotono_cinza": true,
+  "croma_max_eixo_neutro": 0.007235263963386281,
+  "croma_var_eixo_neutro": 0.0070661843546486166,
+  "sat_por_faixa": {
+   "vermelho": 1.0951644179385007,
+   "laranja/pele": 1.3192779924024394,
+   "amarelo": 1.1786239347131953,
+   "verde": 0.914762782157461,
+   "ciano": 1.1591413282765355,
+   "azul/céu": 0.9533013382306552,
+   "roxo/magenta": 0.9371770814972055
+  },
+  "matiz_por_faixa": {
+   "vermelho": 1.9899250707418332,
+   "laranja/pele": 6.583991691108366,
+   "amarelo": 3.0725140821607795,
+   "verde": 8.011505634273902,
+   "ciano": -1.5030664951478911,
+   "azul/céu": -8.777437676022586,
+   "roxo/magenta": 4.64865236808177
+  },
+  "sat_media": 1.0951644179385007,
+  "pele_matiz_entrada": 50.31930068368433,
+  "pele_matiz_saida": 51.713550660312706,
+  "pele_sat": 1.2783313645528982,
+  "saltos_10bit_max": 3,
+  "irregularidade_rampa": 0.5482405587253977,
+  "maior_salto_matiz_graus": 1.9579563276707577,
+  "grade": "144³ (HaldCLUT)"
+ },
+ {
+  "nome": "RT Film — Fuji 400H",
+  "dominio": "display",
+  "cinza18_saida": 0.5608868974325278,
+  "contraste_meio": 1.1215686274509835,
+  "preto_saida": 0.01699346405228758,
+  "branco_max": 0.9869281045751634,
+  "stops_ate_95": NaN,
+  "stops_sombra_ate_5pct": NaN,
+  "cinza_-1st": NaN,
+  "cinza_+1st": NaN,
+  "monotono_cinza": true,
+  "croma_max_eixo_neutro": 0.014502107795427386,
+  "croma_var_eixo_neutro": 0.0089594240342835,
+  "sat_por_faixa": {
+   "vermelho": 1.059406802960678,
+   "laranja/pele": 1.3019159905911446,
+   "amarelo": 1.2312870915826961,
+   "verde": 0.9553807383037647,
+   "ciano": 0.916874061863999,
+   "azul/céu": 0.8178718409047689,
+   "roxo/magenta": 0.8765232583575789
+  },
+  "matiz_por_faixa": {
+   "vermelho": 4.9711511262106,
+   "laranja/pele": 5.295033143615598,
+   "amarelo": -1.131274854760278,
+   "verde": -2.324835949128442,
+   "ciano": -1.6435301594173097,
+   "azul/céu": 11.554638593948397,
+   "roxo/magenta": 11.079500220159815
+  },
+  "sat_media": 0.9553807383037647,
+  "pele_matiz_entrada": 50.31930068368433,
+  "pele_matiz_saida": 50.35917668080421,
+  "pele_sat": 1.2532128596236096,
+  "saltos_10bit_max": 3,
+  "irregularidade_rampa": 0.560938949119004,
+  "maior_salto_matiz_graus": 2.814814185283524,
+  "grade": "144³ (HaldCLUT)"
+ },
+ {
+  "nome": "RT Film — Kodak Ektar 100",
+  "dominio": "display",
+  "cinza18_saida": 0.4551216199811023,
+  "contraste_meio": 1.0000000000000142,
+  "preto_saida": 0.0,
+  "branco_max": 0.9947712418300654,
+  "stops_ate_95": NaN,
+  "stops_sombra_ate_5pct": NaN,
+  "cinza_-1st": NaN,
+  "cinza_+1st": NaN,
+  "monotono_cinza": true,
+  "croma_max_eixo_neutro": 0.0024900405752463486,
+  "croma_var_eixo_neutro": 0.0024900343821530817,
+  "sat_por_faixa": {
+   "vermelho": 1.136118465826822,
+   "laranja/pele": 1.06445609545908,
+   "amarelo": 0.9459983395355059,
+   "verde": 0.8534838472688708,
+   "ciano": 1.0821380123755069,
+   "azul/céu": 0.8899168569943536,
+   "roxo/magenta": 0.8113574392005225
+  },
+  "matiz_por_faixa": {
+   "vermelho": 4.123873906570736,
+   "laranja/pele": 1.0945977137789953,
+   "amarelo": 2.48385154877316,
+   "verde": 11.626184292855385,
+   "ciano": 7.100234868453839,
+   "azul/céu": -7.423722166603113,
+   "roxo/magenta": 12.749300373979935
+  },
+  "sat_media": 0.9459983395355059,
+  "pele_matiz_entrada": 50.31930068368433,
+  "pele_matiz_saida": 46.38029900978824,
+  "pele_sat": 1.0083397214744116,
+  "saltos_10bit_max": 2,
+  "irregularidade_rampa": 0.8734034904242947,
+  "maior_salto_matiz_graus": 2.5733518163066473,
+  "grade": "256³ (HaldCLUT)"
+ },
+ {
+  "nome": "RT Film — Kodak Kodachrome 64",
+  "dominio": "display",
+  "cinza18_saida": 0.5094629243658103,
+  "contraste_meio": 1.1215686274509835,
+  "preto_saida": 0.0,
+  "branco_max": 0.9973856209150327,
+  "stops_ate_95": NaN,
+  "stops_sombra_ate_5pct": NaN,
+  "cinza_-1st": NaN,
+  "cinza_+1st": NaN,
+  "monotono_cinza": true,
+  "croma_max_eixo_neutro": 0.02190337003154952,
+  "croma_var_eixo_neutro": 0.01720388410955516,
+  "sat_por_faixa": {
+   "vermelho": 1.0086004390831702,
+   "laranja/pele": 0.9606988648715871,
+   "amarelo": 0.7355826417116405,
+   "verde": 0.5277127632864129,
+   "ciano": 0.8784741055375579,
+   "azul/céu": 0.8649669406052447,
+   "roxo/magenta": 0.8630532650005049
+  },
+  "matiz_por_faixa": {
+   "vermelho": -2.2888873793203572,
+   "laranja/pele": -11.11611457398719,
+   "amarelo": -17.64258063144385,
+   "verde": 13.169525478069602,
+   "ciano": 17.723009435708263,
+   "azul/céu": 1.7236256156468812,
+   "roxo/magenta": 4.350321745490504
+  },
+  "sat_media": 0.8649669406052447,
+  "pele_matiz_entrada": 50.31930068368433,
+  "pele_matiz_saida": 38.506729026918684,
+  "pele_sat": 0.9606174984207412,
+  "saltos_10bit_max": 3,
+  "irregularidade_rampa": 0.2962797095421522,
+  "maior_salto_matiz_graus": 4.575505450055365,
+  "grade": "144³ (HaldCLUT)"
+ }
+]

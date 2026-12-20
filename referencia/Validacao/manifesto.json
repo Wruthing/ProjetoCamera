@@ -1,0 +1,359 @@
+[
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_00_Base_Neutra_Log-Rec709_33.cube",
+  "tipo": "tudo-em-um",
+  "look": "00 Base neutra",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_00_Base_Neutra_Log-Rec709_65.cube",
+  "tipo": "tudo-em-um",
+  "look": "00 Base neutra",
+  "n": 65,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "2_Variante_Celular_Gama22/S25U_00_Base_Neutra_Log-Rec709_gama22_33.cube",
+  "tipo": "variante celular",
+  "look": "00 Base neutra",
+  "n": 33,
+  "gama": 2.2
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_01_CORINGA_iPhone_Vivo_100pct_33.cube",
+  "tipo": "tudo-em-um",
+  "look": "01 CORINGA_iPhone_Vivo 100%",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_01_CORINGA_iPhone_Vivo_70pct_33.cube",
+  "tipo": "tudo-em-um",
+  "look": "01 CORINGA_iPhone_Vivo 70%",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_01_CORINGA_iPhone_Vivo_40pct_33.cube",
+  "tipo": "tudo-em-um",
+  "look": "01 CORINGA_iPhone_Vivo 40%",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_01_CORINGA_iPhone_Vivo_100pct_65.cube",
+  "tipo": "tudo-em-um",
+  "look": "01 CORINGA_iPhone_Vivo 100%",
+  "n": 65,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_01_CORINGA_iPhone_Vivo_70pct_65.cube",
+  "tipo": "tudo-em-um",
+  "look": "01 CORINGA_iPhone_Vivo 70%",
+  "n": 65,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_01_CORINGA_iPhone_Vivo_40pct_65.cube",
+  "tipo": "tudo-em-um",
+  "look": "01 CORINGA_iPhone_Vivo 40%",
+  "n": 65,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "2_Variante_Celular_Gama22/S25U_01_CORINGA_iPhone_Vivo_100pct_gama22_33.cube",
+  "tipo": "variante celular",
+  "look": "01 CORINGA_iPhone_Vivo 100%",
+  "n": 33,
+  "gama": 2.2
+ },
+ {
+  "arquivo": "2_Variante_Celular_Gama22/S25U_01_CORINGA_iPhone_Vivo_70pct_gama22_33.cube",
+  "tipo": "variante celular",
+  "look": "01 CORINGA_iPhone_Vivo 70%",
+  "n": 33,
+  "gama": 2.2
+ },
+ {
+  "arquivo": "2_Variante_Celular_Gama22/S25U_01_CORINGA_iPhone_Vivo_40pct_gama22_33.cube",
+  "tipo": "variante celular",
+  "look": "01 CORINGA_iPhone_Vivo 40%",
+  "n": 33,
+  "gama": 2.2
+ },
+ {
+  "arquivo": "3_So_Look_entrada_Rec709_da_Base0/Look_01_CORINGA_iPhone_Vivo_100pct_entrada709_33.cube",
+  "tipo": "so-look",
+  "look": "01 CORINGA_iPhone_Vivo 100%",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "3_So_Look_entrada_Rec709_da_Base0/Look_01_CORINGA_iPhone_Vivo_70pct_entrada709_33.cube",
+  "tipo": "so-look",
+  "look": "01 CORINGA_iPhone_Vivo 70%",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "3_So_Look_entrada_Rec709_da_Base0/Look_01_CORINGA_iPhone_Vivo_40pct_entrada709_33.cube",
+  "tipo": "so-look",
+  "look": "01 CORINGA_iPhone_Vivo 40%",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_02_Dia_Externa_Vivo_33.cube",
+  "tipo": "tudo-em-um",
+  "look": "02 Dia_Externa_Vivo",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_02_Dia_Externa_Vivo_65.cube",
+  "tipo": "tudo-em-um",
+  "look": "02 Dia_Externa_Vivo",
+  "n": 65,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "2_Variante_Celular_Gama22/S25U_02_Dia_Externa_Vivo_gama22_33.cube",
+  "tipo": "variante celular",
+  "look": "02 Dia_Externa_Vivo",
+  "n": 33,
+  "gama": 2.2
+ },
+ {
+  "arquivo": "3_So_Look_entrada_Rec709_da_Base0/Look_02_Dia_Externa_Vivo_entrada709_33.cube",
+  "tipo": "so-look",
+  "look": "02 Dia_Externa_Vivo",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_03_Interior_Luz_Artificial_33.cube",
+  "tipo": "tudo-em-um",
+  "look": "03 Interior_Luz_Artificial",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_03_Interior_Luz_Artificial_65.cube",
+  "tipo": "tudo-em-um",
+  "look": "03 Interior_Luz_Artificial",
+  "n": 65,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "2_Variante_Celular_Gama22/S25U_03_Interior_Luz_Artificial_gama22_33.cube",
+  "tipo": "variante celular",
+  "look": "03 Interior_Luz_Artificial",
+  "n": 33,
+  "gama": 2.2
+ },
+ {
+  "arquivo": "3_So_Look_entrada_Rec709_da_Base0/Look_03_Interior_Luz_Artificial_entrada709_33.cube",
+  "tipo": "so-look",
+  "look": "03 Interior_Luz_Artificial",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_04_Golden_Hour_33.cube",
+  "tipo": "tudo-em-um",
+  "look": "04 Golden_Hour",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_04_Golden_Hour_65.cube",
+  "tipo": "tudo-em-um",
+  "look": "04 Golden_Hour",
+  "n": 65,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "2_Variante_Celular_Gama22/S25U_04_Golden_Hour_gama22_33.cube",
+  "tipo": "variante celular",
+  "look": "04 Golden_Hour",
+  "n": 33,
+  "gama": 2.2
+ },
+ {
+  "arquivo": "3_So_Look_entrada_Rec709_da_Base0/Look_04_Golden_Hour_entrada709_33.cube",
+  "tipo": "so-look",
+  "look": "04 Golden_Hour",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_05_Noite_Cidade_33.cube",
+  "tipo": "tudo-em-um",
+  "look": "05 Noite_Cidade",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_05_Noite_Cidade_65.cube",
+  "tipo": "tudo-em-um",
+  "look": "05 Noite_Cidade",
+  "n": 65,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "2_Variante_Celular_Gama22/S25U_05_Noite_Cidade_gama22_33.cube",
+  "tipo": "variante celular",
+  "look": "05 Noite_Cidade",
+  "n": 33,
+  "gama": 2.2
+ },
+ {
+  "arquivo": "3_So_Look_entrada_Rec709_da_Base0/Look_05_Noite_Cidade_entrada709_33.cube",
+  "tipo": "so-look",
+  "look": "05 Noite_Cidade",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_06_Retrato_Pele_33.cube",
+  "tipo": "tudo-em-um",
+  "look": "06 Retrato_Pele",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_06_Retrato_Pele_65.cube",
+  "tipo": "tudo-em-um",
+  "look": "06 Retrato_Pele",
+  "n": 65,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "2_Variante_Celular_Gama22/S25U_06_Retrato_Pele_gama22_33.cube",
+  "tipo": "variante celular",
+  "look": "06 Retrato_Pele",
+  "n": 33,
+  "gama": 2.2
+ },
+ {
+  "arquivo": "3_So_Look_entrada_Rec709_da_Base0/Look_06_Retrato_Pele_entrada709_33.cube",
+  "tipo": "so-look",
+  "look": "06 Retrato_Pele",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_07_Cinematografico_Suave_33.cube",
+  "tipo": "tudo-em-um",
+  "look": "07 Cinematografico_Suave",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_07_Cinematografico_Suave_65.cube",
+  "tipo": "tudo-em-um",
+  "look": "07 Cinematografico_Suave",
+  "n": 65,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "2_Variante_Celular_Gama22/S25U_07_Cinematografico_Suave_gama22_33.cube",
+  "tipo": "variante celular",
+  "look": "07 Cinematografico_Suave",
+  "n": 33,
+  "gama": 2.2
+ },
+ {
+  "arquivo": "3_So_Look_entrada_Rec709_da_Base0/Look_07_Cinematografico_Suave_entrada709_33.cube",
+  "tipo": "so-look",
+  "look": "07 Cinematografico_Suave",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_08_Cinematografico_Dramatico_33.cube",
+  "tipo": "tudo-em-um",
+  "look": "08 Cinematografico_Dramatico",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_08_Cinematografico_Dramatico_65.cube",
+  "tipo": "tudo-em-um",
+  "look": "08 Cinematografico_Dramatico",
+  "n": 65,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "2_Variante_Celular_Gama22/S25U_08_Cinematografico_Dramatico_gama22_33.cube",
+  "tipo": "variante celular",
+  "look": "08 Cinematografico_Dramatico",
+  "n": 33,
+  "gama": 2.2
+ },
+ {
+  "arquivo": "3_So_Look_entrada_Rec709_da_Base0/Look_08_Cinematografico_Dramatico_entrada709_33.cube",
+  "tipo": "so-look",
+  "look": "08 Cinematografico_Dramatico",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_09_Filme_Analogico_33.cube",
+  "tipo": "tudo-em-um",
+  "look": "09 Filme_Analogico",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_09_Filme_Analogico_65.cube",
+  "tipo": "tudo-em-um",
+  "look": "09 Filme_Analogico",
+  "n": 65,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "2_Variante_Celular_Gama22/S25U_09_Filme_Analogico_gama22_33.cube",
+  "tipo": "variante celular",
+  "look": "09 Filme_Analogico",
+  "n": 33,
+  "gama": 2.2
+ },
+ {
+  "arquivo": "3_So_Look_entrada_Rec709_da_Base0/Look_09_Filme_Analogico_entrada709_33.cube",
+  "tipo": "so-look",
+  "look": "09 Filme_Analogico",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_10_Documentario_Baixo_Contraste_33.cube",
+  "tipo": "tudo-em-um",
+  "look": "10 Documentario_Baixo_Contraste",
+  "n": 33,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "1_TudoEmUm_SamsungLog_para_Rec709/S25U_10_Documentario_Baixo_Contraste_65.cube",
+  "tipo": "tudo-em-um",
+  "look": "10 Documentario_Baixo_Contraste",
+  "n": 65,
+  "gama": 2.4
+ },
+ {
+  "arquivo": "2_Variante_Celular_Gama22/S25U_10_Documentario_Baixo_Contraste_gama22_33.cube",
+  "tipo": "variante celular",
+  "look": "10 Documentario_Baixo_Contraste",
+  "n": 33,
+  "gama": 2.2
+ },
+ {
+  "arquivo": "3_So_Look_entrada_Rec709_da_Base0/Look_10_Documentario_Baixo_Contraste_entrada709_33.cube",
+  "tipo": "so-look",
+  "look": "10 Documentario_Baixo_Contraste",
+  "n": 33,
+  "gama": 2.4
+ }
+]

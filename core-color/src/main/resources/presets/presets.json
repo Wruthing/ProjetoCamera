@@ -1,0 +1,678 @@
+{
+ "versao": 1,
+ "fonte": "referencia/codigo/presets.py (Pack_LUTs_S25U, 2026-12-20)",
+ "default": {
+  "exposure": 0.0,
+  "warm": 0.0,
+  "tint": 0.0,
+  "g": 1.12,
+  "t": 0.012,
+  "mid_out": 0.14,
+  "xw": 16.0,
+  "pc_mix": 0.3,
+  "hl_desat": 0.5,
+  "hl_start": 0.75,
+  "shadow_sat": 1.0,
+  "sat": 1.0,
+  "vib_knee": [
+   0.1,
+   0.28
+  ],
+  "hue_gain": {},
+  "hue_shift": {},
+  "hue_light": {},
+  "skin": {
+   "strength": 0.0,
+   "target": 58.0,
+   "width": 14.0,
+   "sat": 1.0
+  },
+  "split": {
+   "shadow_ab": [
+    0.0,
+    0.0
+   ],
+   "high_ab": [
+    0.0,
+    0.0
+   ],
+   "amount": 0.0
+  },
+  "fade": 0.0,
+  "white_cap": 1.0,
+  "out_gamma": 2.4
+ },
+ "base": {
+  "g": 1.1,
+  "t": 0.01,
+  "mid_out": 0.12,
+  "xw": 12.0
+ },
+ "intensidades_coringa": [
+  1.0,
+  0.7,
+  0.4
+ ],
+ "hue_centers": {
+  "red": 25.0,
+  "orange": 55.0,
+  "yellow": 100.0,
+  "green": 145.0,
+  "cyan": 200.0,
+  "blue": 262.0,
+  "magenta": 330.0
+ },
+ "looks": [
+  {
+   "id": "01_CORINGA_iPhone_Vivo",
+   "nome": "Coringa iPhone Vivo",
+   "desc": "Look iPhone vivo para qualquer cena; curva longa que perdoa ±1 stop, pele quente protegida, céu ciano-azul rico.",
+   "params": {
+    "exposure": 0.0,
+    "warm": 250,
+    "tint": 0.0,
+    "g": 1.12,
+    "t": 0.012,
+    "mid_out": 0.14,
+    "xw": 16.0,
+    "pc_mix": 0.3,
+    "hl_desat": 0.5,
+    "hl_start": 0.75,
+    "shadow_sat": 0.92,
+    "sat": 1.06,
+    "vib_knee": [
+     0.1,
+     0.28
+    ],
+    "hue_gain": {
+     "red": 1.1,
+     "orange": 1.08,
+     "yellow": 1.2,
+     "green": 1.13,
+     "cyan": 1.08,
+     "blue": 1.1,
+     "magenta": 1.12
+    },
+    "hue_shift": {
+     "red": 1.0,
+     "orange": 3.0,
+     "yellow": 2.0,
+     "green": 1.0,
+     "cyan": 3.0,
+     "blue": -6.0,
+     "magenta": -3.0
+    },
+    "hue_light": {
+     "yellow": 0.01,
+     "green": 0.006,
+     "blue": -0.012,
+     "cyan": -0.004
+    },
+    "skin": {
+     "strength": 0.55,
+     "target": 58.0,
+     "width": 14.0,
+     "sat": 1.06
+    },
+    "split": {
+     "shadow_ab": [
+      0.0,
+      0.0
+     ],
+     "high_ab": [
+      0.0,
+      0.0
+     ],
+     "amount": 0.0
+    },
+    "fade": 0.0,
+    "white_cap": 1.0,
+    "out_gamma": 2.4
+   }
+  },
+  {
+   "id": "02_Dia_Externa_Vivo",
+   "nome": "Dia Externa Vivo",
+   "desc": "Sol/dia aberto: mais contraste e cor em céu, verde e amarelo; realces com rolloff longo.",
+   "params": {
+    "exposure": 0.0,
+    "warm": 150,
+    "tint": 0.0,
+    "g": 1.2,
+    "t": 0.012,
+    "mid_out": 0.135,
+    "xw": 18.0,
+    "pc_mix": 0.3,
+    "hl_desat": 0.55,
+    "hl_start": 0.75,
+    "shadow_sat": 0.95,
+    "sat": 1.08,
+    "vib_knee": [
+     0.1,
+     0.28
+    ],
+    "hue_gain": {
+     "red": 1.1,
+     "orange": 1.08,
+     "yellow": 1.22,
+     "green": 1.16,
+     "cyan": 1.12,
+     "blue": 1.16,
+     "magenta": 1.12
+    },
+    "hue_shift": {
+     "red": 1.0,
+     "orange": 3.0,
+     "yellow": 2.0,
+     "green": -2.0,
+     "cyan": 3.0,
+     "blue": -7.0,
+     "magenta": -3.0
+    },
+    "hue_light": {
+     "yellow": 0.01,
+     "green": 0.006,
+     "blue": -0.02,
+     "cyan": -0.004
+    },
+    "skin": {
+     "strength": 0.55,
+     "target": 58.0,
+     "width": 14.0,
+     "sat": 1.06
+    },
+    "split": {
+     "shadow_ab": [
+      0.0,
+      0.0
+     ],
+     "high_ab": [
+      0.0,
+      0.0
+     ],
+     "amount": 0.0
+    },
+    "fade": 0.0,
+    "white_cap": 1.0,
+    "out_gamma": 2.4
+   }
+  },
+  {
+   "id": "03_Interior_Luz_Artificial",
+   "nome": "Interior Luz Artificial",
+   "desc": "Interiores com LED/tungstênio/fluorescente: segura o laranja, tira o verde da luz, abre sombras, pele protegida.",
+   "params": {
+    "exposure": 0.0,
+    "warm": -150,
+    "tint": -0.002,
+    "g": 1.06,
+    "t": 0.008,
+    "mid_out": 0.145,
+    "xw": 14.0,
+    "pc_mix": 0.25,
+    "hl_desat": 0.45,
+    "hl_start": 0.75,
+    "shadow_sat": 0.85,
+    "sat": 1.03,
+    "vib_knee": [
+     0.1,
+     0.28
+    ],
+    "hue_gain": {
+     "red": 1.1,
+     "orange": 1.0,
+     "yellow": 1.05,
+     "green": 1.0,
+     "cyan": 1.08,
+     "blue": 1.1,
+     "magenta": 1.12
+    },
+    "hue_shift": {
+     "red": 1.0,
+     "orange": 3.0,
+     "yellow": -2.0,
+     "green": 1.0,
+     "cyan": 3.0,
+     "blue": -6.0,
+     "magenta": -3.0
+    },
+    "hue_light": {},
+    "skin": {
+     "strength": 0.75,
+     "target": 58.0,
+     "width": 14.0,
+     "sat": 1.02
+    },
+    "split": {
+     "shadow_ab": [
+      0.0,
+      0.0
+     ],
+     "high_ab": [
+      0.0,
+      0.0
+     ],
+     "amount": 0.0
+    },
+    "fade": 0.0,
+    "white_cap": 1.0,
+    "out_gamma": 2.4
+   }
+  },
+  {
+   "id": "04_Golden_Hour",
+   "nome": "Golden Hour",
+   "desc": "Fim de tarde: dourado nos realces, laranja e amarelo ricos, azuis contidos.",
+   "params": {
+    "exposure": 0.0,
+    "warm": 450,
+    "tint": 0.0,
+    "g": 1.12,
+    "t": 0.012,
+    "mid_out": 0.135,
+    "xw": 16.0,
+    "pc_mix": 0.35,
+    "hl_desat": 0.4,
+    "hl_start": 0.75,
+    "shadow_sat": 1.0,
+    "sat": 1.08,
+    "vib_knee": [
+     0.1,
+     0.28
+    ],
+    "hue_gain": {
+     "red": 1.1,
+     "orange": 1.14,
+     "yellow": 1.18,
+     "green": 1.13,
+     "cyan": 0.95,
+     "blue": 0.95,
+     "magenta": 1.12
+    },
+    "hue_shift": {
+     "red": 1.0,
+     "orange": 3.0,
+     "yellow": -3.0,
+     "green": 1.0,
+     "cyan": 3.0,
+     "blue": -6.0,
+     "magenta": -3.0
+    },
+    "hue_light": {},
+    "skin": {
+     "strength": 0.6,
+     "target": 58.0,
+     "width": 14.0,
+     "sat": 1.08
+    },
+    "split": {
+     "shadow_ab": [
+      -0.004,
+      -0.006
+     ],
+     "high_ab": [
+      0.006,
+      0.014
+     ],
+     "amount": 1.0
+    },
+    "fade": 0.0,
+    "white_cap": 1.0,
+    "out_gamma": 2.4
+   }
+  },
+  {
+   "id": "05_Noite_Cidade",
+   "nome": "Noite Cidade",
+   "desc": "Noite urbana: pretos limpos, ruído de cor contido nas sombras, luzes com rolloff suave, leve frio nas sombras.",
+   "params": {
+    "exposure": 0.0,
+    "warm": -100,
+    "tint": 0.0,
+    "g": 1.16,
+    "t": 0.02,
+    "mid_out": 0.11,
+    "xw": 22.0,
+    "pc_mix": 0.25,
+    "hl_desat": 0.6,
+    "hl_start": 0.65,
+    "shadow_sat": 0.7,
+    "sat": 1.05,
+    "vib_knee": [
+     0.1,
+     0.28
+    ],
+    "hue_gain": {
+     "red": 1.1,
+     "orange": 1.04,
+     "yellow": 1.2,
+     "green": 1.13,
+     "cyan": 1.08,
+     "blue": 1.1,
+     "magenta": 1.12
+    },
+    "hue_shift": {
+     "red": 1.0,
+     "orange": 3.0,
+     "yellow": 2.0,
+     "green": 1.0,
+     "cyan": 3.0,
+     "blue": -6.0,
+     "magenta": -3.0
+    },
+    "hue_light": {},
+    "skin": {
+     "strength": 0.7,
+     "target": 58.0,
+     "width": 14.0,
+     "sat": 1.06
+    },
+    "split": {
+     "shadow_ab": [
+      -0.006,
+      -0.01
+     ],
+     "high_ab": [
+      0.003,
+      0.006
+     ],
+     "amount": 1.0
+    },
+    "fade": 0.0,
+    "white_cap": 1.0,
+    "out_gamma": 2.4
+   }
+  },
+  {
+   "id": "06_Retrato_Pele",
+   "nome": "Retrato Pele",
+   "desc": "Pessoas em primeiro plano: contraste suave, pele quente e uniforme (puxa rosado para dourado), resto moderado.",
+   "params": {
+    "exposure": 0.0,
+    "warm": 200,
+    "tint": 0.0,
+    "g": 1.06,
+    "t": 0.01,
+    "mid_out": 0.145,
+    "xw": 16.0,
+    "pc_mix": 0.25,
+    "hl_desat": 0.55,
+    "hl_start": 0.75,
+    "shadow_sat": 0.95,
+    "sat": 1.03,
+    "vib_knee": [
+     0.1,
+     0.28
+    ],
+    "hue_gain": {
+     "red": 1.04,
+     "orange": 1.08,
+     "yellow": 1.2,
+     "green": 1.13,
+     "cyan": 1.08,
+     "blue": 1.1,
+     "magenta": 1.0
+    },
+    "hue_shift": {
+     "red": 1.0,
+     "orange": 3.0,
+     "yellow": 2.0,
+     "green": 1.0,
+     "cyan": 3.0,
+     "blue": -6.0,
+     "magenta": -3.0
+    },
+    "hue_light": {},
+    "skin": {
+     "strength": 0.85,
+     "target": 58.0,
+     "width": 16.0,
+     "sat": 1.04
+    },
+    "split": {
+     "shadow_ab": [
+      0.0,
+      0.0
+     ],
+     "high_ab": [
+      0.0,
+      0.0
+     ],
+     "amount": 0.0
+    },
+    "fade": 0.0,
+    "white_cap": 1.0,
+    "out_gamma": 2.4
+   }
+  },
+  {
+   "id": "07_Cinematografico_Suave",
+   "nome": "Cinematográfico Suave",
+   "desc": "Cinema leve: meio-tom mais baixo, preto levemente levantado, sombras azul-petróleo e realces quentes discretos.",
+   "params": {
+    "exposure": 0.0,
+    "warm": 100,
+    "tint": 0.0,
+    "g": 1.12,
+    "t": 0.012,
+    "mid_out": 0.12,
+    "xw": 16.0,
+    "pc_mix": 0.35,
+    "hl_desat": 0.55,
+    "hl_start": 0.75,
+    "shadow_sat": 1.0,
+    "sat": 0.96,
+    "vib_knee": [
+     0.1,
+     0.28
+    ],
+    "hue_gain": {
+     "green": 0.9,
+     "yellow": 1.0,
+     "blue": 1.0,
+     "cyan": 1.02,
+     "orange": 1.05
+    },
+    "hue_shift": {
+     "green": -8.0,
+     "blue": -6.0,
+     "cyan": -4.0
+    },
+    "hue_light": {},
+    "skin": {
+     "strength": 0.7,
+     "target": 58.0,
+     "width": 14.0,
+     "sat": 1.02
+    },
+    "split": {
+     "shadow_ab": [
+      -0.01,
+      -0.01
+     ],
+     "high_ab": [
+      0.006,
+      0.01
+     ],
+     "amount": 1.0
+    },
+    "fade": 0.015,
+    "white_cap": 1.0,
+    "out_gamma": 2.4
+   }
+  },
+  {
+   "id": "08_Cinematografico_Dramatico",
+   "nome": "Cinematográfico Dramático",
+   "desc": "Cinema forte: contraste alto, teal & orange controlado, verdes contidos, pretos densos.",
+   "params": {
+    "exposure": 0.0,
+    "warm": 50,
+    "tint": 0.0,
+    "g": 1.32,
+    "t": 0.022,
+    "mid_out": 0.11,
+    "xw": 18.0,
+    "pc_mix": 0.35,
+    "hl_desat": 0.6,
+    "hl_start": 0.75,
+    "shadow_sat": 0.9,
+    "sat": 1.0,
+    "vib_knee": [
+     0.1,
+     0.28
+    ],
+    "hue_gain": {
+     "green": 0.8,
+     "yellow": 0.95,
+     "orange": 1.1,
+     "cyan": 1.08,
+     "blue": 1.0,
+     "magenta": 0.85
+    },
+    "hue_shift": {
+     "green": -10.0,
+     "blue": -14.0,
+     "cyan": -6.0,
+     "yellow": -6.0
+    },
+    "hue_light": {},
+    "skin": {
+     "strength": 0.7,
+     "target": 58.0,
+     "width": 14.0,
+     "sat": 1.05
+    },
+    "split": {
+     "shadow_ab": [
+      -0.016,
+      -0.014
+     ],
+     "high_ab": [
+      0.008,
+      0.014
+     ],
+     "amount": 1.0
+    },
+    "fade": 0.0,
+    "white_cap": 1.0,
+    "out_gamma": 2.4
+   }
+  },
+  {
+   "id": "09_Filme_Analogico",
+   "nome": "Filme Analógico",
+   "desc": "Negativo de cinema/foto: preto lavado, realce creme, verdes oliva, azuis ciano, pele dourada.",
+   "params": {
+    "exposure": 0.0,
+    "warm": 200,
+    "tint": 0.0,
+    "g": 1.14,
+    "t": 0.01,
+    "mid_out": 0.125,
+    "xw": 18.0,
+    "pc_mix": 0.6,
+    "hl_desat": 0.45,
+    "hl_start": 0.75,
+    "shadow_sat": 1.0,
+    "sat": 0.92,
+    "vib_knee": [
+     0.1,
+     0.28
+    ],
+    "hue_gain": {
+     "green": 0.85,
+     "blue": 0.9,
+     "cyan": 0.95,
+     "orange": 1.08,
+     "red": 1.04,
+     "yellow": 1.0
+    },
+    "hue_shift": {
+     "green": -12.0,
+     "blue": -10.0,
+     "yellow": -5.0,
+     "red": 3.0
+    },
+    "hue_light": {},
+    "skin": {
+     "strength": 0.6,
+     "target": 58.0,
+     "width": 14.0,
+     "sat": 1.05
+    },
+    "split": {
+     "shadow_ab": [
+      -0.004,
+      0.002
+     ],
+     "high_ab": [
+      0.004,
+      0.012
+     ],
+     "amount": 1.0
+    },
+    "fade": 0.035,
+    "white_cap": 0.975,
+    "out_gamma": 2.4
+   }
+  },
+  {
+   "id": "10_Documentario_Baixo_Contraste",
+   "nome": "Documentário Baixo Contraste",
+   "desc": "Fiel e plano: contraste baixo, cor natural, muita folga em realce e sombra; ponto de partida para grade.",
+   "params": {
+    "exposure": 0.0,
+    "warm": 0,
+    "tint": 0.0,
+    "g": 0.96,
+    "t": 0.006,
+    "mid_out": 0.13,
+    "xw": 22.0,
+    "pc_mix": 0.3,
+    "hl_desat": 0.4,
+    "hl_start": 0.75,
+    "shadow_sat": 1.0,
+    "sat": 0.95,
+    "vib_knee": [
+     0.1,
+     0.28
+    ],
+    "hue_gain": {
+     "red": 1.1,
+     "orange": 1.08,
+     "yellow": 1.2,
+     "green": 1.13,
+     "cyan": 1.08,
+     "blue": 1.1,
+     "magenta": 1.12
+    },
+    "hue_shift": {
+     "blue": -3.0,
+     "orange": 2.0
+    },
+    "hue_light": {},
+    "skin": {
+     "strength": 0.4,
+     "target": 58.0,
+     "width": 14.0,
+     "sat": 1.0
+    },
+    "split": {
+     "shadow_ab": [
+      0.0,
+      0.0
+     ],
+     "high_ab": [
+      0.0,
+      0.0
+     ],
+     "amount": 0.0
+    },
+    "fade": 0.01,
+    "white_cap": 1.0,
+    "out_gamma": 2.4
+   }
+  }
+ ]
+}

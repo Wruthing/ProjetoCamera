@@ -1,0 +1,169 @@
+# Decisões do projeto (Fase 0 + registro contínuo)
+
+*Criado em 20/12/2026. Cada decisão tem data, motivo e fontes. Legenda de confiança:*
+
+- **[oficial]**: documento ou código-fonte do fabricante (Google/Android, Samsung, ITU).
+- **[consenso]**: várias fontes independentes concordam.
+- **[isolada]**: uma fonte ou relato de usuário.
+- **[hipótese]**: dedução nossa, a confirmar no aparelho (a Sondagem existe para isso).
+- **[medido]**: calculado em código neste repositório (testes no CI).
+
+---
+
+## D0. Ambiente de trabalho
+
+- O shell da sessão alcança GitHub, Maven Central, o Gradle Plugin Portal e, depois de liberado, `dl.google.com` (Google Maven + Android SDK) e `developer.samsung.com`. **[medido]**
+- Compilação: localmente (Android SDK 36 instalado na sessão) **e** no GitHub Actions. O APK oficial de cada marco é o do Actions.
+- O pack `Pack_LUTs_S25U.zip` completo estava acessível. A pasta `codigo/` foi copiada sem alteração para `referencia/codigo/` e é a **fonte da verdade** do motor de cor.
+
+## D1. Base de código (P1): app novo, sem fork do Open Camera
+
+| Critério | (a) Fork do Open Camera | (b) App novo (Camera2 + MediaCodec + GLES) | (c) Outros projetos |
+|---|---|---|---|
+| Licença | GPL-3.0-or-later [oficial: site/F-Droid] → o repositório inteiro viraria GPL | Apache-2.0 (nosso código) | MotionCam (Apache-2.0, foco RAW vídeo); câmeras de exemplo Google (Apache-2.0) |
+| Manutenção | Ativa: 1.56.2 em 2026 [consenso: F-Droid/APKMirror] | — | variável |
+| Android 15/16 / One UI | funciona, mas é Java monolítico, UI em Views | Compose + APIs novas (DynamicRangeProfiles, Gainmap, thermal headroom) | — |
+| Pipeline de cor | "log" é uma curva de tom sobre vídeo 8-bit; sem LUT 3D em GPU de ponto flutuante | LUT 3D float em GLSL próprio, 10-bit fim a fim | não há editor de LUT 3D em GL de qualidade com licença permissiva |
+| Esforço | alto para adaptar (a arquitetura não tem GL no caminho do vídeo) | alto, mas cada peça é a que precisamos | — |
+
+**Decisão: (b) app novo.** O núcleo do produto é o pipeline GL de 10 bits com LUT de ponto flutuante e o motor de cor portado. Nada disso existe no Open Camera, e o fork traria a GPL e uma base Java/Views difícil de evoluir. O Open Camera fica como **referência de comportamento** (quais chaves Camera2 ele usa, contornos para aparelhos Samsung), lida na documentação pública, **sem copiar código**. **Licença do repositório: Apache-2.0.**
+
+Bibliotecas usadas e licenças (todas verificadas):
+
+| Biblioteca | Uso | Licença |
+|---|---|---|
+| AndroidX (Compose, Activity, Lifecycle, Core) | UI | Apache-2.0 [oficial] |
+| AndroidX Media3 ExoPlayer | decodificar vídeo no preview do Estúdio | Apache-2.0 [oficial] |
+| kotlinx.serialization, kotlinx.coroutines | JSON, concorrência | Apache-2.0 [oficial] |
+| Nenhuma biblioteca de terceiros com código nativo | — | — |
+
+## D2. Media3 só para decodificar no preview; efeito de LUT próprio
+
+- `SingleColorLut.createFromBitmap` exige `Bitmap.Config.ARGB_8888`, e `createFromCube` converte o cubo para um bitmap ARGB_8888. **[oficial: código-fonte `androidx/media`, `SingleColorLut.java`]** Ou seja: 8 bits por canal, inadequado para Log 10-bit (bandas nos gradientes).
+- O Media3 Transformer, com entrada HDR, entrega aos efeitos cor **linear BT.2020** depois de aplicar a curva que o *container declara* (HLG/PQ). O Samsung Log não é HLG/PQ, e a etiqueta de transferência que a Samsung grava no arquivo **não foi confirmada** em nenhuma fonte **[hipótese: a Sondagem/Estúdio leem e mostram a etiqueta]**. Além disso, o Transformer não gera saída **SDR 10-bit** (só HDR 10-bit ou SDR 8-bit) **[consenso: documentação de HDR do Media3]**.
+- **Decisão:** pipeline próprio. No **preview**, o ExoPlayer decodifica para uma `SurfaceTexture` e o nosso shader faz o resto. Na **exportação**, `MediaExtractor` + `MediaCodec` (decoder → SurfaceTexture → GLES 3 → Surface do encoder HEVC Main10) + `MediaMuxer`.
+- **LUT na GPU:** textura 3D **RGBA32F** lida com `texelFetch` e interpolação **tetraédrica** no shader. Como `texelFetch` não usa filtragem, `RGBA32F` (obrigatório para amostragem em GLES 3.0) dá precisão total. Fallback: RGBA16F. 33³ = 575 KB e 65³ = 4,4 MB em 32F: custo irrelevante. *(Muda a hipótese de partida "RGBA16F" para RGBA32F, com 16F como fallback.)*
+- **Intensidade:** o shader amostra a LUT do look e a da Base 0 e mistura no espaço de código de saída, exatamente como o `build_pack.py` faz com o Coringa 100/70/40%. Assim, mover o slider não exige regerar a LUT.
+- **Entrada 10-bit sem perda:** quando o driver expõe `GL_EXT_YUV_target`, o shader lê o Y'CbCr cru (`__samplerExternal2DY2YEXT`) e aplica a matriz BT.2020 NCL e a expansão de faixa limitada→completa ele mesmo, que é a mesma técnica do Media3 para HDR **[oficial: shaders do Media3]**. Sem a extensão, a conversão fica com o driver (pode reduzir a precisão).
+
+## D3. Samsung Log em apps de terceiros (P2): **não há caminho público** → ramo B
+
+- A página oficial "Samsung Log Video" (developer.samsung.com, lida em 20/12/2026) documenta a gravação **apenas no app Câmera da Samsung** (modo Pro Vídeo e modo Vídeo com "Configurações > Formato de vídeo > Log"). Não cita API, SDK, chave Camera2 nem apps de terceiros. Aparelhos: S26/S25/S24, Z Fold 7/6, Z Flip 7/6/7 FE. Codec: HEVC 10-bit (APV só no S26 Ultra). Monitor: zebra 70–100, false color (vermelho = sobre, verde-claro = correto, roxo = sub). **[oficial]**
+- O "Samsung Camera SDK" atual é "disponível para fornecedores selecionados" **[oficial: Samsung CamCyclopedia, "Samsung Galaxy Camera Ecosystem"]**. O Blackmagic Camera grava Samsung Log no S25U **[consenso de usuários; changelog cita "Samsung Log calibrated LUTs"]**, provavelmente via esse SDK de parceiro **[hipótese]**. Não há documentação pública de como faz isso, e engenharia reversa está fora das regras do projeto.
+- **Decisão (ramo B):**
+  1. Botão **"Gravar em Log"** abre o app Câmera da Samsung pelo Intent público `MediaStore.INTENT_ACTION_VIDEO_CAMERA` (com o pacote `com.sec.android.app.camera` quando instalado) e mostra o passo a passo de 4 linhas para ligar o Log. Um Intent **não** ativa o Log nem abre o Pro Vídeo diretamente: não existe extra público para isso **[oficial: documentação de MediaStore; nenhuma extra documentada pela Samsung]**.
+  2. O **Estúdio** importa o arquivo e aplica o look (Samsung Log → Rec.709 10-bit).
+  3. Na **Câmera própria**: 10-bit **HLG10** pela API padrão (`DynamicRangeProfiles`, Android 13+) quando o aparelho anunciar, convertendo HLG → luz de cena (BT.2100 + nível de referência BT.2408) → domínio Samsung Log → mesmo LUT. Sem HLG10: SDR 8-bit com aviso.
+  4. Se um dia a Samsung publicar uma API (ramo A), a matriz de capacidades da Sondagem já tem campo para isso (`samsungLogPublicApi = false`).
+
+## D4. Limites da Samsung para terceiros no S25 Ultra (P2): detectar no aparelho
+
+O que se sabe **antes** da Sondagem:
+
+| Item | O que as fontes dizem | Confiança |
+|---|---|---|
+| Resolução da principal em apps de terceiros | 12,5 MP (16-em-1 do sensor de 200 MP); 50/200 MP inacessíveis | [consenso de usuários: Samsung Community, fórum Open Camera] |
+| `SENSOR_PIXEL_MODE_MAXIMUM_RESOLUTION` (Android 12+) | API pública para modo de resolução máxima; o fabricante decide se anuncia | [oficial: Android] / no S25U [hipótese: provavelmente não anunciado] |
+| Lentes (ultra, 3×, 5×) | variam por app; em parte expostas só via câmera lógica | [isolada] |
+| RAW | relatos de RAW10 com erro e RAW_SENSOR funcionando (MotionCam) | [isolada] |
+| 10-bit HLG10 | HLG10 é o perfil obrigatório quando o aparelho anuncia 10-bit | [oficial: AOSP "10-bit camera output"] / no S25U [hipótese] |
+| Expert RAW 24 MP | só no app da Samsung | [consenso] |
+| Vídeo 24p | sai em 23,88 fps com VFR no app da Samsung | [isolada] |
+
+**Decisão:** nenhum desses itens é assumido. A **Sondagem** (M1) lê tudo de `CameraCharacteristics`/`MediaCodecList` e roda um **auto-teste**: abre cada câmera e tenta cada combinação. O app principal liga ou esconde cada recurso pela matriz salva (`capabilities.json`). Sem relatório, o app detecta tudo sozinho na primeira execução.
+
+## D5. Fotografia computacional (P3)
+
+| Projeto | Licença | Decisão |
+|---|---|---|
+| timothybrooks/hdr-plus (Halide) | **sem arquivo LICENSE** no repositório; o AUR rotula "custom:MIT" | não reutilizar código; usar só o artigo |
+| amonod/hdrplus-python (IPOL) | **AGPL-3.0** [verificado: LICENSE] | não reutilizar (contaminaria tudo); usar só o artigo IPOL |
+| martin-marek/hdr-plus-pytorch | **MIT** [verificado: LICENSE] | referência de algoritmo; porte próprio com atribuição se algum trecho for seguido de perto |
+| google/libultrahdr | **MIT ou Apache-2.0** [verificado: LICENSE] | **não necessário**: Android 14+ grava Ultra HDR com `Bitmap.setGainmap` + `compress(JPEG)` [oficial: API 34 `Gainmap`] |
+| MediaPipe (segmentação) | Apache-2.0 [consenso] | Nível 2; adia (APK +10–20 MB); começa com máscaras por cor/luminância |
+| DngCreator | Android [oficial] | usado para salvar DNG |
+
+**Algoritmo de fusão (porte próprio, Kotlin multi-thread, depois GLES compute):** Hasinoff et al., "Burst photography for high dynamic range and low-light imaging on mobile cameras" (SIGGRAPH Asia 2016) e Monod, Delon e Veit, "An Analysis and Implementation of the HDR+ Burst Denoising Method" (IPOL 2021). Fluxo: alinhamento por blocos em pirâmide sobre o canal verde subamostrado → fusão robusta no domínio RAW com pesos pelo modelo de ruído `SENSOR_NOISE_PROFILE` (S·x + O) → demosaic → matrizes de cor do DNG → motor de cor.
+
+## D6. Vídeo (P4)
+
+- **Exportação:** HEVC Main10 com `KEY_COLOR_STANDARD=BT709`, `KEY_COLOR_TRANSFER=SDR_VIDEO`, `KEY_COLOR_RANGE=LIMITED`, entrada por Surface com EGL RGBA1010102. Se o encoder recusar Main10, cai para HEVC 8-bit e avisa. **[oficial: MediaCodec/MediaFormat]** A conversão RGB→YUV na Surface do encoder é feita pelo sistema; se ela é 10-bit de verdade no S25U **[precisa de teste no aparelho]**.
+- **fps constante:** a exportação reescreve os timestamps para `n × (1/fps alvo)` (23,976 / 24 / 25 / 29,97 / 30 / 50 / 59,94 / 60). Quadros de VFR são distribuídos pelo instante mais próximo (duplica ou descarta) e o áudio segue o relógio original. Isso corrige o "23,88 VFR" relatado.
+- **Bitrate:** padrão = `min(bitrate máx. do encoder, 0,25 bit/pixel/quadro)`, ≈ 50 Mbps em 4K24; opções até o máximo que o `MediaCodecInfo` anunciar.
+- **All-intra:** `KEY_I_FRAME_INTERVAL = 0` quando o encoder aceitar **[precisa de teste no aparelho]**.
+- **Áudio:** cópia direta (passthrough) das amostras AAC do original no Estúdio; na Câmera, AAC 48 kHz 256 kbps (WAV/PCM 24-bit como nível 2).
+- **Térmica:** `PowerManager.getThermalHeadroom` e `addThermalStatusListener` (API 29/30) **[oficial]**: avisa no status MODERATE e pausa o lote em SEVERE.
+
+## D7. Ferramentas e versões
+
+- **AGP 8.13.0 + Gradle 8.14.3 + Kotlin 2.2.21**, compileSdk/targetSdk 36 (Android 16), minSdk 34, só arm64-v8a.
+  *Motivo:* combinação estável e conhecida. O AGP 9.x (com Kotlin embutido) exige outra estrutura de build, e a migração fica como pendência sem ganho para o usuário agora.
+- Módulos: `core-color` (Kotlin/JVM puro, testável sem Android), `core-gl` (EGL/GLES, shaders, LUT na GPU), `probe`, `studio`, `camera`, `photo`, `app`. *(Acrescentamos `core-gl` à lista original para não duplicar o pipeline GL entre Estúdio e Câmera.)*
+- **Assinatura:** o CI gera uma chave própria na primeira execução e a guarda no cache do Actions (`signing-v1`). Nada de segredo no repositório. Se o cache expirar (7 dias sem uso), uma chave nova é gerada e é preciso desinstalar uma vez antes de atualizar. Está documentado no README.
+- **Permissões:** `CAMERA`, `RECORD_AUDIO`, `READ_MEDIA_VIDEO`, `READ_MEDIA_IMAGES`, `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_MEDIA_PROCESSING`/`_CAMERA`/`_MICROPHONE`, `POST_NOTIFICATIONS`. **Sem `INTERNET`.** Arquivos novos vão para `MediaStore` (sem permissão de escrita).
+
+## D8. Motor de cor em Kotlin (resultado medido)
+
+- Porte linha a linha de `colorlib.py` + `lookengine.py` em `core-color` (Double). Para que o `s` da curva de tom saia idêntico, `brentq` foi portado do C do SciPy.
+- Paridade com o Python em 2.846 pontos × 25 casos (11 looks, Coringa 100/70/40, gama 2.4 e 2.2): **ΔE Oklab×100 médio ≈ 4×10⁻¹¹, p99 ≈ 1×10⁻⁹, |Δ| máx. ≈ 2×10⁻⁸** (meta: médio < 0,3, p99 < 1,0). **[medido, testado no CI]**
+- Os `.cube` gerados pelo app batem com os do pack até a última casa impressa (|Δ| ≤ 1×10⁻⁶ em 33³ e ≤ 1×10⁻⁵ em 65³). **[medido, testado no CI]**
+- Interpolação tetraédrica em Kotlin = `colorlib.apply_lut3d` (|Δ| máx. ≈ 1×10⁻⁷). O GLSL espelha essa função. **[medido]**
+
+---
+
+## Matriz de viabilidade (fim da Fase 0)
+
+Legenda: **P** = público/documentado; **L** = limitado ou dependente do aparelho (a Sondagem decide); **I** = impossível para terceiros sem engenharia reversa. Esforço e ganho de 1 (baixo) a 3 (alto).
+
+| Recurso | Viab. | Esforço | Ganho | Marco | Observação |
+|---|:-:|:-:|:-:|:-:|---|
+| Motor de cor Kotlin + LUT 33/65 | P | 2 | 3 | M1 | feito, paridade medida |
+| Sondagem completa + auto-teste | P | 2 | 3 | M1 | |
+| Importar vídeo Samsung Log + look em tempo real | P | 2 | 3 | M2 | |
+| Exportar HEVC 10-bit Rec.709 | L | 2 | 3 | M2 | Main10 por Surface: testar no aparelho |
+| fps constante, lote, segundo plano, térmica | P | 2 | 2 | M2 | |
+| Gravar Samsung Log no nosso app | **I** | — | — | — | ramo B: abre o app Samsung |
+| Câmera: HLG10 10-bit | L | 3 | 3 | M3 | depende do perfil anunciado |
+| Câmera: ISO/shutter/WB/foco manuais | L | 2 | 3 | M3 | `MANUAL_SENSOR` costuma vir |
+| Zebra, false color, histograma, forma de onda | P | 2 | 3 | M3 | calibrados na curva do fluxo gravado |
+| Lentes ultra/3×/5× | L | 1 | 2 | M3 | IDs físicos da câmera lógica |
+| Open Gate / 4:3 em vídeo | L | 1 | 2 | M3 | se houver tamanho 4:3 no encoder |
+| 8K / 4K120 em app de terceiros | L | 1 | 2 | M3 | relatos de limite ~4K; Sondagem testa |
+| Foto RAW/DNG | L | 2 | 3 | M4 | RAW_SENSOR na resolução liberada |
+| 50/200 MP em terceiros | L/I | 1 | 1 | M4 | `MAXIMUM_RESOLUTION` se anunciado |
+| Revelar DNG da Samsung (Expert RAW/200 MP) | P | 3 | 3 | M4 | parser DNG próprio (sem compressão + LJ92) |
+| Fusão RAW estilo HDR+ | P | 3 | 3 | M4/M5 | porte próprio do artigo |
+| Ultra HDR JPEG | P | 1 | 2 | M4 | API Gainmap (Android 14) |
+| JPEG Display P3 + ICC | P | 1 | 2 | M4 | `ColorSpace.DISPLAY_P3` + `Bitmap.compress` |
+| Noite/astro, bracketing, foco empilhado | P | 3 | 2 | M5 | |
+| Tone mapping local + máscara pele/céu | P | 3 | 3 | M5 | sem MediaPipe na 1ª versão |
+| Áudio USB, medidores, limitador | P | 2 | 2 | M5 | |
+| Gravação em SSD USB-C | L | 2 | 1 | M5 | via SAF/MediaStore em volume externo |
+| Gyroflow (.gcsv) | P | 2 | 2 | M6 | formato GCSV documentado [oficial: docs.gyroflow.xyz] |
+| Editor de preset, .cube import/export, Apple Log | P | 2 | 2 | M6 | Apple Log já está no motor |
+| Saída HDR (HLG/PQ) | L | 2 | 1 | M6 | |
+
+**Roadmap:** M1 (motor + Sondagem + CI) → M2 (Estúdio, maior ganho e garantido) → M3 (Câmera HLG10 + monitoramento) → M4 (Foto) → M5/M6.
+
+---
+
+## Fontes
+
+- Samsung Developer, "Samsung Log Video": https://developer.samsung.com/mobile/samsung-log-video.html (lida em 20/12/2026)
+- Samsung CamCyclopedia, "Samsung Galaxy Camera Ecosystem": https://r2.community.samsung.com/t5/CamCyclopedia/Samsung-Galaxy-Camera-Ecosystem/ba-p/13958899
+- Samsung Community, apps de terceiros no S25: https://us.community.samsung.com/t5/Galaxy-S25/Main-camera-doesn-t-work-with-3rd-party-apps/m-p/3127038
+- Digital Camera World, binagem 16-em-1: https://www.digitalcameraworld.com/tech/phones/could-the-galaxy-s26-ultra-be-getting-a-new-improved-24mp-capture-option
+- Android Authority, Expert RAW 24 MP: https://androidauthority.com/samsung-expert-raw-24mp-camera-app-3527620
+- AOSP, 10-bit camera output: https://source.android.com/docs/core/camera/10-bit-camera-output
+- AndroidX Media3, `SingleColorLut.java` (branch release): https://github.com/androidx/media/blob/release/libraries/effect/src/main/java/androidx/media3/effect/SingleColorLut.java
+- Android, LUT/HDR em Media3: https://developer.android.com/media/grow/hdr-lut
+- Open Camera (licença GPL, versão): https://opencamera.org.uk/ e https://f-droid.org (net.sourceforge.opencamera)
+- AGP release notes: https://developer.android.com/build/releases/agp-9-5-0-release-notes
+- libultrahdr: https://github.com/google/libultrahdr (LICENSE)
+- hdrplus-python (AGPL): https://github.com/amonod/hdrplus-python (LICENSE)
+- hdr-plus-pytorch (MIT): https://github.com/martin-marek/hdr-plus-pytorch (LICENSE)
+- Hasinoff et al. 2016, HDR+: https://hdrplusdata.org/hdrplus.pdf
+- Monod et al. 2021, IPOL: https://www.ipol.im/pub/art/2021/336/
+- Gyroflow GCSV: https://docs.gyroflow.xyz/app/technical-details/gcsv-format
+- ITU-R BT.2100 (HLG) e BT.2408 (níveis de referência)
+- Relatório de partida: `referencia/Relatorio_S25U_Look_iPhone.md` (seções 2, 11 e 13)
