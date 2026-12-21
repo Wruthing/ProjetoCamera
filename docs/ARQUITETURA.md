@@ -51,10 +51,17 @@ LutStack gera UMA LUT 3D (33³ prévia, 65³ exportação); o shader mistura com
 
 ## Fotos (editor)
 ```
-DNG (DngReader → RawDeveloper) | Ultra HDR | JPEG/HEIC/PNG/WebP (BitmapRegionDecoder por faixas) | TIFF 8/16
+DNG (DngReader → RawDeveloper)                       → luz da cena real
+Ultra HDR (base SDR + mapa de ganho, fromArgbHdr)    → luz da cena real até o pico do mapa
+JPEG/HEIC/PNG/WebP (BitmapRegionDecoder por faixas,
+  ICC aplicado pelo sistema) | TIFF RGB 8/16          → SdrToLog: sRGB → linear → "Recuperar realces" → BT.2020 (pseudo-Log)
    └─► luz linear BT.2020 por faixas ─┬─► Foto Log TIFF 16 / JPEG 8 (curva Samsung Log)
-                                       ├─► LookApplier (pilha 65³) ─► JPEG Display P3 · Ultra HDR · TIFF 16 (sRGB/P3/2020)
+                                       ├─► PhotoRenderer:
+                                       │     Log + LUT: LookApplier (pilha 65³, Base 0 pela intensidade)
+                                       │     Direto (só SDR): DirectApplier (só LUTs Rec.709 sobre o código sRGB)
+                                       │   ─► JPEG Display P3 · Ultra HDR · TIFF 16 (sRGB/P3/2020)
                                        └─► MediaRegistry (grupo do processamento)
+Giro e espelho: tag de orientação no TIFF, matriz no JPEG. Tudo na CPU (D20).
 A câmera foi removida (D19): quem grava é a câmera da Samsung.
 ```
 

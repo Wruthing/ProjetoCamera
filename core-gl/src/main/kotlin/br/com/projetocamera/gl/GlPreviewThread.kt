@@ -12,7 +12,7 @@ import br.com.projetocamera.color.Lut3D
 import java.util.concurrent.CountDownLatch
 
 /**
- * GL thread for live preview: a producer (decoder or camera) renders into [inputSurface]
+ * GL thread for live preview: a producer (the video decoder) renders into [inputSurface]
  * (a SurfaceTexture on an OES texture); each frame is drawn with the look into the display surface.
  * Every [analysisEvery] frames a small analysis frame is read back and sent to [onScopes].
  */

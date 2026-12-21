@@ -65,7 +65,7 @@ import java.io.File
 fun TutorialScreen(onDone: () -> Unit) {
     val pages = listOf(
         Triple(R.string.tut1_title, R.string.tut1_body, AppIcons.Movie),
-        Triple(R.string.tut2_title, R.string.tut2_body, AppIcons.Camera),
+        Triple(R.string.tut2_title, R.string.tut2_body, AppIcons.Aperture),
         Triple(R.string.tut3_title, R.string.tut3_body, AppIcons.Layers),
     )
     val shapes = listOf(MaterialShapes.Cookie9Sided to MaterialShapes.Clover4Leaf, MaterialShapes.Sunny to MaterialShapes.Flower, MaterialShapes.Pill to MaterialShapes.SoftBurst)

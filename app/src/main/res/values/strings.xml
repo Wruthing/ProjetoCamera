@@ -32,7 +32,7 @@
     <string name="more_diag">Diagnóstico</string>
     <string name="more_diag_desc">Versão, recursos, últimos erros. Compartilhe para mandar resultados de teste.</string>
     <string name="more_dynamic">Cores do sistema</string>
-    <string name="more_dynamic_desc">Usa as cores do papel de parede em Início, Galeria e Mais. Estúdio, Foto e Câmera ficam sempre neutros.</string>
+    <string name="more_dynamic_desc">Usa as cores do papel de parede em Início, Galeria e Mais. Estúdio e Fotos ficam sempre neutros para não enganar o olho na cor.</string>
 
     <string name="diag_title">Diagnóstico</string>
     <string name="diag_share">Compartilhar diagnóstico</string>
@@ -64,9 +64,9 @@
     <string name="tut1_title">Grave em Log, deixe com cara de iPhone</string>
     <string name="tut1_body">Grave em Samsung Log na câmera da Samsung (Pro Vídeo), traga o vídeo para o Estúdio e escolha um look. A exportação sai em HEVC 10 bits.</string>
     <string name="tut2_title">Fotos em Log, com o seu LUT</string>
-    <string name="tut2_body">Abra um DNG do Expert RAW, um JPEG de 200 MP ou um HEIC. O app deixa a foto em Log e aplica o look ou o seu LUT. De DNG o Log é real; de JPEG é por conversão.</string>
+    <string name="tut2_body">Abra um DNG do Expert RAW, uma foto Ultra HDR, um JPEG de 200 MP ou um HEIC. O app deixa a foto em Log e aplica o look ou o seu LUT. De DNG e Ultra HDR o Log é real; de JPEG e HEIC é por conversão (pseudo-Log), e a tela avisa.</string>
     <string name="tut3_title">Seus LUTs e a sua Galeria</string>
-    <string name="tut3_body">Importe arquivos .cube ou um pack .zip e use em vídeo e foto. Tudo o que o app produz fica na Galeria, com antes e depois e o look usado.</string>
+    <string name="tut3_body">Em Mais > Biblioteca de LUTs, toque em Importar e escolha arquivos .cube ou um pack .zip. Depois, na aba LUTs do Estúdio ou das Fotos, adicione até 3. Tudo o que o app produz fica na Galeria, com o look usado.</string>
     <string name="tut_page">Página %1$d de %2$d</string>
 
     <string name="more_storage">Armazenamento</string>

@@ -1,19 +1,21 @@
 # ProjetoCamera
 
-App Android **pessoal** para o Galaxy S25 Ultra. Ele extrai o máximo da câmera dentro do que a Samsung libera para apps de terceiros e aplica o look **"iPhone vivo"** (motor de cor do Pack_LUTs_S25U, portado para Kotlin).
+App Android **pessoal** para o Galaxy S25 Ultra: um ateliê de cor para o que a câmera da Samsung grava, com o look **"iPhone vivo"** (motor de cor do Pack_LUTs_S25U, portado para Kotlin). **O app não fotografa nem filma**: quem grava é a câmera da Samsung, que é a única com Samsung Log, 50 e 200 MP (D19).
 
 - **Estúdio:**
-  - importa vídeo Samsung Log (gravado no app da Samsung), HLG, Apple Log ou Rec.709;
+  - importa vídeo Samsung Log, HLG, PQ (HDR10), Apple Log ou Rec.709;
   - mostra o look em tempo real, com a sua pilha de LUTs;
   - exporta HEVC 10 bits Rec.709 com o áudio original.
-- **Foto:**
-  - Log + RAW no mesmo clique: DNG, Foto Log TIFF 16 bits e foto revelada;
-  - fusão de rajada RAW (Máxima qualidade, Retrato, Noite);
-  - Revelar para DNG, JPEG de 50 e 200 MP e Ultra HDR.
-- **Câmera:** vídeo manual em HLG 10 bits com monitor profissional (zebra, falsa cor, histograma em stops, forma de onda) e Auto-ETTR.
-- **Galeria:** tudo o que o app produz, com antes e depois, o look usado e "Abrir no Estúdio".
-- **Biblioteca de LUTs:** seus `.cube` (1D, 3D, 1D+3D, `.zip` de packs) com espaço de entrada, pilha de até 3 e "Meus looks".
-- **Sondagem:** descobre e testa o que o aparelho libera. O app liga ou esconde recursos com base nela.
+- **Fotos:** editor que deixa qualquer foto em Log e aplica LUT.
+  - DNG e Ultra HDR dão Log real; JPEG, HEIC, PNG, WebP e TIFF dão pseudo-Log, com "Recuperar realces".
+  - Modo **Log + LUT** ou **Direto** (sem Log, só LUTs Rec.709).
+  - Saídas: Foto Log TIFF 16, JPEG P3, Ultra HDR, TIFF 16 sRGB/P3/2020. Também edita em lote.
+- **Galeria:** tudo o que o app produz, com antes e depois, o look usado, "Abrir no Estúdio" e "Editar de novo".
+- **Mais:**
+  - Biblioteca de LUTs: seus `.cube` (1D, 3D, 1D+3D, `.zip` de packs), pilha de até 3 e "Meus looks";
+  - Diagnóstico, com o teste do aparelho sob demanda;
+  - Armazenamento;
+  - Sobre.
 
 100% offline: o app **não** declara a permissão INTERNET e não tem telemetria.
 
@@ -21,20 +23,20 @@ App Android **pessoal** para o Galaxy S25 Ultra. Ele extrai o máximo da câmera
 1. Abra a página de **Releases** do repositório no celular e baixe o `ProjetoCamera-x.y.z.apk` mais recente. Sem Release, use o artefato da última execução do **Actions** (precisa estar logado no GitHub).
 2. Toque no arquivo baixado. Se pedir, permita "Instalar apps desconhecidos" para o navegador ou o app Arquivos.
 3. Se aparecer o Play Protect, toque em "Mais detalhes > Instalar mesmo assim" (o app não é da Play Store).
-4. Abra o **ProjetoCamera**. Na primeira vez ele roda a Sondagem rápida e mostra um tutorial de 3 cartões.
+4. Abra o **ProjetoCamera**. Na primeira vez ele mostra um tutorial de 3 cartões e pede acesso a fotos e vídeos. A câmera só é pedida se você rodar o teste do aparelho em Mais > Diagnóstico.
 5. Se uma atualização disser "conflito de assinatura", desinstale a versão anterior e instale de novo (a chave do CI foi renovada).
 
-Depois de instalar, siga o roteiro de 15 minutos em `docs/TESTE_NO_APARELHO.md` e mande o resultado pelo Mais > Diagnóstico.
+Depois de instalar, siga o roteiro em `docs/TESTE_NO_APARELHO.md` e mande o resultado pelo Mais > Diagnóstico.
 
 ## Capturas de tela
-O job `emulador` do CI abre o app num Android 15 (API 35) emulado, passa pelas 5 abas e salva capturas. Elas ficam no artefato `emulador-capturas-e-relatorios` de cada execução do Actions, junto com os relatórios dos testes instrumentados. As capturas não vão para o repositório porque o CI não envia commits; as do aparelho real vêm do roteiro de teste.
+O job `emulador` do CI abre o app num Android 15 (API 35) emulado, passa pelas 4 abas e salva capturas. Elas ficam no artefato `emulador-capturas-e-relatorios` de cada execução do Actions, junto com os relatórios dos testes instrumentados. As capturas não vão para o repositório porque o CI não envia commits; as do aparelho real vêm do roteiro de teste.
 
 ## Documentos
 - `STATUS.md`: o que está feito (com o nível de confiança de cada item), pendente e as tags a criar.
-- `docs/DECISOES.md`: pesquisa, matriz de viabilidade e decisões D0 a D18 com fontes.
-- `docs/ARQUITETURA.md`: módulos e fluxos (cor, LUTs, Galeria, Foto, Câmera).
+- `docs/DECISOES.md`: pesquisa, matriz de viabilidade e decisões D0 a D20 com fontes.
+- `docs/ARQUITETURA.md`: módulos e fluxos (cor, LUTs, Estúdio, Fotos, Galeria).
 - `docs/TESTE_NO_APARELHO.md`: roteiro de teste no aparelho.
-- `docs/RELATORIO_FINAL_v2.md`: o que ficou pronto por marco e o que depende do aparelho.
+- `docs/RELATORIO_FINAL_v3.md`: o que ficou pronto por marco e o que depende do aparelho (o v2 fica como histórico).
 - `referencia/`: relatório e código Python do pack (fonte da verdade do motor de cor).
 
 Licença: Apache-2.0. Fonte Inter: SIL OFL 1.1. A lista completa de terceiros está em Mais > Sobre.

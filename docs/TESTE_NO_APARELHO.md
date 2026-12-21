@@ -1,61 +1,75 @@
-# Roteiro de teste no S25 Ultra (cerca de 15 minutos)
+# Roteiro de teste no S25 Ultra (v3, cerca de 20 minutos)
 
-Este roteiro cobre só o que o CI não consegue provar: câmera, codificador, GPU e tela do aparelho. Siga na ordem. Ao fim de cada seção, anote **ok** ou o que deu diferente. No final, mande tudo de volta pelo Diagnóstico (último passo).
+Este roteiro cobre só o que o CI não consegue provar: o codificador HEVC 10 bits, a GPU, a tela, os arquivos reais da câmera da Samsung e o tempo de processamento. Siga na ordem. Ao fim de cada seção, anote **ok** ou o que deu diferente. No final, mande tudo pelo Diagnóstico (seção 8).
 
 Antes de começar:
 - instale o APK mais recente (Releases do GitHub ou artefato do Actions);
-- deixe a bateria acima de 50% e o aparelho fora do carregador.
+- deixe a bateria acima de 50% e o aparelho fora do carregador;
+- na câmera da Samsung, deixe prontos:
+  - 10 s de vídeo em Pro Vídeo com **Samsung Log** ligado;
+  - 1 DNG (Pro com RAW, ou Expert RAW);
+  - 1 JPEG ou HEIC comum;
+  - 1 foto de 200 MP.
 
-## 1. Primeira abertura e Sondagem (2 min)
-1. Abra o app. A tela "Conhecendo o seu aparelho" deve rodar a Sondagem rápida com uma barra de progresso. Depois aparece o tutorial de 3 cartões.
-2. Em Mais > Sondagem, toque em **Completa** (1 a 3 min, câmera principal em todos os fps).
-3. **Esperado:** o Início mostra uma linha como "Aparelho detectado: 4K60 · HLG10 · RAW 12,5 MP · HEVC 10 bits".
+## 1. Primeira abertura (1 min)
+1. Abra o app. Aparece o tutorial de 3 cartões; depois, o pedido de acesso a fotos e vídeos e às notificações. **A câmera não deve ser pedida.**
+2. **Esperado:** 4 abas embaixo: Estúdio, Fotos, Galeria, Mais. O Início tem os cartões Estúdio, Fotos, Galeria e Gravar em Samsung Log.
 
-## 2. Estúdio com Samsung Log (3 min)
-1. Início > Gravar em Samsung Log > Abrir a câmera da Samsung. Grave 10 s em Pro Vídeo com Log ligado.
-2. Volte e toque em **Importar o último vídeo gravado**.
-3. **Esperado:**
+## 2. Estúdio com vídeo Samsung Log (4 min)
+1. Início > Gravar em Samsung Log > **Importar o último vídeo gravado**. O seletor deve abrir já na pasta da câmera (DCIM/Camera).
+2. **Esperado:**
    - a entrada aparece como "Auto (Samsung Log)";
    - as miniaturas dos looks mostram o seu quadro;
    - o contador de fps da prévia em 4K fica em 30 ou mais.
-4. Arraste o dedo na prévia (antes e depois) e segure (original).
-5. Aba Exportar > Exportar vídeo. Acompanhe a fila.
-6. **Esperado:** em Galeria, o vídeo exportado aparece com o selo 10 bit. Em Informações, o fps e a taxa batem. A exportação fica perto ou acima de 1× tempo real.
+3. Arraste o dedo na prévia (antes e depois) e segure (original).
+4. Aba Exportar > Exportar vídeo. Acompanhe a fila.
+5. **Esperado:** na Galeria, o vídeo exportado aparece com o selo 10 bit. Em Informações, o fps e a taxa batem com o original. A exportação fica perto ou acima de 1× tempo real.
+6. Se tiver um vídeo HDR10+ da câmera, abra no Estúdio. A entrada deve aparecer como "PQ HDR10" e o cinza não pode ficar escuro nem estourado.
 
-## 3. LUTs (2 min)
-1. Mande um `.cube` para o celular (por exemplo, o LUT oficial Log para Rec.709 da Samsung) e abra pelo app Arquivos com o ProjetoCamera.
+## 3. LUT importado (2 min)
+1. Mande um `.cube` para o celular (por exemplo, o LUT oficial Log para Rec.709 da Samsung) e abra pelo app Arquivos com o ProjetoCamera. Ou use Mais > Biblioteca de LUTs > Importar.
 2. **Esperado:**
-   - o LUT aparece na aba LUTs com a entrada "Samsung Log para saída";
-   - na pilha, a prévia muda em menos de meio segundo.
-3. Salve um "meu look", feche o app, reabra e aplique.
+   - o LUT aparece na biblioteca com a entrada "Samsung Log para saída";
+   - na aba LUTs do Estúdio, ao adicionar, a prévia muda em menos de meio segundo.
+3. Na aba Fotos, abra qualquer foto, vá na aba LUTs e adicione o mesmo LUT.
+4. Salve um "meu look", feche o app, reabra e aplique.
 
-## 4. Foto Log + RAW (3 min)
-1. Aba Foto, modo **Log + RAW**, lente 1×. Tire uma foto.
-2. **Esperado:** em alguns segundos a Galeria mostra o DNG, a Foto Log (TIFF) e a revelada (JPEG), agrupados ("3 arquivos").
-3. Modo **Máxima qualidade** numa cena escura. **Esperado:** menos ruído que a Log + RAW. Anote o tempo da fusão (notificação).
-4. Abra o DNG no Lightroom e a Foto Log TIFF num editor com o LUT oficial da Samsung. **Esperado:** abrem, e o LUT da Samsung dá uma imagem natural.
-5. Se Máxima resolução aparecer, tire uma foto e confira a resolução em Informações.
-
-## 5. Revelar fotos da câmera da Samsung (2 min)
-1. Abra um DNG do Expert RAW e um JPEG de 200 MP em Foto > Revelar > Abrir foto.
+## 4. Foto DNG (3 min)
+1. Fotos > ícone de pasta (Importar a última foto da Samsung) > escolha o DNG.
 2. **Esperado:**
-   - os dois abrem sem o app fechar;
-   - o JPEG de 200 MP sai reduzido com aviso;
-   - o TIFF sai na resolução total.
-3. Exporte em **Ultra HDR**. **Esperado:** na Galeria do Android, com o brilho alto, os realces ficam mais brilhantes que no JPEG comum.
+   - "Entrada: DNG linear (RAW)" e a linha "Log real";
+   - o modo Direto aparece desligado, com o motivo;
+   - o conta-gotas num cinza neutraliza a cor.
+3. Toque em Antes e depois: à esquerda a Foto Log (achatada), à direita com o look.
+4. Na aba Saídas, deixe Foto Log TIFF e JPEG P3 e toque em Salvar.
+5. **Esperado:** os dois arquivos aparecem na Galeria, agrupados. A Foto Log TIFF abre em outro editor (Lightroom, Snapseed) com aspecto achatado.
 
-## 6. Câmera de vídeo (3 min)
-1. Aba Câmera, formato **4K 30 HLG** (se aparecer).
-2. Grave 30 s, com fala perto do microfone.
-3. **Esperado:**
-   - o arquivo é HEVC Main10 BT.2020/HLG (MediaInfo no PC);
-   - o áudio está em sincronia no fim do clipe;
-   - na Galeria aparece com 10 bit.
-4. Ligue o **Auto-ETTR** numa cena com céu. **Esperado:** a zebra quase some e a exposição se ajusta sozinha.
-5. Grave 5 min em 4K60 e anote se aparece o aviso térmico.
-6. No vídeo gravado, toque em **Abrir no Estúdio**. **Esperado:** a entrada é reconhecida como HLG.
+## 5. Foto JPEG ou HEIC (3 min)
+1. Fotos > abrir foto > o JPEG ou HEIC comum.
+2. **Esperado:**
+   - a linha "Pseudo-Log", com o aviso de que realces perdidos não voltam;
+   - o modo Log + LUT com CORINGA 70%;
+   - antes e depois já ligado, com "Original" de um lado;
+   - "Recuperar realces" em 50%.
+3. Leve "Recuperar realces" a 0 e a 100% olhando um céu ou uma luz forte. O tom não pode mudar de cor; só o brilho perto do branco.
+4. Troque para **Direto**. A aba Look deve avisar que o look não vale, e só LUTs Rec.709 mudam a foto.
+5. Na aba Recorte, toque em **Espelhar**. Faça pinça na foto (zoom até 8×) e toque duas vezes para voltar.
+6. Abra 3 fotos de uma vez (lote) e toque em Salvar. As 3 devem ir para a fila de exportação.
+7. Se tiver uma foto **Ultra HDR** da câmera, abra: a linha deve dizer "Log real" e "Ultra HDR (SDR com mapa de ganho)", e as luzes fortes devem guardar detalhe na Foto Log.
 
-## 7. Mandar o resultado de volta (1 min)
-1. Mais > Diagnóstico > **Compartilhar diagnóstico**. O texto inclui versão, aparelho, recursos com estado, últimos erros e a Sondagem.
-2. Se o app fechou sozinho em algum momento, na abertura seguinte ele oferece **Compartilhar relatório**. Mande também.
-3. Cole no chat as anotações das seções 1 a 6.
+## 6. Foto de 200 MP (3 min)
+1. Fotos > abrir a foto de 200 MP.
+2. **Esperado:** a prévia aparece em poucos segundos, sem o app fechar.
+3. Saídas: Foto Log TIFF 16 bits e JPEG P3. Salvar. Anote quanto tempo leva.
+4. **Esperado:** o JPEG sai limitado a 64 MP, com aviso; o TIFF sai na resolução total. A notificação de exportação aparece e some ao terminar.
+
+## 7. Galeria (2 min)
+1. Galeria: passe pelos chips Tudo, Vídeos, Fotos, Log, LUTs e Favoritos.
+2. Abra a foto JPEG salva na seção 5 e toque em **Editar de novo**. A aba Fotos deve abrir com a mesma foto e o mesmo look.
+3. Abra o vídeo exportado e toque em **Abrir no Estúdio**.
+4. No Estúdio, aba LUTs > Salvar a combinação como .cube. O `.cube` deve aparecer no chip LUTs.
+
+## 8. Diagnóstico (2 min)
+1. Mais > Diagnóstico > **Rodar teste do aparelho**. Agora, e só agora, o app pede a câmera. Permita.
+2. **Esperado:** o teste rápido termina e o Início mostra a linha do aparelho (HEVC 10 bits, 4K, GPU 10 bits).
+3. Toque em Relatório completo e compartilhe o texto, junto com as suas anotações das seções 1 a 7.

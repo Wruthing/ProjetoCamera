@@ -24,7 +24,7 @@
     <string name="lut_section_mine">Meus LUTs</string>
     <string name="lut_section_included">Incluídos (pack S25U)</string>
     <string name="lut_empty_title">Nenhum LUT importado ainda</string>
-    <string name="lut_empty_body">Importe arquivos .cube (1D, 3D ou 1D+3D, até 129³) ou um .zip com um pack. Eles valem no Estúdio, na Foto e na Câmera.</string>
+    <string name="lut_empty_body">Importe arquivos .cube (1D, 3D ou 1D+3D, até 129³) ou um .zip com um pack. Eles valem no Estúdio e nas Fotos.</string>
     <string name="lut_favorite">Favoritar</string>
     <string name="lut_unfavorite">Tirar dos favoritos</string>
     <string name="lut_use">Usar este LUT</string>

@@ -387,7 +387,8 @@ O que se sabe **antes** da Sondagem:
 **No emulador do CI:**
 - DNG e JPEG sintéticos passam por exportação e aparecem na Galeria;
 - JPEG em Direto, espelhado, com TIFF sRGB;
-- JPEG com mapa de ganho lido como Ultra HDR, quando o sistema do emulador grava o mapa.
+- JPEG com mapa de ganho lido como Ultra HDR. O emulador gravou o mapa, e o pico de cena foi 2,21 com o branco SDR em 1 [medido no emulador do CI].
+- 3 LUTs importados (1D, 33³, 65³) compostos na prévia em 0,48 s no emulador, em software [medido].
 
 ## Matriz de viabilidade (fim da Fase 0)
 
