@@ -58,7 +58,16 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true; buildConfig = true }
-    packaging { resources { excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/**") } }
+    packaging {
+        resources {
+            // not used at runtime (no kotlin-reflect, no coroutines debug); the licenses of every
+            // component are in assets/licencas and in Mais > Sobre (P1.1, D22)
+            excludes += setOf(
+                "/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/**", "/kotlin/**", "/DebugProbesKt.bin",
+                "/META-INF/*.version", "/META-INF/*.kotlin_module", "/META-INF/androidx/**/LICENSE.txt",
+            )
+        }
+    }
     lint {
         abortOnError = true
         warningsAsErrors = false

@@ -19,7 +19,7 @@ Legenda:
 - **Guarda sem câmera:** `manifest_guard.py` no CI **[testado no CI]**, conferido também com um manifesto adulterado. O emulador confere que a barra tem exatamente 4 abas **[testado no emulador do CI]**.
 
 ### P1. Desempenho (v2.2.0)
-- **R8:** modo completo e regras só para os modelos `@Serializable`. APK de 5.097.153 para 5.080.765 bytes **[medido]**.
+- **R8:** modo completo e regras só para os modelos `@Serializable`, mais a fonte Inter em subconjunto latino e sem metadados do Kotlin. APK de 5.097.153 (v2.1.0) para 4.730.413 bytes **[medido]**.
 - **Baseline + Startup Profile:**
   - módulo `baselineprofile` com as jornadas do prompt e `profileinstaller` **[testado no CI: compila]**;
   - geração no emulador pelo workflow `perfil.yml` (manual e semanal) **[precisa rodar o workflow]**: Actions > Perfil e benchmarks > Run workflow;

@@ -12,7 +12,7 @@
     {"nome": "AndroidX Graphics Shapes", "autor": "Google", "licenca": "Apache-2.0", "uso": "formas que se transformam"},
     {"nome": "AndroidX Media3 ExoPlayer", "autor": "Google", "licenca": "Apache-2.0", "uso": "reprodução de vídeo"},
     {"nome": "Material Icons (caminhos SVG)", "autor": "Google", "licenca": "Apache-2.0", "uso": "ícones"},
-    {"nome": "Inter (fonte variável)", "autor": "The Inter Project Authors", "licenca": "OFL-1.1", "uso": "tipografia"},
+    {"nome": "Inter (fonte variável, subconjunto latino)", "autor": "The Inter Project Authors", "licenca": "OFL-1.1", "uso": "tipografia"},
     {"nome": "Pack_LUTs_S25U (motor de cor de referência)", "autor": "dono do projeto", "licenca": "Apache-2.0", "uso": "looks e LUTs"}
   ]
 }

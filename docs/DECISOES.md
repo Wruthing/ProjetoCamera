@@ -426,7 +426,11 @@ O que se sabe **antes** da Sondagem:
 - **R8.**
   - O modo completo já é o padrão do AGP 9, e nenhum arquivo tem `-dontoptimize` nem `-keep class **`.
   - As regras próprias passaram a valer só para as classes `@Serializable` do app (formato `-if`, igual às regras oficiais do kotlinx.serialization).
-  - APK: 5.097.153 para 5.080.765 bytes [medido localmente; o CI mostra o tamanho em cada build].
+  - APK: 5.097.153 para 5.080.765 bytes só com as regras [medido localmente; o CI mostra o tamanho em cada build].
+  - Com o código novo do P1, o APK subiu para 5.115.405 bytes. Para ficar abaixo do anterior:
+    - saíram do pacote os metadados do Kotlin (`kotlin/**`, sem kotlin-reflect), `DebugProbesKt.bin` e as cópias de `LICENSE.txt` das bibliotecas AndroidX (as licenças estão em `assets/licencas` e em Mais > Sobre);
+    - a fonte Inter virou um subconjunto latino (ASCII, Latin-1, pontuação, setas e símbolos usados), de 876 KB para 237 KB, com os eixos `wght` e `opsz` preservados. Um script conferiu que todo caractere dos textos de UI está no subconjunto. A OFL 1.1 permite o subconjunto, e a Inter não tem nome reservado.
+  - Resultado: **4.730.413 bytes** [medido localmente].
 - **Baseline Profile + Startup Profile.**
   - Módulo `baselineprofile` (`com.android.test`, `androidx.baselineprofile` 1.5.0, `benchmark-macro-junit4` 1.5.0, Apache-2.0) e `profileinstaller` 1.4.1 no app.
   - Jornadas: abrir o app, as 4 abas, vídeo sintético no Estúdio com sliders, foto sintética de 12 MP com sliders, e rolagem da Galeria. A UiAutomator acha as abas pelos test tags (`testTagsAsResourceId`).
