@@ -236,8 +236,11 @@ jobs:
         run: |
           python3 .github/scripts/release_notes.py "$V" "$GITHUB_SHA" > notas.md
           cat notas.md
-          FILES=$(ls art/out/*.apk art/out/permissoes.txt art/out/assinatura.txt art/out/parity-report.md 2>/dev/null)
+          find art -type f | sort
+          FILES=""
+          for f in $(find art -name '*.apk') $(find art -name permissoes.txt) $(find art -name assinatura.txt) $(find art -name parity-report.md | head -1); do FILES="$FILES $f"; done
           echo "Anexos: $FILES"
+          test -n "$(find art -name '*.apk')" || { echo "APK não encontrado no artefato"; exit 1; }
           gh release delete ultimo --cleanup-tag --yes || echo "sem release ultimo anterior"
           git push origin --delete refs/tags/ultimo 2>/dev/null || true
           gh release create ultimo $FILES --prerelease --target "$GITHUB_SHA" \
