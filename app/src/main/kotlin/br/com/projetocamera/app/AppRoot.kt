@@ -108,7 +108,13 @@ fun AppRoot(activity: MainActivity) {
         if (br.com.projetocamera.studio.ExportQueue.jobs.value.isEmpty() && br.com.projetocamera.photo.PhotoQueue.jobs.value.isEmpty()) QueueFile.pendingCount() else 0,
     ) }
 
-    ProjetoCameraTheme(mode = if (darkOnly) ThemeMode.DARK else ThemeMode.SYSTEM, dynamic = appPrefs.dynamicColor && !darkOnly) {
+    val reduceMotion = remember { br.com.projetocamera.ui.Feel.reduceMotion(ctx) }
+    androidx.compose.runtime.CompositionLocalProvider(
+        br.com.projetocamera.ui.LocalReduceMotion provides reduceMotion,
+        br.com.projetocamera.ui.LocalHapticLevel provides appPrefs.haptics,
+    ) {
+    ProjetoCameraTheme(mode = if (darkOnly) ThemeMode.DARK else ThemeMode.SYSTEM, dynamic = appPrefs.dynamicColor && !darkOnly,
+        accent = appPrefs.accent, choice = appPrefs.theme) {
         if (!appPrefs.tutorialDone) {
             val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
             Surface(Modifier.fillMaxSize()) {
@@ -193,6 +199,7 @@ fun AppRoot(activity: MainActivity) {
             )
         }
     }
+    }
 }
 
 fun NavHostController.navigateTab(route: Any) {
@@ -218,7 +225,8 @@ private fun AppNavHost(nav: NavHostController, app: App) {
         }
         composable<PhotoRoute> { br.com.projetocamera.photo.PhotoScreen(onOpenGallery = { nav.navigateTab(GalleryRoute) }) }
         composable<GalleryRoute> {
-            br.com.projetocamera.gallery.GalleryScreen(onOpenStudio = { nav.navigateTab(StudioRoute) }, onOpenPhoto = { nav.navigateTab(PhotoRoute) })
+            br.com.projetocamera.gallery.GalleryScreen(onOpenStudio = { nav.navigateTab(StudioRoute) }, onOpenPhoto = { nav.navigateTab(PhotoRoute) },
+                gridMin = listOf(88, 112, 148)[app.prefs.state.collectAsStateWithLifecycle().value.gridSize.coerceIn(0, 2)].dp)
         }
         composable<MoreRoute> {
             MoreScreen(app, onDiagnostics = { nav.navigate(DiagnosticsRoute) }, onLuts = { nav.navigate(LutLibraryRoute) },

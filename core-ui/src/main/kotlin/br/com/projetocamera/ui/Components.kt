@@ -167,7 +167,8 @@ fun LabeledSlider(
 ) {
     val view = LocalView.current
     var last by remember { mutableFloatStateOf(value) }
-    fun tick() = view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    val haptic = LocalHapticLevel.current
+    fun tick() = Feel.tick(view, haptic)
     Column(
         modifier
             .fillMaxWidth()
@@ -180,7 +181,7 @@ fun LabeledSlider(
             // visible reset when the value differs from its default (P2.3); double tap still works
             if (enabled && kotlin.math.abs(value - default) > 1e-6f) {
                 val desc = stringResource(R.string.ui_reset_x, label)
-                IconButton(onClick = { onValueChange(default); onValueChangeFinished(); tick() }, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = { onValueChange(default); onValueChangeFinished(); tick() }) {
                     Icon(AppIcons.Undo, desc, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -198,7 +199,8 @@ fun LabeledSlider(
             steps = steps,
             enabled = enabled,
             onValueChangeFinished = onValueChangeFinished,
-            modifier = Modifier.semantics { contentDescription = label },
+            // P4.7: TalkBack reads "Exposição, mais 0,30 EV" instead of a bare percentage
+            modifier = Modifier.semantics { contentDescription = label; stateDescription = spoken(valueText) },
         )
     }
 }
@@ -257,7 +259,7 @@ fun BottomSheetTabs(
                     })
             }
         }
-        AnimatedContent(selected, label = "tabs") { content(it) }
+        if (LocalReduceMotion.current) content(selected) else AnimatedContent(selected, label = "tabs") { content(it) }
     }
 }
 
@@ -270,16 +272,20 @@ fun EmptyState(
     icon: ImageVector? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    /** original line drawing (P4.6), shown instead of the icon badge */
+    illustration: ImageVector? = null,
 ) {
     Column(modifier.fillMaxWidth().padding(Spacing.xl), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-        if (icon != null) {
+        if (illustration != null) {
+            Icon(illustration, null, Modifier.size(132.dp), tint = MaterialTheme.colorScheme.primary)
+        } else if (icon != null) {
             MorphBadge(false, Modifier.size(96.dp), MaterialShapes.SoftBurst, MaterialShapes.Cookie12Sided) {
                 Icon(icon, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
             }
         }
         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(body, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (actionLabel != null && onAction != null) Button(onClick = onAction) { Text(actionLabel) }
+        if (actionLabel != null && onAction != null) Button(onClick = onAction, modifier = Modifier.primaryAction()) { Text(actionLabel) }
     }
 }
 
@@ -424,3 +430,7 @@ private fun Float.near(o: Float) = abs(this - o) < 1e-4f
 @Composable
 fun VSpace(h: androidx.compose.ui.unit.Dp = Spacing.m) = Spacer(Modifier.height(h))
 
+
+/** Value text as it should be spoken (P4.7): "+0,30 EV" -> "mais 0,30 EV", "×1,10" -> "vezes 1,10". */
+fun spoken(v: String): String = v.trim()
+    .replace(Regex("^\\+"), "mais ").replace(Regex("^[-\u2212]"), "menos ").replace(Regex("^\u00d7"), "vezes ")

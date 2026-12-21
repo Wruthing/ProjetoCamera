@@ -120,7 +120,7 @@ fun typeLabel(t: ItemType): Int = when (t) {
 }
 
 @Composable
-fun GalleryScreen(onOpenStudio: () -> Unit, onOpenPhoto: () -> Unit, vm: GalleryViewModel = viewModel()) {
+fun GalleryScreen(onOpenStudio: () -> Unit, onOpenPhoto: () -> Unit, gridMin: androidx.compose.ui.unit.Dp = 112.dp, vm: GalleryViewModel = viewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     val snack = remember { SnackbarHostState() }
@@ -139,7 +139,7 @@ fun GalleryScreen(onOpenStudio: () -> Unit, onOpenPhoto: () -> Unit, vm: Gallery
         SharedTransitionLayout {
             AnimatedContent(targetState = ui.detail, label = "galeria") { detail ->
                 if (detail == null) {
-                    GridView(vm, ui, this@SharedTransitionLayout, this@AnimatedContent, askDelete)
+                    GridView(vm, ui, this@SharedTransitionLayout, this@AnimatedContent, askDelete, gridMin)
                 } else {
                     DetailView(vm, ui, detail, this@SharedTransitionLayout, this@AnimatedContent, askDelete, onOpenStudio, onOpenPhoto)
                 }
@@ -157,6 +157,7 @@ private fun GridView(
     shared: SharedTransitionScope,
     avs: AnimatedVisibilityScope,
     askDelete: (Set<String>) -> Unit,
+    gridMin: androidx.compose.ui.unit.Dp,
 ) {
     val ctx = LocalContext.current
     val prefs by vm.store.state.collectAsStateWithLifecycle()
@@ -183,6 +184,7 @@ private fun GridView(
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.gal_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            br.com.projetocamera.ui.HelpButton(stringResource(R.string.help_gallery))
             Box {
                 TextButton(onClick = { sortOpen = true }) { Text(stringResource(R.string.gal_sort)) }
                 DropdownMenu(sortOpen, { sortOpen = false }) {
@@ -208,10 +210,10 @@ GalleryFilter.LOG to R.string.gal_f_log, GalleryFilter.LUTS to R.string.gal_f_lu
         Box(Modifier.weight(1f)) {
             when {
                 ui.loading -> LoadingIndicator(Modifier.align(Alignment.Center).size(64.dp))
-                ui.all.isEmpty() -> EmptyState(stringResource(R.string.gal_empty_title), stringResource(R.string.gal_empty_body), Modifier.align(Alignment.Center), icon = AppIcons.Gallery)
+                ui.all.isEmpty() -> EmptyState(stringResource(R.string.gal_empty_title), stringResource(R.string.gal_empty_body), Modifier.align(Alignment.Center), illustration = br.com.projetocamera.ui.Illustrations.Grid)
                 ui.visible.isEmpty() -> Text(stringResource(R.string.gal_empty_filter), Modifier.align(Alignment.Center))
                 else -> LazyVerticalStaggeredGrid(
-                    columns = StaggeredGridCells.Adaptive(112.dp), state = state,
+                    columns = StaggeredGridCells.Adaptive(gridMin), state = state,
                     modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.s).testTag("galeria_grade"),
                     horizontalArrangement = Arrangement.spacedBy(4.dp), verticalItemSpacing = 4.dp,
                 ) {

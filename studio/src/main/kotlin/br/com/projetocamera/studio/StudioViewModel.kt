@@ -243,6 +243,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         _ui.update { it.copy(current = i, trimStartUs = own?.trimStartUs ?: 0, trimEndUs = own?.trimEndUs, filmstrip = emptyList()) }
         loadFilmstrip(c)
         publishHistory()
+        br.com.projetocamera.ui.LastProject.set(br.com.projetocamera.ui.LastProject.VIDEO, c.uri.toString(), c.name, prefs.value.lookId, prefs.value.intensity.toDouble())
         player.setMediaItem(MediaItem.fromUri(c.uri))
         player.prepare()
         player.playWhenReady = true

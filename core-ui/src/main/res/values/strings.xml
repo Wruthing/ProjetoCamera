@@ -85,4 +85,15 @@
     <string name="log_import_photo">Importar a última foto da Samsung</string>
     <string name="ui_reset_x">Zerar %1$s</string>
     <string name="ui_tab_changed">alterado</string>
+    <string name="accent_amber">Âmbar</string>
+    <string name="accent_blue">Azul</string>
+    <string name="accent_green">Verde</string>
+    <string name="accent_pink">Rosa</string>
+    <string name="accent_violet">Violeta</string>
+    <string name="ui_help">Ajuda</string>
+    <string name="ui_panel_down">Diminuir o painel</string>
+    <string name="ui_panel_up">Aumentar o painel</string>
+    <string name="ui_panel_collapsed">recolhido</string>
+    <string name="ui_panel_medium">médio</string>
+    <string name="ui_panel_expanded">aberto</string>
 </resources>

@@ -150,7 +150,7 @@ fun LutLibraryContent(
         section(R.string.lut_section_favorites, favs)
         if (mine.isEmpty()) {
             item(key = "vazio", contentType = "vazio", span = { GridItemSpan(maxLineSpan) }) {
-                EmptyState(stringResource(R.string.lut_empty_title), stringResource(R.string.lut_empty_body), icon = AppIcons.Layers)
+                EmptyState(stringResource(R.string.lut_empty_title), stringResource(R.string.lut_empty_body), illustration = br.com.projetocamera.ui.Illustrations.Cube)
             }
         }
         section(R.string.lut_section_mine, mine)

@@ -62,6 +62,8 @@ import br.com.projetocamera.gl.LookSettings
 import br.com.projetocamera.probe.ui.ScopesView
 import br.com.projetocamera.ui.AppIcons
 import br.com.projetocamera.ui.ChipRow
+import br.com.projetocamera.ui.Tool
+import br.com.projetocamera.ui.ToolStrip
 import br.com.projetocamera.ui.LabeledSlider
 import br.com.projetocamera.ui.SectionCard
 import br.com.projetocamera.ui.Spacing
@@ -171,24 +173,31 @@ private fun LookCard(name: String, thumb: androidx.compose.ui.graphics.ImageBitm
 }
 
 @Composable
-fun AdjustPanel(vm: StudioViewModel, p: StudioPrefs) {
-    val a = p.adjust
-    fun set(f: (LookAdjust) -> LookAdjust) = vm.update { it.copy(adjust = f(it.adjust)) }
+fun AdjustPanel(vm: StudioViewModel, p: StudioPrefs, sel: String? = null, onSel: (String) -> Unit = {}) {
     PanelColumn {
         Text(stringResource(R.string.adj_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LabeledSlider(stringResource(R.string.adj_temperature), a.warm.toFloat(), { v -> set { it.copy(warm = v.toDouble()) } }, -1500f..1500f,
-            "${if (a.warm >= 0) "+" else ""}${a.warm.toInt()} K", default = 0f)
-        LabeledSlider(stringResource(R.string.adj_tint), a.tint.toFloat(), { v -> set { it.copy(tint = v.toDouble()) } }, -0.02f..0.02f,
-            "${if (a.tint >= 0) "+" else ""}${a.tint.br(3)}", default = 0f)
-        LabeledSlider(stringResource(R.string.adj_saturation), a.sat.toFloat(), { v -> set { it.copy(sat = v.toDouble()) } }, 0.5f..1.5f, "×${a.sat.br(2)}", default = 1f)
-        LabeledSlider(stringResource(R.string.adj_contrast), a.contrast.toFloat(), { v -> set { it.copy(contrast = v.toDouble()) } }, 0.85f..1.15f, "×${a.contrast.br(2)}", default = 1f)
-        LabeledSlider(stringResource(R.string.adj_highlights), a.highlight.toFloat(), { v -> set { it.copy(highlight = v.toDouble()) } }, 0.5f..2f, "×${a.highlight.br(2)}", default = 1f)
-        LabeledSlider(stringResource(R.string.adj_skin), a.skin.toFloat(), { v -> set { it.copy(skin = v.toDouble()) } }, 0f..1.5f, "×${a.skin.br(2)}", default = 1f)
-        LabeledSlider(stringResource(R.string.adj_sky), a.sky.toFloat(), { v -> set { it.copy(sky = v.toDouble()) } }, 0.7f..1.3f, "×${a.sky.br(2)}", default = 1f)
-        OutlinedButton(onClick = { set { LookAdjust() } }, enabled = !a.isIdentity) {
+        // P4.2: tools in a row and one large precision slider
+        ToolStrip(adjustTools(vm, p), sel, onSel)
+        OutlinedButton(onClick = { vm.update { it.copy(adjust = LookAdjust()) } }, enabled = !p.adjust.isIdentity) {
             Icon(AppIcons.Undo, null); Text(stringResource(R.string.adj_reset), Modifier.padding(start = 6.dp))
         }
     }
+}
+
+@Composable
+fun adjustTools(vm: StudioViewModel, p: StudioPrefs): List<Tool> {
+    val a = p.adjust
+    fun set(f: (LookAdjust) -> LookAdjust) = vm.update { it.copy(adjust = f(it.adjust)) }
+    return listOf(
+        Tool("exposure", stringResource(R.string.look_exposure), p.exposure, -3f..3f, 0f, "${if (p.exposure >= 0) "+" else ""}${p.exposure.br(2)} EV") { v -> vm.update { it.copy(exposure = v) } },
+        Tool("temp", stringResource(R.string.adj_temperature), a.warm.toFloat(), -1500f..1500f, 0f, "${if (a.warm >= 0) "+" else ""}${a.warm.toInt()} K") { v -> set { it.copy(warm = v.toDouble()) } },
+        Tool("tint", stringResource(R.string.adj_tint), a.tint.toFloat(), -0.02f..0.02f, 0f, "${if (a.tint >= 0) "+" else ""}${a.tint.br(3)}") { v -> set { it.copy(tint = v.toDouble()) } },
+        Tool("sat", stringResource(R.string.adj_saturation), a.sat.toFloat(), 0.5f..1.5f, 1f, "×${a.sat.br(2)}") { v -> set { it.copy(sat = v.toDouble()) } },
+        Tool("contrast", stringResource(R.string.adj_contrast), a.contrast.toFloat(), 0.85f..1.15f, 1f, "×${a.contrast.br(2)}") { v -> set { it.copy(contrast = v.toDouble()) } },
+        Tool("highlights", stringResource(R.string.adj_highlights), a.highlight.toFloat(), 0.5f..2f, 1f, "×${a.highlight.br(2)}") { v -> set { it.copy(highlight = v.toDouble()) } },
+        Tool("skin", stringResource(R.string.adj_skin), a.skin.toFloat(), 0f..1.5f, 1f, "×${a.skin.br(2)}") { v -> set { it.copy(skin = v.toDouble()) } },
+        Tool("sky", stringResource(R.string.adj_sky), a.sky.toFloat(), 0.7f..1.3f, 1f, "×${a.sky.br(2)}") { v -> set { it.copy(sky = v.toDouble()) } },
+    )
 }
 
 @Composable
@@ -328,7 +337,7 @@ fun ClipStrip(vm: StudioViewModel, ui: StudioUi) {
                 onClick = { vm.select(i) },
                 label = { Text(c.name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(110.dp)) },
                 trailingIcon = {
-                    androidx.compose.material3.IconButton(onClick = { vm.removeClip(i) }, modifier = Modifier.width(32.dp)) {
+                    androidx.compose.material3.IconButton(onClick = { vm.removeClip(i) }) {
                         Icon(AppIcons.Close, stringResource(R.string.studio_clip_remove, c.name))
                     }
                 },

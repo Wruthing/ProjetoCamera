@@ -131,23 +131,56 @@ val AppShapes = Shapes(
 
 enum class ThemeMode { DARK, SYSTEM }
 
+/** The owner's theme choice for Home, Gallery and More (P4.5); Studio and Photos are always dark. */
+enum class ThemeChoice { SISTEMA, CLARO, ESCURO }
+
+/**
+ * Accent colour (P4.5): amber (default) or one of 4 fixed alternatives. Only the primary family
+ * changes; tones picked so every text pair passes WCAG AA (ContrastTest).
+ */
+enum class AccentColor(
+    val darkPrimary: Long, val darkOnPrimary: Long, val darkContainer: Long, val darkOnContainer: Long,
+    val lightPrimary: Long, val lightContainer: Long, val lightOnContainer: Long, val label: Int,
+) {
+    AMBAR(0xFFFFB955, 0xFF462A00, 0xFF643F00, 0xFFFFDDB4, 0xFF835400, 0xFFFFDDB4, 0xFF2A1800, R.string.accent_amber),
+    AZUL(0xFF9ECAFF, 0xFF003258, 0xFF00497D, 0xFFD1E4FF, 0xFF0061A4, 0xFFD1E4FF, 0xFF001D36, R.string.accent_blue),
+    VERDE(0xFF8BD88A, 0xFF00390A, 0xFF005313, 0xFFA6F5A4, 0xFF1B6C24, 0xFFA6F5A4, 0xFF002204, R.string.accent_green),
+    ROSA(0xFFFFB1C8, 0xFF5E1133, 0xFF7B2949, 0xFFFFD9E2, 0xFF984061, 0xFFFFD9E2, 0xFF3E001D, R.string.accent_pink),
+    VIOLETA(0xFFD0BCFF, 0xFF381E72, 0xFF4F378B, 0xFFEADDFF, 0xFF6750A4, 0xFFEADDFF, 0xFF21005D, R.string.accent_violet),
+}
+
+/** The colour scheme of an accent, without Compose state (used by the theme and by ContrastTest). */
+fun schemeFor(accent: AccentColor, dark: Boolean): ColorScheme =
+    if (dark) DarkScheme.copy(
+        primary = Color(accent.darkPrimary), onPrimary = Color(accent.darkOnPrimary),
+        primaryContainer = Color(accent.darkContainer), onPrimaryContainer = Color(accent.darkOnContainer),
+        inversePrimary = Color(accent.lightPrimary), surfaceTint = Color(accent.darkPrimary),
+    ) else LightScheme.copy(
+        primary = Color(accent.lightPrimary), onPrimary = Color.White,
+        primaryContainer = Color(accent.lightContainer), onPrimaryContainer = Color(accent.lightOnContainer),
+        inversePrimary = Color(accent.darkPrimary), surfaceTint = Color(accent.lightPrimary),
+    )
+
 /**
  * App theme: Material 3 Expressive with the expressive motion scheme (D10).
- * [mode] DARK for immersive screens (Studio, Camera, Photo); SYSTEM elsewhere (Gallery, More, Home).
+ * [mode] DARK for immersive screens (Studio, Photo); SYSTEM elsewhere follows [choice].
  * [dynamic] uses wallpaper colors, only allowed outside the color-critical screens.
  */
 @Composable
-fun ProjetoCameraTheme(mode: ThemeMode = ThemeMode.DARK, dynamic: Boolean = false, content: @Composable () -> Unit) {
-    val dark = mode == ThemeMode.DARK || isSystemInDarkTheme()
+fun ProjetoCameraTheme(
+    mode: ThemeMode = ThemeMode.DARK, dynamic: Boolean = false, accent: AccentColor = AccentColor.AMBAR,
+    choice: ThemeChoice = ThemeChoice.SISTEMA, content: @Composable () -> Unit,
+) {
+    val dark = mode == ThemeMode.DARK || when (choice) { ThemeChoice.ESCURO -> true; ThemeChoice.CLARO -> false; ThemeChoice.SISTEMA -> isSystemInDarkTheme() }
     val ctx = LocalContext.current
     val scheme = when {
         dynamic && mode == ThemeMode.SYSTEM -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-        dark -> DarkScheme
-        else -> LightScheme
+        else -> schemeFor(accent, dark)
     }
     MaterialExpressiveTheme(
         colorScheme = scheme,
-        motionScheme = MotionScheme.expressive(),
+        // P4.3: when the system asks for less motion, springs become instant
+        motionScheme = if (LocalReduceMotion.current) MotionScheme.standard() else MotionScheme.expressive(),
         shapes = AppShapes,
         typography = AppTypography,
         content = content,

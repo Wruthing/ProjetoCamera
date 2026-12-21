@@ -103,6 +103,16 @@ Antes de começar:
 3. Abra o vídeo exportado e toque em **Abrir no Estúdio**.
 4. No Estúdio, aba LUTs > Salvar a combinação como .cube. O `.cube` deve aparecer no chip LUTs.
 
+## 7b. Aparência e acessibilidade (3 min)
+1. Mais > Personalizar:
+   - troque a cor de destaque para Azul e o tema para Claro: Início, Galeria e Mais mudam, mas Estúdio e Fotos continuam escuros;
+   - escolha a grade Grande e confira na Galeria.
+2. Início: o cartão "Continuar de onde parou" abre a última foto ou vídeo. A faixa mostra os últimos 6 itens.
+3. Fotos: arraste a alça do painel para cima (aberto) e para baixo (recolhido). Na aba Cor, toque em "Saturação" na fileira de ferramentas: só aquele slider aparece, grande.
+4. Ligue o TalkBack e passe o dedo no slider de Exposição: deve dizer "Exposição, mais ... EV".
+5. Configurações > Acessibilidade > Remover animações: a troca de abas fica instantânea.
+6. Configurações > Tamanho da fonte no máximo: as abas e os títulos não cortam.
+
 ## 8. Diagnóstico (2 min)
 1. Mais > Diagnóstico > **Rodar teste do aparelho**. Agora, e só agora, o app pede a câmera. Permita.
 2. **Esperado:** o teste rápido termina e o Início mostra a linha do aparelho (HEVC 10 bits, 4K, GPU 10 bits).

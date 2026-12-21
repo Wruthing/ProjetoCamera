@@ -14,7 +14,7 @@
     <string name="home_device_unknown">Aparelho ainda não testado. Em Mais, Diagnóstico, rode o teste do aparelho.</string>
     <string name="home_device">Aparelho detectado: %1$s</string>
     <string name="home_device_none">nenhum recurso avançado liberado para apps de terceiros</string>
-    <string name="home_latest">Último arquivo do app</string>
+    <string name="home_latest">Últimos da Galeria</string>
     <string name="home_latest_none">Ainda não há fotos nem vídeos do app.</string>
     <string name="home_studio_desc">Vídeo Samsung Log, HLG ou Rec.709 com o look em tempo real e exportação 10 bits.</string>
     <string name="home_photo_desc">Abra DNG, JPEG ou HEIC, deixe em Log e aplique o seu LUT.</string>
@@ -116,4 +116,27 @@
     <string name="resume_yes">Retomar</string>
     <string name="resume_no">Descartar</string>
     <string name="diag_startup">Partida a frio: última %1$d ms, mediana %2$d ms (%3$d medições, do início do processo ao primeiro quadro)</string>
+    <string name="pers_title">Personalizar</string>
+    <string name="pers_theme">Tema (Início, Galeria e Mais)</string>
+    <string name="pers_theme_system">Do sistema</string>
+    <string name="pers_theme_light">Claro</string>
+    <string name="pers_theme_dark">Escuro</string>
+    <string name="pers_accent">Cor de destaque</string>
+    <string name="pers_accent_hint">Estúdio e Fotos ficam sempre escuros e sem cores do papel de parede, para não enganar o olho.</string>
+    <string name="pers_haptics">Vibração ao tocar</string>
+    <string name="pers_haptics_off">Desligada</string>
+    <string name="pers_haptics_light">Leve</string>
+    <string name="pers_haptics_normal">Normal</string>
+    <string name="pers_grid">Tamanho da grade da Galeria</string>
+    <string name="pers_grid_small">Pequena</string>
+    <string name="pers_grid_medium">Média</string>
+    <string name="pers_grid_large">Grande</string>
+    <string name="pers_language">Idioma: português do Brasil (fixo).</string>
+    <string name="home_continue">Continuar de onde parou</string>
+    <string name="home_continue_look">%1$s %2$d%%</string>
+    <string name="home_log_short">Gravar em Samsung Log</string>
+    <string name="home_import_last">Importar o último da Samsung</string>
+    <string name="help_home">Grave na câmera da Samsung, traga o arquivo para o Estúdio (vídeo) ou para Fotos, escolha o look e exporte. Tudo fica na Galeria.</string>
+    <string name="help_more">Biblioteca de LUTs, diagnóstico para mandar resultados de teste, espaço usado, versão e aparência do app.</string>
+    <string name="help_diag">Compartilhe este texto depois do roteiro de teste. O teste do aparelho só abre a câmera quando você pede.</string>
 </resources>

@@ -1,6 +1,6 @@
 # STATUS
 
-*Atualizado: 21/12/2026, prompt v4, marco P3 (v2.4.0). O app não captura (D19).*
+*Atualizado: 21/12/2026, prompt v4, marco P4 (v2.5.0). O app não captura (D19).*
 
 **APK mais novo:** sempre na pré-release [`ultimo`](https://github.com/Wruthing/ProjetoCamera/releases/tag/ultimo), refeita pelo CI a cada push com todos os testes verdes (D21).
 
@@ -78,8 +78,25 @@ Legenda:
 - **Desfazer e refazer no Estúdio:** pilha **[testado no CI]** (P2); a tela, **[precisa de teste no aparelho]**.
 - 4K 10 bits real e velocidade **[precisa de teste no aparelho]**.
 
+- **Medido no emulador (P3):**
+  - corte de 0,5 s a 1,5 s: 24 quadros, 1015 ms, vídeo começando em 0 e áudio em 12 ms;
+  - lote: cada saída a 1 ou 2 códigos do seu look.
+
+### P4. Layout e experiência (v2.5.0)
+- **Contraste AA** de todas as cores de destaque **[testado no CI]**.
+- **Rótulo e 48 dp em todo elemento tocável, e um destaque por tela,** nas 5 telas principais **[testado no emulador do CI]**.
+- **Fonte a 200%** sem cortar abas e títulos, com capturas no artefato **[testado no emulador do CI]**.
+- **Painéis de 3 alturas e fileira de ferramentas** no Estúdio e nas Fotos:
+  - gesto de recolher e reabrir **[testado no emulador do CI]** (teste das Fotos);
+  - aparência e conforto **[precisa de teste no aparelho]**.
+- **Início inteligente** (continuar, acesso rápido, últimos 6), **Personalizar** (tema, destaque, vibração, grade) e **ajuda "?" com desenhos nos estados vazios** **[precisa de teste no aparelho]**.
+- **Movimento reduzido** quando o sistema pede, **vibração por nível** e **valores falados nos sliders:**
+  - lógica **[testado no CI]**;
+  - com TalkBack **[precisa de teste no aparelho]**.
+- Fluidez e estética no S25U **[precisa de teste no aparelho]**.
+
 ### Próximos marcos
-P4 (layout, v2.5.0), P5 (robustez, v2.6.0).
+P5 (robustez, v2.6.0).
 
 ## Proteção da branch (passo a passo para o dono)
 No GitHub, no navegador:

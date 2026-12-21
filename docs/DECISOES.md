@@ -555,6 +555,46 @@ O que se sabe **antes** da Sondagem:
   - O que a exportação mudou ou não conseguiu manter (avisos do `Transcoder`) fica no índice da Galeria e aparece como cartão nas Informações do vídeo, junto com o corte.
 - **Desfazer e refazer** no Estúdio: o mesmo `EditHistory` do P2, por clipe, sobre o look (um passo quando os controles ficam parados por 0,5 s). Toque longo em Desfazer abre o histórico.
 
+## D25. Layout e experiência (prompt v4 P4, 21/12/2026)
+
+**Decisões**
+- **Um destaque por tela.**
+  - O destaque é marcado com `Modifier.primaryAction()` (uma propriedade de semântica). O teste do emulador conta quantos há em cada tela principal.
+  - Início: o cartão "Continuar de onde parou". Telas vazias: o botão de importar. Os outros botões são tonais ou de contorno.
+- **Contraste AA.** `ContrastTest` (JVM) confere 11 pares de texto (≥ 4,5:1) e o contorno (≥ 3:1) nas 5 cores de destaque, claro e escuro. Todos passam [testado no CI].
+- **Personalizar** (Mais):
+  - tema do sistema, claro ou escuro, para Início, Galeria e Mais;
+  - cor de destaque: Âmbar (padrão), Azul, Verde, Rosa ou Violeta;
+  - vibração desligada, leve ou normal;
+  - grade da Galeria pequena, média ou grande (88, 112 ou 148 dp).
+  
+  Estúdio e Fotos seguem sempre escuros, sem cor dinâmica, e a prévia é preto puro. O idioma é só pt-BR.
+- **Painéis de edição de 3 alturas** (`EditPanel`):
+  - recolhido mostra só o controle ativo sobre a imagem; médio cerca de 48%; aberto deixa a prévia à vista;
+  - arrastar a alça muda um nível, tocar alterna entre recolhido e médio;
+  - em paisagem e telas largas, o painel continua lateral.
+- **Fileira de ferramentas** (`ToolStrip`):
+  - acaba a rolagem longa de sliders: os controles ficam em chips (com o valor quando alterado) e um único slider grande de precisão vale para o escolhido;
+  - Fotos: Luz, Cor, Detalhe, Look (com LUTs), Recorte e Saída. Estúdio: a aba Ajustes.
+- **Movimento.**
+  - Folhas e painéis com mola. Formas que mudam continuam onde já existiam (cartões, distintivos, botões do Monitor). Indicadores ondulados nas filas.
+  - A transição compartilhada miniatura → detalhe da Galeria já existia (D15).
+  - Com "remover animações" no sistema (`ANIMATOR_DURATION_SCALE` = 0), a troca de abas é instantânea, o painel não anima e o esquema de movimento passa de expressivo a padrão.
+  - A vibração passa por `Feel.tick`, que respeita o nível escolhido.
+- **Início.**
+  - "Continuar de onde parou" mostra o último vídeo ou foto aberto, com miniatura e look (`LastProject`, gravado pelo Estúdio e pelas Fotos).
+  - Acesso rápido a "Gravar em Samsung Log" e "Importar o último da Samsung"; o arquivo importado vai sozinho para o Estúdio ou para Fotos.
+  - Faixa com os últimos 6 itens da Galeria.
+- **Ajuda no contexto.**
+  - Um botão "?" em Início, Estúdio, Fotos, Galeria, Mais e Diagnóstico, com uma frase.
+  - Os estados vazios ganharam desenhos de traço feitos para o app: filme, foto, grade e cubo.
+- **Acessibilidade.**
+  - Os sliders dizem "Exposição, mais 0,30 EV" (`spoken`, teste JVM).
+  - Os gestos têm ações de acessibilidade: segurar ou dividir a prévia, mudar a altura do painel, histórico.
+  - Os alvos abaixo de 48 dp foram corrigidos: o ícone de zerar e o "x" dos clipes.
+  - O teste do emulador confere rótulo e 48 dp em todo elemento tocável das 5 telas principais.
+  - Fonte a 200%: um teste confere que as abas e os títulos não cortam, e tira capturas.
+
 ## Matriz de viabilidade (fim da Fase 0)
 
 Legenda: **P** = público/documentado; **L** = limitado ou dependente do aparelho (a Sondagem decide); **I** = impossível para terceiros sem engenharia reversa. Esforço e ganho de 1 (baixo) a 3 (alto).

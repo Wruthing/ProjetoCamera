@@ -218,4 +218,6 @@
     <string name="cmp_two">2 painéis</string>
     <string name="cmp_four">4 painéis</string>
     <string name="cmp_hint">Toque num painel para usar aquele look.</string>
+    <string name="help_studio">Abra um vídeo Samsung Log, escolha o look, ajuste e corte; Exportar gera HEVC 10 bits Rec.709 na Galeria.</string>
+    <string name="studio_hold_original">Mostrar ou esconder o original</string>
 </resources>

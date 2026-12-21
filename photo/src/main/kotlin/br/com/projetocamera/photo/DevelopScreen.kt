@@ -81,6 +81,10 @@ import br.com.projetocamera.ui.EmptyState
 import br.com.projetocamera.ui.LabeledSlider
 import br.com.projetocamera.ui.OpenCameraFolder
 import br.com.projetocamera.ui.SectionCard
+import br.com.projetocamera.ui.EditPanel
+import br.com.projetocamera.ui.PanelLevel
+import br.com.projetocamera.ui.Tool
+import br.com.projetocamera.ui.ToolStrip
 import br.com.projetocamera.ui.Spacing
 import br.com.projetocamera.ui.UiText
 import br.com.projetocamera.ui.br
@@ -104,7 +108,9 @@ fun DevelopScreen(vm: DevelopViewModel, onOpenGallery: () -> Unit) {
     var queueOpen by remember { mutableStateOf(false) }
     var historyOpen by remember { mutableStateOf(false) }
     var pasteOpen by remember { mutableStateOf(false) }
-    var collapsed by rememberSaveable { mutableStateOf(false) }
+    var level by rememberSaveable { mutableStateOf(PanelLevel.MEDIUM) }
+    // selected tool of each tab (P4.2), kept across rotation
+    var tools by rememberSaveable { mutableStateOf(mapOf<String, String>()) }
     LaunchedEffect(ui.message) { ui.message?.let { snack.showSnackbar(it.resolve(ctx)); vm.clearMessage() } }
     // "Zerar tudo" can be undone for 8 s (P2.3)
     val resetMsg = stringResource(R.string.dev_reset_done); val undoLabel = stringResource(R.string.dev_undo)
@@ -122,16 +128,19 @@ fun DevelopScreen(vm: DevelopViewModel, onOpenGallery: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val wide = maxWidth > maxHeight && maxWidth >= 600.dp
         val panelMax = maxHeight * 0.48f
+        val panelTall = maxHeight * 0.72f
         val imageArea: @Composable (Modifier) -> Unit = { m -> PhotoArea(vm, ui, m, onImport = openPicker) }
-        val tabs = listOf(R.string.dev_tab_light, R.string.dev_tab_look, R.string.dev_tab_luts, R.string.dev_tab_adjust, R.string.dev_tab_crop, R.string.dev_tab_out).map { stringResource(it) }
+        val tabs = listOf(R.string.dev_tab_light, R.string.dev_tab_color, R.string.dev_tab_detail, R.string.dev_tab_look, R.string.dev_tab_crop, R.string.dev_tab_out).map { stringResource(it) }
         val changed = tabChanges(s, ui.kind == InputKind.DNG)
+        val pick: (String) -> Unit = { id -> tools = tools + (tab.toString() to id) }
         val panels: @Composable (Int) -> Unit = { i ->
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(Spacing.l).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                val sel = tools[i.toString()]
                 when (i) {
-                    0 -> LightPanel(vm, s, ui)
-                    1 -> LookPanelPhoto(vm, s, ui)
-                    2 -> LutsPanelPhoto(vm, s, showMessages)
-                    3 -> AdjustPanelPhoto(vm, s)
+                    0 -> LightPanel(vm, s, ui, sel, pick)
+                    1 -> ColorPanel(vm, s, ui, sel, pick)
+                    2 -> DetailPanel(vm, s, sel, pick)
+                    3 -> { LookPanelPhoto(vm, s, ui); LutsPanelPhoto(vm, s, showMessages) }
                     4 -> CropPanel(vm, s)
                     else -> OutputPanel(vm, s, ui)
                 }
@@ -149,15 +158,12 @@ fun DevelopScreen(vm: DevelopViewModel, onOpenGallery: () -> Unit) {
                 }
             } else {
                 imageArea(Modifier.fillMaxWidth().weight(1f))
-                Surface(Modifier.fillMaxWidth().heightIn(max = panelMax).testTag("painel_fotos"), color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
-                    Column {
-                        PanelHandle(collapsed) { collapsed = it }
-                        if (collapsed) {
-                            // the photo takes the screen; only the slider in use stays (P2.5)
-                            Column(Modifier.padding(horizontal = Spacing.l).padding(bottom = Spacing.s).navigationBarsPadding()) { if (ui.source != null) CollapsedControl(vm, s, tab) }
-                        } else BottomSheetTabs(tabs, tab, { tab = it }, changed = changed) { panels(it) }
-                    }
-                }
+                EditPanel(level, { level = it }, medium = panelMax, expanded = panelTall,
+                    collapsedContent = {
+                        // the photo takes the screen; only the active slider stays (P2.5 / P4.2)
+                        Column(Modifier.padding(horizontal = Spacing.l).padding(bottom = Spacing.s).navigationBarsPadding()) { if (ui.source != null) CollapsedControl(vm, s, ui, tab, tools[tab.toString()]) }
+                    },
+                ) { BottomSheetTabs(tabs, tab, { tab = it }, changed = changed) { panels(it) } }
             }
         }
         SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
@@ -170,8 +176,7 @@ fun DevelopScreen(vm: DevelopViewModel, onOpenGallery: () -> Unit) {
 }
 
 @Composable
-private fun LightPanel(vm: DevelopViewModel, s: DevelopSettings, ui: DevelopUi) {
-    val raw = ui.kind == InputKind.DNG
+private fun LightPanel(vm: DevelopViewModel, s: DevelopSettings, ui: DevelopUi, sel: String?, onSel: (String) -> Unit) {
     ui.kind?.let {
         Text(stringResource(R.string.dev_input, stringResource(when (it) {
             InputKind.DNG -> R.string.dev_input_dng; InputKind.LOG_TIFF -> R.string.dev_input_log; InputKind.DISPLAY -> R.string.dev_input_display
@@ -183,32 +188,65 @@ private fun LightPanel(vm: DevelopViewModel, s: DevelopSettings, ui: DevelopUi) 
     ui.warnings.forEach { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error) }
     if (ui.batch.size > 1) BatchRow(vm, ui)
     if (ui.kind != null) ModeRow(vm, s, ui)
+    ToolStrip(lightTools(vm, s, ui), sel, onSel)
+    if (ui.kind != null && !ui.realLog && !(ui.directAllowed && s.mode == PhotoMode.DIRECT))
+        Text(stringResource(R.string.dev_recover_hint), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    ScopesSection(ui)
+}
+
+/** Luz (P4.2): exposure first, then "Recuperar realces" when it applies. */
+@Composable
+fun lightTools(vm: DevelopViewModel, s: DevelopSettings, ui: DevelopUi): List<Tool> = buildList {
+    add(Tool("ev", stringResource(R.string.dev_ev), s.ev.toFloat(), -4f..4f, 0f, "${if (s.ev >= 0) "+" else ""}${s.ev.br(2)} EV") { v -> vm.update { it.copy(ev = v.toDouble()) } })
     if (ui.kind != null && !ui.realLog && !(ui.directAllowed && s.mode == PhotoMode.DIRECT)) {
         val r = (s.recover ?: ui.autoRecover).toFloat()
-        LabeledSlider(stringResource(R.string.dev_recover), r, { v -> vm.update { it.copy(recover = v.toDouble()) } }, 0f..1f,
-            if (r <= 0f) stringResource(R.string.dev_recover_off) else "${(r * 100).roundToInt()}%", default = ui.autoRecover.toFloat())
-        Text(stringResource(R.string.dev_recover_hint), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        add(Tool("recover", stringResource(R.string.dev_recover), r, 0f..1f, ui.autoRecover.toFloat(),
+            if (r <= 0f) stringResource(R.string.dev_recover_off) else "${(r * 100).roundToInt()}%") { v -> vm.update { it.copy(recover = v.toDouble()) } })
     }
-    LabeledSlider(stringResource(R.string.dev_ev), s.ev.toFloat(), { v -> vm.update { it.copy(ev = v.toDouble()) } }, -4f..4f,
-        "${if (s.ev >= 0) "+" else ""}${s.ev.br(2)} EV", default = 0f)
-    if (raw) {
+}
+
+/** Cor (P4.2): white balance and the colour adjustments. */
+@Composable
+fun colorTools(vm: DevelopViewModel, s: DevelopSettings, ui: DevelopUi): List<Tool> = buildList {
+    if (ui.kind == InputKind.DNG) {
         val k = s.kelvin?.toFloat() ?: 5500f
-        LabeledSlider(stringResource(R.string.dev_kelvin), k, { v -> vm.update { it.copy(kelvin = v.toDouble(), picked = null) } }, 2000f..12000f,
-            if (s.kelvin == null && s.picked == null) stringResource(R.string.dev_kelvin_as_shot) else "${k.roundToInt()} K", default = 5500f)
-        LabeledSlider(stringResource(R.string.dev_tint), s.tint.toFloat(), { v -> vm.update { it.copy(tint = v.toDouble()) } }, -2f..2f, s.tint.br(2), default = 0f)
+        add(Tool("kelvin", stringResource(R.string.dev_kelvin), k, 2000f..12000f, 5500f,
+            if (s.kelvin == null && s.picked == null) stringResource(R.string.dev_kelvin_as_shot) else "${k.roundToInt()} K") { v -> vm.update { it.copy(kelvin = v.toDouble(), picked = null) } })
+        add(Tool("tint", stringResource(R.string.dev_tint), s.tint.toFloat(), -2f..2f, 0f, s.tint.br(2)) { v -> vm.update { it.copy(tint = v.toDouble()) } })
+    } else {
+        add(Tool("kelvin", stringResource(R.string.dev_kelvin), s.adjust.warm.toFloat(), -1500f..1500f, 0f, "${if (s.adjust.warm >= 0) "+" else ""}${s.adjust.warm.toInt()} K") { v -> vm.update { it.copy(adjust = it.adjust.copy(warm = v.toDouble())) } })
+        add(Tool("tint", stringResource(R.string.dev_tint), s.adjust.tint.toFloat(), -0.02f..0.02f, 0f, s.adjust.tint.br(3)) { v -> vm.update { it.copy(adjust = it.adjust.copy(tint = v.toDouble())) } })
+    }
+    val a = s.adjust
+    add(Tool("sat", stringResource(R.string.dev_adj_sat), a.sat.toFloat(), 0.5f..1.5f, 1f, "×${a.sat.br(2)}") { v -> vm.update { it.copy(adjust = it.adjust.copy(sat = v.toDouble())) } })
+    add(Tool("contrast", stringResource(R.string.dev_adj_contrast), a.contrast.toFloat(), 0.85f..1.15f, 1f, "×${a.contrast.br(2)}") { v -> vm.update { it.copy(adjust = it.adjust.copy(contrast = v.toDouble())) } })
+    add(Tool("highlights", stringResource(R.string.dev_adj_highlights), a.highlight.toFloat(), 0.5f..2f, 1f, "×${a.highlight.br(2)}") { v -> vm.update { it.copy(adjust = it.adjust.copy(highlight = v.toDouble())) } })
+    add(Tool("skin", stringResource(R.string.dev_adj_skin), a.skin.toFloat(), 0f..1.5f, 1f, "×${a.skin.br(2)}") { v -> vm.update { it.copy(adjust = it.adjust.copy(skin = v.toDouble())) } })
+    add(Tool("sky", stringResource(R.string.dev_adj_sky), a.sky.toFloat(), 0.7f..1.3f, 1f, "×${a.sky.br(2)}") { v -> vm.update { it.copy(adjust = it.adjust.copy(sky = v.toDouble())) } })
+}
+
+/** Detalhe (P4.2). */
+@Composable
+fun detailTools(vm: DevelopViewModel, s: DevelopSettings): List<Tool> = listOf(
+    Tool("sharpen", stringResource(R.string.dev_sharpen), s.sharpen.toFloat(), 0f..1f, 0.2f, "${(s.sharpen * 100).roundToInt()}%") { v -> vm.update { it.copy(sharpen = v.toDouble()) } },
+    Tool("noise", stringResource(R.string.dev_noise), s.noise.toFloat(), 0f..1f, 0.2f, "${(s.noise * 100).roundToInt()}%") { v -> vm.update { it.copy(noise = v.toDouble()) } },
+)
+
+@Composable
+private fun ColorPanel(vm: DevelopViewModel, s: DevelopSettings, ui: DevelopUi, sel: String?, onSel: (String) -> Unit) {
+    ToolStrip(colorTools(vm, s, ui), sel, onSel)
+    if (ui.kind == InputKind.DNG) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             OutlinedButton(onClick = { vm.toggleEyedropper() }) { Text(stringResource(R.string.dev_eyedropper)) }
             if (s.kelvin != null || s.picked != null) TextButton(onClick = { vm.update { it.copy(kelvin = null, tint = 0.0, picked = null) } }) { Text(stringResource(R.string.dev_wb_reset)) }
         }
-    } else {
-        LabeledSlider(stringResource(R.string.dev_kelvin), s.adjust.warm.toFloat(), { v -> vm.update { it.copy(adjust = it.adjust.copy(warm = v.toDouble())) } }, -1500f..1500f,
-            "${if (s.adjust.warm >= 0) "+" else ""}${s.adjust.warm.toInt()} K", default = 0f)
-        LabeledSlider(stringResource(R.string.dev_tint), s.adjust.tint.toFloat(), { v -> vm.update { it.copy(adjust = it.adjust.copy(tint = v.toDouble())) } }, -0.02f..0.02f, s.adjust.tint.br(3), default = 0f)
-        Text(stringResource(R.string.dev_eyedropper_raw_only), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    ScopesSection(ui)
-    LabeledSlider(stringResource(R.string.dev_sharpen), s.sharpen.toFloat(), { v -> vm.update { it.copy(sharpen = v.toDouble()) } }, 0f..1f, "${(s.sharpen * 100).roundToInt()}%", default = 0.2f)
-    LabeledSlider(stringResource(R.string.dev_noise), s.noise.toFloat(), { v -> vm.update { it.copy(noise = v.toDouble()) } }, 0f..1f, "${(s.noise * 100).roundToInt()}%", default = 0.2f)
+    } else Text(stringResource(R.string.dev_eyedropper_raw_only), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun DetailPanel(vm: DevelopViewModel, s: DevelopSettings, sel: String?, onSel: (String) -> Unit) {
+    ToolStrip(detailTools(vm, s), sel, onSel)
+    Text(stringResource(R.string.dev_detail_hint), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
@@ -268,16 +306,6 @@ private fun LutsPanelPhoto(vm: DevelopViewModel, s: DevelopSettings, onMessages:
     }
 }
 
-@Composable
-private fun AdjustPanelPhoto(vm: DevelopViewModel, s: DevelopSettings) {
-    val a = s.adjust
-    fun set(f: (LookAdjust) -> LookAdjust) = vm.update { it.copy(adjust = f(it.adjust)) }
-    LabeledSlider(stringResource(R.string.dev_adj_sat), a.sat.toFloat(), { v -> set { it.copy(sat = v.toDouble()) } }, 0.5f..1.5f, "×${a.sat.br(2)}", default = 1f)
-    LabeledSlider(stringResource(R.string.dev_adj_contrast), a.contrast.toFloat(), { v -> set { it.copy(contrast = v.toDouble()) } }, 0.85f..1.15f, "×${a.contrast.br(2)}", default = 1f)
-    LabeledSlider(stringResource(R.string.dev_adj_highlights), a.highlight.toFloat(), { v -> set { it.copy(highlight = v.toDouble()) } }, 0.5f..2f, "×${a.highlight.br(2)}", default = 1f)
-    LabeledSlider(stringResource(R.string.dev_adj_skin), a.skin.toFloat(), { v -> set { it.copy(skin = v.toDouble()) } }, 0f..1.5f, "×${a.skin.br(2)}", default = 1f)
-    LabeledSlider(stringResource(R.string.dev_adj_sky), a.sky.toFloat(), { v -> set { it.copy(sky = v.toDouble()) } }, 0.7f..1.3f, "×${a.sky.br(2)}", default = 1f)
-}
 
 @Composable
 private fun CropPanel(vm: DevelopViewModel, s: DevelopSettings) {

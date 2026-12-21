@@ -89,10 +89,15 @@ class PhotoEditorTest {
             compose.waitForIdle()
             worst = maxOf(worst, (System.nanoTime() - t) / 1_000_000)
         }
-        Thread.sleep(1500)
+        // the first GL frame creates the context and uploads the proxy (slow with the emulator's software GLES)
+        val tGl = System.currentTimeMillis()
+        while (DevelopViewModel.glFrames.get() == gl0 && System.currentTimeMillis() - tGl < 20_000) Thread.sleep(100)
+        android.util.Log.i("ProjetoCameraTest", "primeiro quadro GL ${System.currentTimeMillis() - tGl} ms depois do arraste")
+        Thread.sleep(500)
         val glFrames = DevelopViewModel.glFrames.get() - gl0
         android.util.Log.i("ProjetoCameraTest", "foto 24 MP: $glFrames quadros GL durante o arraste de 12 passos; passo mais lento da UI $worst ms")
-        assertTrue("o proxy GL desenhou durante o arraste ($glFrames)", glFrames >= 1)
+        if (glFrames < 1) { br.com.projetocamera.ui.Io.flush(); android.util.Log.e("ProjetoCameraTest", "erros: ${br.com.projetocamera.ui.ErrorLog.recent(15)}; GL: ${br.com.projetocamera.gl.OffscreenLook.lastError}") }
+        assertTrue("o proxy GL desenhou durante o arraste ($glFrames); erros: ${br.com.projetocamera.ui.ErrorLog.recent(5)}", glFrames >= 1)
         assertTrue("a UI não travou: passo mais lento $worst ms", worst < 2000)
         assertEquals(1.2f, evValue(), 0.01f)
         Shots.take("11_fotos_exposicao")
@@ -105,11 +110,12 @@ class PhotoEditorTest {
         compose.waitUntil(10_000) { kotlin.math.abs(evValue()) < 0.01f }
 
         // swipe the handle down: the panel collapses to one slider; up: the tabs come back
-        compose.onAllNodesWithContentDescription(str(br.com.projetocamera.photo.R.string.dev_collapse)).onFirst().performTouchInput { swipeDown() }
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription(str(br.com.projetocamera.photo.R.string.dev_expand)).fetchSemanticsNodes().isNotEmpty() }
+        val down = str(br.com.projetocamera.ui.R.string.ui_panel_down); val up = str(br.com.projetocamera.ui.R.string.ui_panel_up)
+        compose.onAllNodesWithContentDescription(down).onFirst().performTouchInput { swipeDown() }
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription(up).fetchSemanticsNodes().isNotEmpty() }
         assertTrue(compose.onAllNodes(hasText(str(br.com.projetocamera.photo.R.string.dev_tab_look))).fetchSemanticsNodes().isEmpty())
         Shots.take("12_fotos_painel_recolhido")
-        compose.onAllNodesWithContentDescription(str(br.com.projetocamera.photo.R.string.dev_expand)).onFirst().performTouchInput { swipeUp() }
+        compose.onAllNodesWithContentDescription(up).onFirst().performTouchInput { swipeUp() }
         compose.waitUntil(5_000) { compose.onAllNodes(hasText(str(br.com.projetocamera.photo.R.string.dev_tab_look))).fetchSemanticsNodes().isNotEmpty() }
     }
 }

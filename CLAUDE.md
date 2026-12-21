@@ -49,4 +49,5 @@ O GLSL (`core-gl/LookShader.kt`) espelha `Lut3D.apply` (tetraédrica) e as curva
 - Desempenho (D22): `compose-stability.conf` + `compose_guard.py` (CI), StrictMode em debug, `Io.writer` para disco, `MemoryPressure`, `QueueFile` (`fila.json`), TIFF lido por faixas, sem `largeHeap`.
 - Editor de Fotos (D23): `OffscreenLook` (core-gl) para a prévia em GL, `EditHistory` (core-ui), `PhotoEdits`/`JpegFinish`/`DevelopChrome` (photo), `TiffEdit.stripGps` (core-image).
 - Estúdio (D24): `StudioEdits` (TrimMath, NamePattern, ClipEdit, VideoPreset, StudioExport), `StudioP3` (UI), corte no `Transcoder`.
-- `docs/` DECISOES (até D24: Estúdio), ARQUITETURA; `STATUS.md` feito/pendente/próximo.
+- Layout (D25): `EditPanel`/`ToolStrip` (core-ui Panels.kt), `Feel` (movimento reduzido, vibração), `HelpButton`, `primaryAction()`, `Illustrations`, `LastProject`; `ContrastTest` e `A11yTest`.
+- `docs/` DECISOES (até D25: layout), ARQUITETURA; `STATUS.md` feito/pendente/próximo.

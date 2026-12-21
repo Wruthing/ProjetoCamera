@@ -106,7 +106,11 @@ class OffscreenLook private constructor() {
 
     companion object {
         /** null when the device has no usable GLES 3 offscreen path: the editor stays on the CPU. */
-        fun create(): OffscreenLook? = runCatching { OffscreenLook().also { it.init() } }.getOrNull()
+        fun create(): OffscreenLook? = runCatching { OffscreenLook().also { it.init() } }
+            .onFailure { lastError = "${it.javaClass.simpleName}: ${it.message}" }.getOrNull()
+
+        /** why [create] failed, for the Diagnostics and the tests */
+        @Volatile var lastError: String? = null
 
         /** 8-bit display code at [gamma] -> 8-bit sRGB, same math as LookApplier.toSpace(SRGB). */
         fun toSrgbTable(gamma: Double): IntArray = IntArray(256) { c ->

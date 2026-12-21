@@ -79,6 +79,7 @@ import br.com.projetocamera.ui.BeforeAfterSplit
 import br.com.projetocamera.ui.ChipRow
 import br.com.projetocamera.ui.EmptyState
 import br.com.projetocamera.ui.LabeledSlider
+import br.com.projetocamera.ui.Tool
 import br.com.projetocamera.ui.SectionCard
 import br.com.projetocamera.ui.Spacing
 import br.com.projetocamera.ui.br
@@ -88,17 +89,18 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** Which panel tabs differ from their defaults (dot on the tab, P2.3). */
+/** Which panel tabs differ from their defaults (dot on the tab, P2.3): Luz, Cor, Detalhe, Look, Recorte, Saída. */
 fun tabChanges(s: DevelopSettings, raw: Boolean): List<Boolean> {
     val d = DevelopSettings()
     val a = s.adjust
-    val light = s.ev != 0.0 || s.kelvin != null || s.tint != 0.0 || s.picked != null || s.sharpen != d.sharpen || s.noise != d.noise ||
-        s.mode != d.mode || s.recover != null || (!raw && (a.warm != 0.0 || a.tint != 0.0))
-    val look = s.lookId != d.lookId || s.intensity != LookCatalog.byId(s.lookId).intensity || s.gamma != d.gamma
-    val adjust = a.copy(warm = 0.0, tint = 0.0) != LookAdjust()
+    val light = s.ev != 0.0 || s.mode != d.mode || s.recover != null
+    val color = s.kelvin != null || s.tint != 0.0 || s.picked != null || a != LookAdjust()
+    val detail = s.sharpen != d.sharpen || s.noise != d.noise
+    val look = s.lookId != d.lookId || s.intensity != LookCatalog.byId(s.lookId).intensity || s.gamma != d.gamma || s.stack.isNotEmpty()
     val geometry = s.crop != d.crop || s.rotation != 0 || s.flip
     val outputs = s.withOutputsOf(d) != s
-    return listOf(light, look, s.stack.isNotEmpty(), adjust, geometry, outputs)
+    @Suppress("UNUSED_PARAMETER") val unused = raw
+    return listOf(light, color, detail, look, geometry, outputs)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -114,6 +116,7 @@ fun EditorTopBar(
             Text(stringResource(R.string.dev_title), style = MaterialTheme.typography.titleLarge)
             if (ui.name.isNotEmpty()) Text(ui.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        br.com.projetocamera.ui.HelpButton(stringResource(R.string.help_photos))
         // Desfazer: tap = one step; long press = the whole history (P2.2)
         val undoDesc = stringResource(R.string.dev_undo); val histDesc = stringResource(R.string.dev_history_open)
         Box(
@@ -149,7 +152,7 @@ fun PhotoArea(vm: DevelopViewModel, ui: DevelopUi, modifier: Modifier, onImport:
     Box(modifier.background(Color.Black).onSizeChanged { container = it }, contentAlignment = Alignment.Center) {
         when {
             ui.source == null -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLowest) {
-                EmptyState(stringResource(R.string.dev_empty_title), stringResource(R.string.dev_empty_body), icon = AppIcons.Aperture,
+                EmptyState(stringResource(R.string.dev_empty_title), stringResource(R.string.dev_empty_body), illustration = br.com.projetocamera.ui.Illustrations.Photo,
                     actionLabel = stringResource(R.string.dev_import), onAction = onImport)
             }
             ui.after == null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -250,39 +253,18 @@ fun PhotoArea(vm: DevelopViewModel, ui: DevelopUi, modifier: Modifier, onImport:
     }
 }
 
-/** Collapsed panel (P2.5): a handle and the slider of the last tab used, over the photo. */
+/** Collapsed panel (P2.5/P4.2): the selected tool of the last tab, over the photo. */
 @Composable
-fun CollapsedControl(vm: DevelopViewModel, s: DevelopSettings, tab: Int) {
-    when (tab) {
-        1, 2 -> LabeledSlider(stringResource(R.string.dev_intensity), s.intensity.toFloat(), { v -> vm.update { it.copy(intensity = v.toDouble()) } }, 0f..1f,
-            "${(s.intensity * 100).roundToInt()}%", default = LookCatalog.byId(s.lookId).intensity.toFloat())
-        3 -> LabeledSlider(stringResource(R.string.dev_adj_sat), s.adjust.sat.toFloat(), { v -> vm.update { it.copy(adjust = it.adjust.copy(sat = v.toDouble())) } }, 0.5f..1.5f,
-            "×${s.adjust.sat.br(2)}", default = 1f)
-        else -> LabeledSlider(stringResource(R.string.dev_ev), s.ev.toFloat(), { v -> vm.update { it.copy(ev = v.toDouble()) } }, -4f..4f,
-            "${if (s.ev >= 0) "+" else ""}${s.ev.br(2)} EV", default = 0f)
+fun CollapsedControl(vm: DevelopViewModel, s: DevelopSettings, ui: DevelopUi, tab: Int, selected: String?) {
+    val tools = when (tab) {
+        1 -> colorTools(vm, s, ui)
+        2 -> detailTools(vm, s)
+        3 -> listOf(Tool("intensity", stringResource(R.string.dev_intensity), s.intensity.toFloat(), 0f..1f, LookCatalog.byId(s.lookId).intensity.toFloat(),
+            "${(s.intensity * 100).roundToInt()}%") { v -> vm.update { it.copy(intensity = v.toDouble()) } })
+        else -> lightTools(vm, s, ui)
     }
-}
-
-/** The handle of the panel: drag down to collapse, up to reopen (P2.5); tap toggles. */
-@Composable
-fun PanelHandle(collapsed: Boolean, onCollapse: (Boolean) -> Unit) {
-    val density = LocalDensity.current
-    val threshold = with(density) { 40.dp.toPx() }
-    var drag by remember { mutableFloatStateOf(0f) }
-    val desc = stringResource(if (collapsed) R.string.dev_expand else R.string.dev_collapse)
-    Box(
-        Modifier.fillMaxWidth().height(28.dp)
-            .pointerInput(collapsed) {
-                detectVerticalDragGestures(onDragStart = { drag = 0f }, onDragEnd = {
-                    if (drag > threshold) onCollapse(true) else if (drag < -threshold) onCollapse(false)
-                }) { _, dy -> drag += dy }
-            }
-            .pointerInput(collapsed) { detectTapGestures { onCollapse(!collapsed) } }
-            .semantics { contentDescription = desc; customActions = listOf(CustomAccessibilityAction(desc) { onCollapse(!collapsed); true }) },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.width(36.dp).height(4.dp).background(MaterialTheme.colorScheme.outline, RoundedCornerShape(2.dp)))
-    }
+    val t = tools.firstOrNull { it.id == selected } ?: tools.first()
+    LabeledSlider(t.label, t.value, t.onChange, t.range, t.valueText, default = t.default)
 }
 
 @Composable

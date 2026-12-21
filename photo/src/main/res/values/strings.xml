@@ -177,4 +177,8 @@
     <string name="dev_expand">Abrir o painel</string>
     <string name="dev_scopes">Escopos</string>
     <string name="dev_hold_original">Segure a foto para ver o original</string>
+    <string name="dev_tab_color">Cor</string>
+    <string name="dev_tab_detail">Detalhe</string>
+    <string name="dev_detail_hint">Nitidez e redução de ruído aparecem depois de soltar o controle (Refinando).</string>
+    <string name="help_photos">Abra uma foto, ela vira Log; escolha o look ou um LUT, ajuste e toque em Salvar na aba Saída. Segure a foto para ver o original.</string>
 </resources>

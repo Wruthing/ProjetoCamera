@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.BadgedBox
@@ -40,6 +41,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberStandardBottomSheetState
+import br.com.projetocamera.ui.EditPanel
+import androidx.compose.runtime.saveable.rememberSaveable
+import br.com.projetocamera.ui.LabeledSlider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,6 +62,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -84,6 +89,8 @@ fun StudioScreen(initialUris: List<Uri>, onOpenGallery: () -> Unit = {}, onManag
     val scope = rememberCoroutineScope()
     val showMessagesRef = remember { mutableStateOf<(List<UiText>) -> Unit>({}) }
     var queueOpen by remember { mutableStateOf(false) }
+    var panelLevel by rememberSaveable { mutableStateOf(br.com.projetocamera.ui.PanelLevel.MEDIUM) }
+    var adjustTool by rememberSaveable { mutableStateOf<String?>(null) }
     val jobs by ExportQueue.jobs.collectAsStateWithLifecycle()
 
     LaunchedEffect(initialUris) { if (initialUris.isNotEmpty()) vm.addUris(initialUris) }
@@ -118,7 +125,7 @@ fun StudioScreen(initialUris: List<Uri>, onOpenGallery: () -> Unit = {}, onManag
     val panels: @Composable (Int) -> Unit = { i ->
         when (i) {
             0 -> LookPanel(vm, prefs, ui, showMessages)
-            1 -> AdjustPanel(vm, prefs)
+            1 -> AdjustPanel(vm, prefs, adjustTool) { adjustTool = it }
             2 -> LutPanel(vm, prefs, ui, showMessages, onManageLuts)
             3 -> MonitorPanel(vm, prefs)
             else -> ExportPanel(vm, prefs, ui)
@@ -131,6 +138,7 @@ fun StudioScreen(initialUris: List<Uri>, onOpenGallery: () -> Unit = {}, onManag
         val header: @Composable () -> Unit = {
             Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.l, vertical = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.studio_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                br.com.projetocamera.ui.HelpButton(stringResource(R.string.help_studio))
                 StudioUndoRedo(vm, ui)
                 BadgedBox(badge = { if (running > 0) Badge { Text("$running") } }) {
                     IconButton(onClick = { queueOpen = true }) { Icon(AppIcons.Layers, stringResource(R.string.studio_queue)) }
@@ -150,26 +158,29 @@ fun StudioScreen(initialUris: List<Uri>, onOpenGallery: () -> Unit = {}, onManag
                 }
             }
         } else {
-            val sheet = rememberBottomSheetScaffoldState(rememberStandardBottomSheetState(initialValue = SheetValue.PartiallyExpanded))
+            // P4.2: panel of 3 heights over the lower part; the preview above stays visible
             val previewH = maxWidth * 9f / 16f
-            val peek = (maxHeight - previewH - 180.dp).coerceAtLeast(160.dp)
-            val sheetMax = maxHeight * 0.82f
-            BottomSheetScaffold(
-                scaffoldState = sheet,
-                sheetPeekHeight = peek,
-                snackbarHost = { SnackbarHost(snack) },
-                sheetContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                sheetContent = {
-                    Box(Modifier.heightIn(max = sheetMax)) {
-                        BottomSheetTabs(tabs, prefs.tab, { t -> vm.update { it.copy(tab = t) } }) { panels(it) }
-                    }
-                },
-            ) { pad ->
-                Column(Modifier.fillMaxSize().padding(pad).statusBarsPadding()) {
+            val medium = (maxHeight - previewH - 200.dp).coerceAtLeast(200.dp)
+            val tall = (maxHeight - previewH - 72.dp).coerceAtLeast(medium)
+            Box(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().statusBarsPadding()) {
                     header()
                     PreviewArea(vm, ui, pickVideo, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
                     Transport(vm, ui)
                 }
+                EditPanel(panelLevel, { panelLevel = it }, medium = medium, expanded = tall, modifier = Modifier.align(Alignment.BottomCenter),
+                    collapsedContent = {
+                        Column(Modifier.padding(horizontal = Spacing.l).padding(bottom = Spacing.s).navigationBarsPadding()) {
+                            if (prefs.tab == 0) LabeledSlider(stringResource(R.string.look_intensity), prefs.intensity, { v -> vm.update { it.copy(intensity = v) } }, 0f..1f,
+                                "${(prefs.intensity * 100).toInt()}%", default = br.com.projetocamera.color.LookCatalog.byId(prefs.lookId).intensity.toFloat())
+                            else {
+                                val t = adjustTools(vm, prefs).let { l -> l.firstOrNull { it.id == adjustTool } ?: l.first() }
+                                LabeledSlider(t.label, t.value, t.onChange, t.range, t.valueText, default = t.default)
+                            }
+                        }
+                    },
+                ) { BottomSheetTabs(tabs, prefs.tab, { t -> vm.update { it.copy(tab = t) } }) { panels(it) } }
+                SnackbarHost(snack, Modifier.align(Alignment.TopCenter).statusBarsPadding())
             }
         }
         if (wide) SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
@@ -185,6 +196,7 @@ fun StudioScreen(initialUris: List<Uri>, onOpenGallery: () -> Unit = {}, onManag
 @Composable
 private fun PreviewArea(vm: StudioViewModel, ui: StudioUi, onImport: () -> Unit, modifier: Modifier) {
     val desc = stringResource(R.string.studio_preview_desc)
+    val cmpLabel = stringResource(R.string.studio_compare); val origLabel = stringResource(R.string.studio_hold_original)
     Box(modifier.background(Color.Black)) {
         AndroidView(
             factory = { c ->
@@ -203,7 +215,7 @@ private fun PreviewArea(vm: StudioViewModel, ui: StudioUi, onImport: () -> Unit,
                 EmptyState(
                     title = stringResource(R.string.studio_empty_title),
                     body = stringResource(R.string.studio_empty_body),
-                    icon = AppIcons.Movie,
+                    illustration = br.com.projetocamera.ui.Illustrations.Film,
                     actionLabel = stringResource(R.string.studio_import),
                     onAction = onImport,
                 )
@@ -213,7 +225,14 @@ private fun PreviewArea(vm: StudioViewModel, ui: StudioUi, onImport: () -> Unit,
             Box(
                 Modifier
                     .fillMaxSize()
-                    .semantics { contentDescription = desc }
+                    .semantics {
+                        contentDescription = desc
+                        // P4.7: the gestures (hold = original, drag = before/after) as accessibility actions
+                        customActions = listOf(
+                            androidx.compose.ui.semantics.CustomAccessibilityAction(cmpLabel) { vm.setSplit(if (ui.split > 0f) 0f else 0.5f); true },
+                            androidx.compose.ui.semantics.CustomAccessibilityAction(origLabel) { vm.setHold(!ui.holdOriginal); true },
+                        )
+                    }
                     .pointerInput(Unit) {
                         detectTapGestures(
                             onPress = { vm.setHold(true); tryAwaitRelease(); vm.setHold(false) },
