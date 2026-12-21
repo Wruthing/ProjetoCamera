@@ -595,6 +595,61 @@ O que se sabe **antes** da Sondagem:
   - O teste do emulador confere rótulo e 48 dp em todo elemento tocável das 5 telas principais.
   - Fonte a 200%: um teste confere que as abas e os títulos não cortam, e tira capturas.
 
+## D26. Robustez, testes e segurança (prompt v4 P5, 21/12/2026)
+
+**Decisões**
+- **Fuzz** (JVM, semente fixa, 10 000 casos cada):
+  - parser `.cube`;
+  - importador de presets;
+  - leitor TIFF;
+  - leitor DNG;
+  - decodificador LJ92.
+  
+  A entrada é aleatória, mutada, truncada ou com tamanhos gigantes.
+  - O fuzz achou falhas reais nos leitores de imagem: estouro de inteiro, buffer de tamanho negativo, índice fora do vetor, falta de memória num LJ92 com cabeçalho mentiroso, e erro de Deflate escapando como `DataFormatException`.
+  - Correção: posições e tamanhos são validados antes de alocar (`MAX_SAMPLES` = 600 M amostras; um LJ92 não pode prometer mais amostras do que bits de dados). Qualquer outra falha de arquivo corrompido vira `TiffFormatException` com mensagem (`guarded`).
+  - O parser `.cube` e o importador de presets já resistiam.
+  - Tempo: TIFF 2,2 s, DNG 2,0 s, LJ92 0,1 s [medido].
+- **Cancelamento** (emulador): cancelar no meio uma exportação de vídeo e uma de foto não deixa arquivo parcial no MediaStore (nem pendente). Uma nova exportação logo depois funciona, o que mostra que o codificador, o EGL e as `Surface` foram soltos no `finally`.
+- **Lint rigoroso.** `warningsAsErrors = true` no app (que confere todos os módulos).
+  - Desligados com justificativa no `build.gradle.kts`:
+    - versões (D10/D22, o Dependabot cuida);
+    - `UseKtx` (estilo);
+    - `ExifInterface` (minSdk 34);
+    - `ChromeOsAbiSupport` (só arm64).
+  - Corrigido:
+    - 25 textos sem uso;
+    - plurais (com a forma "many" do português);
+    - `tools:locale="pt"` para o corretor;
+    - `Context` em campo estático (a fila guarda só um sinal de cancelamento);
+    - estado com `mutableIntStateOf`.
+- **Manifesto.**
+  - `dataExtractionRules` exclui tudo de backup e transferência, além do `allowBackup=false`.
+  - `manifest_guard.py` também falha se houver:
+    - componente exportado fora da activity principal e do receptor do profileinstaller (protegido por `DUMP`);
+    - tráfego sem TLS;
+    - backup ligado;
+    - `<queries>` além do app da Samsung e das ações de câmera.
+- **CI.**
+  - `dependabot.yml` (Gradle e Actions, semanal, agrupado).
+  - As Actions estão fixadas na versão principal (`@v4`, `@v2`). Os hashes exatos não puderam ser conferidos daqui (a sessão só lê este repositório), e o Dependabot propõe as atualizações.
+  - Cache do Gradle pelo `setup-gradle`. Tempo do CI: cerca de 9 a 13 min, com os jobs em paralelo [medido nos runs].
+  - Passo de licenças: a árvore de dependências do APK de release é comparada com `componentes.json`, que agora diz os grupos Maven de cada entrada. Falta de entrada ou licença fora de Apache/MIT/BSD/OFL quebra o build.
+- **Diagnóstico.** O relatório traz:
+  - build, hash e branch;
+  - classe de memória e heap;
+  - estado térmico;
+  - espaço livre;
+  - caminho da prévia das Fotos (GL ou CPU, com o motivo);
+  - tempos e números da última exportação de vídeo e de foto;
+  - as últimas 20 linhas do registro, com nomes de arquivo, caminhos e URIs trocados por marcadores (`Redact`, teste JVM).
+- **Atualização sem perda.**
+  - `luts/index.json` e `galeria.json` passam a ser `{"versao":2,"itens":[...]}`. A versão 1 (lista solta, até a v2.5.0) e versões mais novas continuam legíveis (`VersionedJson`, testes JVM, inclusive uma biblioteca no formato da v2.5.0). `fila.json` já tinha versão.
+  - Teste real no CI (`atualizacao_test.sh`):
+    1. instala o APK do commit anterior e deixa preferências, LUT, índice da Galeria e fila nos formatos antigos;
+    2. instala o novo por cima;
+    3. `UpdateTest` confere que nada se perdeu e que o índice é regravado no formato novo.
+
 ## Matriz de viabilidade (fim da Fase 0)
 
 Legenda: **P** = público/documentado; **L** = limitado ou dependente do aparelho (a Sondagem decide); **I** = impossível para terceiros sem engenharia reversa. Esforço e ganho de 1 (baixo) a 3 (alto).

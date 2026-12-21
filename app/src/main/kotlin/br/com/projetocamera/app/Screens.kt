@@ -72,6 +72,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.projetocamera.probe.CapabilityStore
 import br.com.projetocamera.ui.AppIcons
 import br.com.projetocamera.ui.ErrorLog
+import br.com.projetocamera.ui.br
 import br.com.projetocamera.ui.Incoming
 import br.com.projetocamera.ui.IncomingKind
 import br.com.projetocamera.ui.MorphBadge
@@ -275,8 +276,23 @@ fun diagnosticsText(ctx: Context): String {
             f.reasonRes?.let { append(" (").append(ctx.getString(it)).append(')') }
             append('\n')
         }
+        // P5.6: memory, temperature, space, last exports and the photo preview path
+        append("\n== ").append(ctx.getString(R.string.diag_system)).append(" ==\n")
+        val am = ctx.getSystemService(android.app.ActivityManager::class.java)
+        val rt = Runtime.getRuntime()
+        append(ctx.getString(R.string.diag_heap, am.memoryClass, am.largeMemoryClass, rt.maxMemory() / 1048576, (rt.totalMemory() - rt.freeMemory()) / 1048576)).append('\n')
+        val pm = ctx.getSystemService(android.os.PowerManager::class.java)
+        append(ctx.getString(R.string.diag_thermal, pm.currentThermalStatus)).append('\n')
+        val free = runCatching { android.os.StatFs(ctx.filesDir.path).availableBytes }.getOrDefault(-1L)
+        append(ctx.getString(R.string.diag_free, br.com.projetocamera.ui.formatBytes(free))).append('\n')
+        append(ctx.getString(R.string.diag_preview_path, br.com.projetocamera.ui.ExportStats.photoPreviewPath ?: ctx.getString(R.string.diag_not_used))).append('\n')
+        for (tipo in listOf("video", "foto")) {
+            val st = br.com.projetocamera.ui.ExportStats.read(ctx, tipo) ?: continue
+            append(ctx.getString(R.string.diag_last_export, tipo, st.segundos.br(1), st.detalhes.joinToString(", "))).append('\n')
+        }
         append("\n== ").append(ctx.getString(R.string.diag_errors)).append(" ==\n")
-        ErrorLog.recent(80).ifEmpty { listOf(ctx.getString(R.string.diag_no_errors)) }.forEach { append(it).append('\n') }
+        // the last 20 lines, without file names, paths or URIs
+        ErrorLog.recent(20).map { br.com.projetocamera.ui.Redact.line(it) }.ifEmpty { listOf(ctx.getString(R.string.diag_no_errors)) }.forEach { append(it).append('\n') }
         if (caps != null) append("\n== Sondagem ==\n").append(br.com.projetocamera.probe.ReportText.summary(caps))
     }
 }

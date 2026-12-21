@@ -184,4 +184,55 @@ class StudioP3Test {
         assertTrue("saída de $a mais perto do seu look", d(centres[0], ea) < d(centres[0], eb))
         assertTrue("saída de $b mais perto do seu look", d(centres[1], eb) < d(centres[1], ea))
     }
+
+    /** Files of the app named [prefix]* in [relPath], pending ones included. */
+    private fun leftovers(prefix: String): List<String> {
+        val args = android.os.Bundle().apply {
+            putString(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION, "${android.provider.MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?")
+            putStringArray(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf("$prefix%"))
+            putInt(android.provider.MediaStore.QUERY_ARG_MATCH_PENDING, android.provider.MediaStore.MATCH_INCLUDE)
+        }
+        val out = ArrayList<String>()
+        ctx.contentResolver.query(android.provider.MediaStore.Files.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL), arrayOf(android.provider.MediaStore.MediaColumns.DISPLAY_NAME), args, null)?.use { c ->
+            while (c.moveToNext()) out += c.getString(0)
+        }
+        return out
+    }
+
+    /** P5.2: a cancelled export leaves no partial file and the next export still works (encoder, GL and Surface released). */
+    @Test fun cancelledExportsLeaveNothingBehind() {
+        assumeTrue(Build.VERSION.SDK_INT >= 35)
+        LutRepo.init(ctx); MediaRegistry.init(ctx)
+        // ---- video
+        val f = File(ctx.cacheDir, "p5_cancela.mp4"); clipWithAudio(f, 0.45f, 2)
+        val info = MediaInfo.read(ctx, Uri.fromFile(f))
+        val token = br.com.projetocamera.studio.CancelToken()
+        var cancelled = false
+        try {
+            br.com.projetocamera.studio.Transcoder(ctx, token).run(info, ExportSettings(targetFps = 24.0, tenBit = false)) { p, _ -> if (p > 0.1f) token.cancelled = true }
+        } catch (_: br.com.projetocamera.studio.ExportCancelled) { cancelled = true }
+        assertTrue("a exportação de vídeo foi cancelada", cancelled)
+        assertEquals("nenhum vídeo parcial", emptyList<String>(), leftovers("p5_cancela"))
+        val ok = Transcoder(ctx).run(info, ExportSettings(targetFps = 24.0, tenBit = false)) { _, _ -> }
+        created += ok.uri
+        assertTrue("depois do cancelamento, uma nova exportação funciona", ok.frames > 0)
+        // ---- photo
+        val tif = File(ctx.cacheDir, "p5_cancela_foto.tif")
+        java.io.RandomAccessFile(tif, "rw").use { raf ->
+            raf.setLength(0)
+            val tw = br.com.projetocamera.image.TiffWriter(raf.channel)
+            val img = tw.image(4000, 3000, 3, 8, compression = 8, rowsPerStrip = 64)
+            var y = 0
+            while (y < 3000) { val rows = minOf(64, 3000 - y); img.writeStrip(ByteArray(4000 * 3 * rows) { (it % 251).toByte() }); y += rows }
+            tw.finish(img.baseTags() + listOf(br.com.projetocamera.image.TagValue.shorts(br.com.projetocamera.image.TiffTag.PHOTOMETRIC, 2)))
+        }
+        val ex = br.com.projetocamera.photo.PhotoExporter(ctx)
+        var photoCancelled = false
+        try {
+            ex.run(br.com.projetocamera.photo.DevelopJob(Uri.fromFile(tif), br.com.projetocamera.photo.DevelopSettings(outTiffLog = true, outJpegP3 = true, outDngCopy = false))) { p, _ -> if (p > 0.2f) ex.cancelled = true }
+        } catch (_: br.com.projetocamera.photo.DevelopCancelled) { photoCancelled = true }
+        assertTrue("a exportação de foto foi cancelada", photoCancelled)
+        assertEquals("nenhuma foto parcial", emptyList<String>(), leftovers("p5_cancela_foto"))
+        android.util.Log.i("ProjetoCameraTest", "cancelamento: vídeo e foto cancelados sem arquivos parciais; nova exportação de vídeo com ${ok.frames} quadros")
+    }
 }

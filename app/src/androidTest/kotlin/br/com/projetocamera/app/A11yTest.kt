@@ -85,8 +85,9 @@ class FontScaleTest {
     private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
     private fun str(id: Int) = ctx.getString(id)
 
-    private fun overflow(text: String, topHalfOnly: Boolean = false): Boolean = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes()
-        .filter { !topHalfOnly || it.boundsInRoot.top < ctx.resources.displayMetrics.heightPixels / 2 }.any { n ->
+    private fun overflow(text: String, topHalfOnly: Boolean = false, bottomBarOnly: Boolean = false): Boolean = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes()
+        .filter { !topHalfOnly || it.boundsInRoot.top < ctx.resources.displayMetrics.heightPixels / 2 }
+        .filter { !bottomBarOnly || it.boundsInRoot.top > ctx.resources.displayMetrics.heightPixels * 0.8f }.any { n ->
         val results = ArrayList<TextLayoutResult>()
         n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
         results.any { it.hasVisualOverflow }
@@ -96,7 +97,7 @@ class FontScaleTest {
         compose.waitUntil(20_000) { compose.onAllNodes(hasText(str(R.string.nav_studio))).fetchSemanticsNodes().isNotEmpty() }
         val cut = ArrayList<String>()
         val labels = listOf(R.string.nav_studio, R.string.nav_photo, R.string.nav_gallery, R.string.nav_more).map(::str)
-        labels.filter(::overflow).forEach { cut += "aba '$it'" }
+        labels.filter { overflow(it, bottomBarOnly = true) }.forEach { cut += "aba '$it'" }
         Shots.take("20_fonte200_inicio")
         for ((tabId, titleId, shot) in listOf(
             Triple(R.string.nav_studio, br.com.projetocamera.studio.R.string.studio_title, "21_fonte200_estudio"),

@@ -71,6 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.projetocamera.color.LookAdjust
 import br.com.projetocamera.color.LookCatalog
@@ -113,7 +114,9 @@ fun EditorTopBar(
     Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onGallery) { Icon(AppIcons.Gallery, stringResource(R.string.dev_open_gallery)) }
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.dev_title), style = MaterialTheme.typography.titleLarge)
+            // shrinks instead of being cut when the system font is large (P4.1)
+            androidx.compose.foundation.text.BasicText(stringResource(R.string.dev_title), style = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface), maxLines = 1,
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize, stepSize = 0.5.sp))
             if (ui.name.isNotEmpty()) Text(ui.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         br.com.projetocamera.ui.HelpButton(stringResource(R.string.help_photos))

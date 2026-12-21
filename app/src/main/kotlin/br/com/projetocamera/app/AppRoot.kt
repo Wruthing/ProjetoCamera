@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -156,7 +157,7 @@ fun AppRoot(activity: MainActivity) {
                                         selected = dest?.hasRoute(t.route::class) == true,
                                         onClick = { nav.navigateTab(t.route) },
                                         icon = { Icon(t.icon, null) },
-                                        label = { Text(stringResource(t.label), maxLines = 1, style = navLabelStyle()) },
+                                        label = { FitText(stringResource(t.label), navLabelStyle()) },
                                     )
                                 }
                             }
@@ -252,4 +253,14 @@ private fun navLabelStyle(): androidx.compose.ui.text.TextStyle {
     if (scale <= 1.3f) return base
     val k = 1.3f / scale
     return base.copy(fontSize = base.fontSize * k, lineHeight = base.lineHeight * k)
+}
+
+/** One line that shrinks to fit instead of being cut (large system font, P4.1). */
+@Composable
+fun FitText(text: String, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier) {
+    val color = androidx.compose.material3.LocalContentColor.current
+    androidx.compose.foundation.text.BasicText(
+        text, modifier, style = style.copy(color = color), maxLines = 1,
+        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+    )
 }

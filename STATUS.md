@@ -1,6 +1,6 @@
 # STATUS
 
-*Atualizado: 21/12/2026, prompt v4, marco P4 (v2.5.0). O app não captura (D19).*
+*Atualizado: 21/12/2026, prompt v4 concluído (P0 a P5, v2.6.0). O app não captura (D19).*
 
 **APK mais novo:** sempre na pré-release [`ultimo`](https://github.com/Wruthing/ProjetoCamera/releases/tag/ultimo), refeita pelo CI a cada push com todos os testes verdes (D21).
 
@@ -95,8 +95,20 @@ Legenda:
   - com TalkBack **[precisa de teste no aparelho]**.
 - Fluidez e estética no S25U **[precisa de teste no aparelho]**.
 
-### Próximos marcos
-P5 (robustez, v2.6.0).
+### P5. Robustez, testes e segurança (v2.6.0)
+- **Fuzz** de `.cube`, presets, TIFF, DNG e LJ92 (10 000 casos cada); os leitores de imagem foram corrigidos **[testado no CI]**.
+- **Cancelamento** de vídeo e de foto sem arquivo parcial, com nova exportação em seguida **[testado no emulador do CI]**.
+- **Lint rigoroso** (`warningsAsErrors`) **[testado no CI]**.
+- **Manifesto endurecido** (exportados, backup, cleartext, queries) **[testado no CI]**.
+- **Dependabot** e **checagem de licenças** de todas as dependências **[testado no CI]**.
+- **Diagnóstico ampliado,** sem dados pessoais no registro:
+  - lógica **[testado no CI]**;
+  - conteúdo real **[precisa de teste no aparelho]**.
+- **Atualização sem perda:** migrações **[testado no CI]**; atualização por cima da versão anterior **[testado no emulador do CI]**.
+
+### Fora deste prompt (decisão registrada, não é pendência)
+- Fixar as Actions por hash: o Dependabot mantém as versões, e os hashes não puderam ser conferidos desta sessão (D26).
+- Exportação de foto em GL: a CPU continua sendo a fonte da verdade (D20, D23).
 
 ## Proteção da branch (passo a passo para o dono)
 No GitHub, no navegador:

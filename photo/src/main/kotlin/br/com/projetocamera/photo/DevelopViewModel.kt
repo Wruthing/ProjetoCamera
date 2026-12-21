@@ -235,13 +235,14 @@ class DevelopViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun glFor(st: SceneStrip): OffscreenLook? {
         if (glFailed) return null
-        val g = gl ?: OffscreenLook.create().also { gl = it; if (it == null) { glFailed = true; ErrorLog.record("develop.gl", "sem GL: ${OffscreenLook.lastError}") } } ?: return null
+        val g = gl ?: OffscreenLook.create().also { gl = it; if (it == null) { glFailed = true; ErrorLog.record("develop.gl", "sem GL: ${OffscreenLook.lastError}"); br.com.projetocamera.ui.ExportStats.photoPreviewPath = "CPU (${OffscreenLook.lastError})" } } ?: return null
         if (glSceneVersion != sceneVersion.value) {
             val codes = FloatArray(st.rgb.size) { PhotoLog.code(st.rgb[it]) }
             g.setSource(codes, st.width, st.rows)
             glSceneVersion = sceneVersion.value
         }
         _ui.update { if (it.glPreview) it else it.copy(glPreview = true) }
+        br.com.projetocamera.ui.ExportStats.photoPreviewPath = "GL"
         return g
     }
 

@@ -92,7 +92,7 @@ class LutLibrary(val dir: File, private val clock: () -> Long = System::currentT
 
     init {
         dir.mkdirs()
-        items = runCatching { json.decodeFromString(ListSerializer(UserLut.serializer()), indexFile.readText()) }.getOrDefault(emptyList())
+        items = runCatching { VersionedJson.decode(json, UserLut.serializer(), indexFile.readText()).items }.getOrDefault(emptyList())
             .filter { File(dir, it.arquivo).exists() }
     }
 
@@ -104,7 +104,7 @@ class LutLibrary(val dir: File, private val clock: () -> Long = System::currentT
     @Synchronized
     private fun save() {
         val tmp = File(dir, "index.json.tmp")
-        tmp.writeText(json.encodeToString(ListSerializer(UserLut.serializer()), items))
+        tmp.writeText(VersionedJson.encode(json, UserLut.serializer(), items))
         if (!tmp.renameTo(indexFile)) { indexFile.delete(); tmp.renameTo(indexFile) }
     }
 

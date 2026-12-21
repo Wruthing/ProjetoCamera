@@ -48,7 +48,7 @@ object MediaRegistry {
             if (level == br.com.projetocamera.ui.MemoryPressure.Level.BACKGROUND) thumbs.evictAll() else thumbs.trimToSize(thumbs.maxSize() / 2)
         }
         file = File(ctx.filesDir, "galeria.json")
-        index = runCatching { AppJson.decodeFromString(ListSerializer(ItemMeta.serializer()), file!!.readText()) }.getOrDefault(emptyList())
+        index = runCatching { br.com.projetocamera.color.VersionedJson.decode(AppJson, ItemMeta.serializer(), file!!.readText()).items }.getOrDefault(emptyList())
     }
 
     fun keyOf(uri: Uri): String = runCatching { "ms:${ContentUris.parseId(uri)}" }.getOrDefault(uri.toString())
@@ -59,7 +59,7 @@ object MediaRegistry {
         val f = file ?: return
         runCatching {
             val tmp = File(f.parentFile, f.name + ".tmp")
-            tmp.writeText(AppJson.encodeToString(ListSerializer(ItemMeta.serializer()), index))
+            tmp.writeText(br.com.projetocamera.color.VersionedJson.encode(AppJson, ItemMeta.serializer(), index))
             if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
         }.onFailure { ErrorLog.record("gallery.index", it) }
         _version.value = _version.value + 1

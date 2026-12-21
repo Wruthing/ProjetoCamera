@@ -395,6 +395,10 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
             val durS = lastVideoOutUs / 1e6
             ok = framesOut > 0
             resultTenBit = tenBit; resultBitrate = bitrate
+            br.com.projetocamera.ui.ExportStats.record(ctx, br.com.projetocamera.ui.ExportStat("video", System.currentTimeMillis(), secs, listOf(
+                "$framesOut quadros", "${(durS / secs.coerceAtLeast(0.001)).br(2)}x tempo real", if (tenBit) "10 bits" else "8 bits",
+                videoMime, "${bitrate / 1_000_000} Mbit/s", "${outW}x$outH", "avisos: ${warnings.size}",
+            )))
             return ExportResult(outUri, framesOut, secs, durS / secs.coerceAtLeast(0.001), tenBit, bitrate, warnings)
         } finally {
             runCatching { decoder?.stop() }; runCatching { decoder?.release() }

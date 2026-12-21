@@ -68,6 +68,7 @@ class PhotoExporter(private val ctx: Context, private val token: PhotoCancel = P
     private fun publish(uri: Uri) = ctx.contentResolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
 
     fun run(job: DevelopJob, progress: (Float, String) -> Unit): DevelopResult {
+        val t0 = System.nanoTime()
         val s = job.settings
         val warnings = ArrayList<String>()
         val photo = PhotoSource.open(ctx, job.source, ctx.getString(R.string.dev_system_decoder))
@@ -142,6 +143,8 @@ class PhotoExporter(private val ctx: Context, private val token: PhotoCancel = P
             for ((u, m) in created) MediaRegistry.register(u, m)
             job.captureExtra?.let { MediaRegistry.register(job.source, it.copy(grupoId = job.groupId)) }
             progress(1f, ctx.getString(R.string.dev_done))
+            br.com.projetocamera.ui.ExportStats.record(ctx, br.com.projetocamera.ui.ExportStat("foto", System.currentTimeMillis(), (System.nanoTime() - t0) / 1e9,
+                listOf("${full.first}x${full.second}", "${created.size} arquivos", photo.kind.name, "avisos: ${warnings.size}", "exportação na CPU (D20)")))
             return DevelopResult(created.map { it.first }, warnings)
         } catch (e: Throwable) {
             ErrorLog.record("photo.export", e)

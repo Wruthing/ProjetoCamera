@@ -42,10 +42,10 @@ O job `emulador` do CI abre o app num Android 15 (API 35) emulado, passa pelas 4
 
 ## Documentos
 - `STATUS.md`: o que está feito (com o nível de confiança de cada item), pendente e as tags a criar.
-- `docs/DECISOES.md`: pesquisa, matriz de viabilidade e decisões D0 a D21 com fontes.
+- `docs/DECISOES.md`: pesquisa, matriz de viabilidade e decisões D0 a D26 com fontes.
 - `docs/ARQUITETURA.md`: módulos e fluxos (cor, LUTs, Estúdio, Fotos, Galeria).
 - `docs/TESTE_NO_APARELHO.md`: roteiro de teste no aparelho.
-- `docs/RELATORIO_FINAL_v3.md`: o que ficou pronto por marco e o que depende do aparelho (o v2 fica como histórico).
+- `docs/RELATORIO_FINAL_v4.md`: o que ficou pronto por marco no prompt v4, o que foi medido e o que depende do aparelho (v2 e v3 ficam como histórico).
 - `referencia/`: relatório e código Python do pack (fonte da verdade do motor de cor).
 
 Licença: Apache-2.0. Fonte Inter: SIL OFL 1.1. A lista completa de terceiros está em Mais > Sobre.

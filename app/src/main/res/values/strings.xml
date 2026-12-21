@@ -135,4 +135,11 @@
     <string name="help_home">Grave na câmera da Samsung, traga o arquivo para o Estúdio (vídeo) ou para Fotos, escolha o look e exporte. Tudo fica na Galeria.</string>
     <string name="help_more">Biblioteca de LUTs, diagnóstico para mandar resultados de teste, espaço usado, versão e aparência do app.</string>
     <string name="help_diag">Compartilhe este texto depois do roteiro de teste. O teste do aparelho só abre a câmera quando você pede.</string>
+    <string name="diag_system">Sistema</string>
+    <string name="diag_heap">Memória: classe %1$d MB (grande %2$d MB), heap máximo %3$d MB, em uso %4$d MB</string>
+    <string name="diag_thermal">Estado térmico: %1$d (0 normal, 3 grave)</string>
+    <string name="diag_free">Espaço livre: %1$s</string>
+    <string name="diag_preview_path">Prévia das Fotos: %1$s</string>
+    <string name="diag_not_used">não usada desde que o app abriu</string>
+    <string name="diag_last_export">Última exportação (%1$s): %2$s s; %3$s</string>
 </resources>
