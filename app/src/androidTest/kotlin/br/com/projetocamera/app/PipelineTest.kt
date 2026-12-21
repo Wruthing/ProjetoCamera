@@ -192,4 +192,14 @@ class PipelineTest {
         val tiff = mine.first { it.type == ItemType.FOTO_LOG }
         assertTrue(MediaRegistry.tiffPreview(ctx, Uri.parse(tiff.uri)) != null)
     }
+
+    /** v3 N4: a .cube exported by the Studio shows up in the Gallery under the LUTs chip. */
+    @Test fun exportedCubeAppearsUnderLuts() {
+        MediaRegistry.init(ctx)
+        val u = br.com.projetocamera.studio.CubeExport.save(ctx, LookCatalog.default.id, 0.7, br.com.projetocamera.color.LookAdjust(), 2.2, 33)
+        created += u
+        val items = runBlocking { MediaRegistry.load(ctx) }
+        val luts = br.com.projetocamera.gallery.GalleryLogic.filter(items, br.com.projetocamera.gallery.GalleryFilter.LUTS)
+        assertTrue("LUTs: ${luts.map { it.row.name }}", luts.any { it.key == MediaRegistry.keyOf(u) })
+    }
 }

@@ -11,3 +11,4 @@ captures/
 *.jks
 signing/
 __pycache__/
+.kotlin/
