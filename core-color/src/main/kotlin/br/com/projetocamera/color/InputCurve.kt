@@ -12,7 +12,8 @@ enum class InputCurve(val id: Int, val label: String) {
     APPLE_LOG(2, "Apple Log (BT.2020)"),
     REC709(3, "Rec.709 SDR (gama 2.4)"),
     LINEAR_2020(4, "Linear de cena BT.2020"),
-    LINEAR_709(5, "Linear de cena BT.709");
+    LINEAR_709(5, "Linear de cena BT.709"),
+    PQ(6, "PQ HDR10 (BT.2100, BT.2020)");
 
     /** Input code (one channel) -> scene linear (primaries of the curve). */
     fun toSceneLinear(v: Double): Double = when (this) {
@@ -22,6 +23,7 @@ enum class InputCurve(val id: Int, val label: String) {
         // Rec.709 SDR: display gamma 2.4 with diffuse white = 1.0 (approximation; no inverse tone map)
         REC709 -> ColorMath.bt1886(v, 2.4)
         LINEAR_2020, LINEAR_709 -> v
+        PQ -> ColorMath.pqEotf(v) / ColorMath.PQ_NITS_PER_SCENE
     }
 
     val isBt709Primaries: Boolean get() = this == REC709 || this == LINEAR_709

@@ -14,7 +14,6 @@
     <string name="studio_compare_hint">Arraste no vídeo para comparar. Toque longo mostra o original.</string>
     <string name="studio_preview_desc">Prévia do vídeo com o look</string>
     <string name="studio_clip_remove">Remover %1$s</string>
-    <string name="studio_pq_warning">Clipe HDR10/PQ: a entrada PQ ainda não é suportada. Escolha a entrada manualmente ou use outro arquivo.</string>
     <string name="studio_open_failed">Não consegui abrir %1$s: %2$s</string>
 
     <string name="tab_look">Look</string>
@@ -38,6 +37,7 @@
     <string name="input_alog">Apple Log</string>
     <string name="input_709">Rec.709</string>
     <string name="input_lin2020">Linear BT.2020</string>
+    <string name="input_pq">PQ HDR10</string>
     <string name="input_lin709">Linear BT.709</string>
 
     <string name="adj_temperature">Temperatura</string>

@@ -36,6 +36,7 @@ data class MediaInfo(
     /** Best guess of the recorded curve (the user can override in the UI). */
     val guessedInput: InputCurve get() = when {
         colorTransfer == MediaFormat.COLOR_TRANSFER_HLG -> InputCurve.HLG
+        colorTransfer == MediaFormat.COLOR_TRANSFER_ST2084 -> InputCurve.PQ
         // Samsung Log: 10-bit BT.2020 HEVC whose transfer is not HLG/PQ. [hipótese: etiqueta real a confirmar]
         tenBit && colorStandard == MediaFormat.COLOR_STANDARD_BT2020 && colorTransfer != MediaFormat.COLOR_TRANSFER_ST2084 -> InputCurve.SAMSUNG_LOG
         tenBit && colorStandard != MediaFormat.COLOR_STANDARD_BT709 && colorTransfer != MediaFormat.COLOR_TRANSFER_ST2084 -> InputCurve.SAMSUNG_LOG

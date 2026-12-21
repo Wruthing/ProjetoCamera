@@ -250,7 +250,6 @@ private fun Transport(vm: StudioViewModel, ui: StudioUi) {
         if (clip != null) {
             Text(clip.name + " · " + clip.describe(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             if (ui.split > 0f) Text(stringResource(R.string.studio_compare_hint), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-            if (clip.isPq) Text(stringResource(R.string.studio_pq_warning), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
         }
         if (ui.clips.size > 1) ClipStrip(vm, ui)
     }

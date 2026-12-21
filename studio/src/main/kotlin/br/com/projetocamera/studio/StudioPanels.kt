@@ -96,6 +96,7 @@ fun inputLabelRes(c: InputCurve): Int = when (c) {
     InputCurve.REC709 -> R.string.input_709
     InputCurve.LINEAR_2020 -> R.string.input_lin2020
     InputCurve.LINEAR_709 -> R.string.input_lin709
+    InputCurve.PQ -> R.string.input_pq
 }
 
 @Composable

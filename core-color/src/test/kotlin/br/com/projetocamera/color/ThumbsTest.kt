@@ -34,3 +34,20 @@ class ThumbsTest {
         assertEquals(0xff0080ff.toInt(), px[0])
     }
 }
+
+class PqTest {
+    @org.junit.jupiter.api.Test
+    fun pqRoundTripAndAnchors() {
+        for (n in listOf(0.0, 0.1, 1.0, 26.0, 100.0, 203.0, 1000.0, 4000.0, 10000.0)) {
+            org.junit.jupiter.api.Assertions.assertEquals(n, ColorMath.pqEotf(ColorMath.pqInvEotf(n)), 1e-6 * maxOf(1.0, n))
+        }
+        // reference points of SMPTE ST 2084: 100 nits ≈ 0.508, 1000 nits ≈ 0.752, 10000 = 1.0
+        org.junit.jupiter.api.Assertions.assertEquals(0.508, ColorMath.pqInvEotf(100.0), 2e-3)
+        org.junit.jupiter.api.Assertions.assertEquals(0.752, ColorMath.pqInvEotf(1000.0), 2e-3)
+        // BT.2408 grey card (26 nits) -> scene 0.18 -> Samsung Log 0.528 (same place as every other input)
+        val grey = ColorMath.pqInvEotf(26.0)
+        org.junit.jupiter.api.Assertions.assertEquals(0.18, InputCurve.PQ.toSceneLinear(grey), 1e-6)
+        val rgb = doubleArrayOf(grey, grey, grey).also { InputCurve.PQ.toSamsungLog(it) }
+        org.junit.jupiter.api.Assertions.assertEquals(ColorMath.samsungLogEncode(0.18), rgb[0], 1e-6)
+    }
+}

@@ -106,6 +106,12 @@ float curveToLinear(float v) {
     if (uInput == 1) return hlgInv(v);
     if (uInput == 2) return appleLogDecode(v);
     if (uInput == 3) return pow(clamp(v, 0.0, 1.0), 2.4);
+    if (uInput == 6) {
+        // SMPTE ST 2084 -> cd/m², anchored so the BT.2408 grey (26 nits) is 0.18 (ColorMath.pqEotf)
+        float p = pow(clamp(v, 0.0, 1.0), 1.0 / 78.84375);
+        float n = 10000.0 * pow(max(p - 0.8359375, 0.0) / (18.8515625 - 18.6875 * p), 1.0 / 0.1593017578125);
+        return n * (0.18 / 26.0);
+    }
     return v;
 }
 vec3 sceneLinear2020(vec3 src) {

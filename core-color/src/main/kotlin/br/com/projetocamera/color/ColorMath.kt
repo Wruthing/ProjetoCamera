@@ -75,6 +75,31 @@ object ColorMath {
         return if (x <= 0.5) x * x / 3.0 else (exp((x - HLG_C) / HLG_A) + HLG_B) / 12.0
     }
 
+    // ---- PQ (SMPTE ST 2084), added for HDR10 inputs (v3) ----
+    private const val PQ_M1 = 2610.0 / 16384
+    private const val PQ_M2 = 2523.0 / 4096 * 128
+    private const val PQ_C1 = 3424.0 / 4096
+    private const val PQ_C2 = 2413.0 / 4096 * 32
+    private const val PQ_C3 = 2392.0 / 4096 * 32
+
+    /** PQ code -> absolute luminance in cd/m² (0..10000). [oficial: SMPTE ST 2084] */
+    fun pqEotf(v: Double): Double {
+        val p = v.coerceIn(0.0, 1.0).pow(1 / PQ_M2)
+        return 10000.0 * (max(p - PQ_C1, 0.0) / (PQ_C2 - PQ_C3 * p)).pow(1 / PQ_M1)
+    }
+
+    /** cd/m² -> PQ code. */
+    fun pqInvEotf(nits: Double): Double {
+        val y = (nits / 10000.0).coerceIn(0.0, 1.0).pow(PQ_M1)
+        return ((PQ_C1 + PQ_C2 * y) / (1 + PQ_C3 * y)).pow(PQ_M2)
+    }
+
+    /**
+     * PQ scene anchoring: the BT.2408 18% grey card sits at 26 cd/m² (diffuse white 203), so
+     * scene linear = nits × 0.18 / 26. [oficial: ITU-R BT.2408; mapping choice: hipótese, D20]
+     */
+    const val PQ_NITS_PER_SCENE = 26.0 / 0.18
+
     fun hlgOetf(e: Double): Double {
         val x = max(e, 0.0)
         return if (x <= 1.0 / 12.0) sqrt(3.0 * x) else HLG_A * ln(12.0 * x - HLG_B) + HLG_C
