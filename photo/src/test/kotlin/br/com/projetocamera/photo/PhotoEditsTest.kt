@@ -40,3 +40,24 @@ class PhotoEditsTest {
         assertEquals(R.string.hist_many, m.id); assertEquals(listOf(2), m.args)
     }
 }
+
+class JpegFinishTest {
+    @Test fun exactSizeCropsToTheAspectThenResizes() {
+        val (crop, size) = JpegFinish.target(4000, 3000, ExportOptions(exactW = 1080, exactH = 1350))!!
+        assertEquals(1080 to 1350, size)
+        assertEquals(2400, crop.width); assertEquals(3000, crop.height); assertEquals(800, crop.left)
+    }
+
+    @Test fun longSideOnlyShrinks() {
+        assertEquals(2560 to 1920, JpegFinish.target(4000, 3000, ExportOptions(longSide = 2560))!!.second)
+        assertEquals(null, JpegFinish.target(2000, 1500, ExportOptions(longSide = 2560)))
+        assertEquals(null, JpegFinish.target(4000, 3000, ExportOptions()))
+    }
+
+    @Test fun presetsApplyOnlyOutputs() {
+        val s = DevelopSettings(ev = 1.0)
+        val r = PhotoExportPreset.BUILT_IN.first { it.id == "redes" }.applyTo(s)
+        assertEquals(1.0, r.ev, 0.0); assertEquals(true, r.outJpegP3); assertEquals(false, r.outTiffLog); assertEquals(1350, r.export.exactH)
+        assertEquals(true, PhotoExportPreset.BUILT_IN.first { it.id == "redes" }.matches(r))
+    }
+}

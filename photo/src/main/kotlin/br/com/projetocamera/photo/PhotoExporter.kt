@@ -116,14 +116,20 @@ class PhotoExporter(private val ctx: Context) {
             } else null
             if (acc != null) {
                 progress(0.9f, ctx.getString(R.string.dev_jpeg))
-                if (s.outJpegP3) created += writeJpeg("${base}_${stamp}.jpg", acc.sdr, null, rotation, s.flip) to meta(ItemType.FOTO_REVELADA, acc.w, acc.h, 8, true)
-                if (s.outUltraHdr) created += writeJpeg("${base}_${stamp}_hdr.jpg", acc.sdr, acc.gainmap(), rotation, s.flip) to meta(ItemType.FOTO_REVELADA, acc.w, acc.h, 8, true)
-                if (s.outJpegLog) created += writeJpeg("${base}_${stamp}_log.jpg", acc.log!!, null, rotation, s.flip) to meta(ItemType.FOTO_LOG, acc.w, acc.h, 8, false)
+                if (s.outJpegP3) created += writeJpeg("${base}_${stamp}.jpg", acc.sdr, null, rotation, s.flip, s.export) to meta(ItemType.FOTO_REVELADA, acc.w, acc.h, 8, true)
+                if (s.outUltraHdr) created += writeJpeg("${base}_${stamp}_hdr.jpg", acc.sdr, acc.gainmap(), rotation, s.flip, s.export) to meta(ItemType.FOTO_REVELADA, acc.w, acc.h, 8, true)
+                if (s.outJpegLog) created += writeJpeg("${base}_${stamp}_log.jpg", acc.log!!, null, rotation, s.flip, s.export.copy(watermark = "")) to meta(ItemType.FOTO_LOG, acc.w, acc.h, 8, false)
             }
             // ---------------- DNG copy
             if (s.outDngCopy && photo is LoadedPhoto.Raw && !job.sourceIsOurs) {
                 val u = create("${base}_${stamp}.dng", "image/x-adobe-dng")
                 ctx.contentResolver.openInputStream(job.source)!!.use { i -> ctx.contentResolver.openOutputStream(u)!!.use { o -> i.copyTo(o) } }
+                // P2.6: no location in what we save (the app itself never writes GPS)
+                if (s.export.stripLocation) runCatching {
+                    ctx.contentResolver.openFileDescriptor(u, "rw")!!.use { pfd ->
+                        java.io.FileOutputStream(pfd.fileDescriptor).channel.use { ch -> br.com.projetocamera.image.TiffEdit.stripGps(ch) }
+                    }
+                }.onFailure { ErrorLog.record("photo.gps", it) }
                 publish(u)
                 created += u to meta(ItemType.DNG, photo.width, photo.height, 16, false)
             }
@@ -239,7 +245,7 @@ class PhotoExporter(private val ctx: Context) {
         }
     }
 
-    private fun writeJpeg(name: String, bmp0: Bitmap, gainmap: Gainmap?, rotation: Int, flip: Boolean): Uri {
+    private fun writeJpeg(name: String, bmp0: Bitmap, gainmap: Gainmap?, rotation: Int, flip: Boolean, o: ExportOptions): Uri {
         var bmp = bmp0
         val turn = rotation != 0 || flip
         if (turn) bmp = Bitmap.createBitmap(bmp0, 0, 0, bmp0.width, bmp0.height, PhotoSource.displayMatrix(rotation, flip), true)
@@ -253,9 +259,12 @@ class PhotoExporter(private val ctx: Context) {
             if (bmp === bmp0) bmp = bmp0.copy(Bitmap.Config.ARGB_8888, true)
             bmp.gainmap = gm
         }
+        val fin = JpegFinish.apply(bmp, o)
         val u = create(name, "image/jpeg")
-        ctx.contentResolver.openOutputStream(u)!!.use { bmp.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+        // Bitmap.compress writes no EXIF at all: never a location (P2.6)
+        ctx.contentResolver.openOutputStream(u)!!.use { fin.compress(Bitmap.CompressFormat.JPEG, o.jpegQuality.coerceIn(50, 100), it) }
         publish(u)
+        if (fin !== bmp && fin !== bmp0) fin.recycle()
         if (bmp !== bmp0) bmp.recycle()
         return u
     }

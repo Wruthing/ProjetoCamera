@@ -106,6 +106,11 @@ private data class LookKey(val lookId: String, val intensity: Double, val adjust
 
 @OptIn(FlowPreview::class)
 class DevelopViewModel(app: Application) : AndroidViewModel(app) {
+    companion object {
+        /** frames drawn by the GL proxy since the process started (read by the emulator test, P2.1) */
+        val glFrames = java.util.concurrent.atomic.AtomicInteger()
+    }
+
     private val ctx get() = getApplication<Application>()
     val store = JsonStore(File(br.com.projetocamera.ui.Io.filesDir(app), "revelar.json"), DevelopSettings.serializer(), DevelopSettings())
     val settings: StateFlow<DevelopSettings> = store.state
@@ -256,6 +261,7 @@ class DevelopViewModel(app: Application) : AndroidViewModel(app) {
         val rot = (PhotoSource.orientationDegrees(p.orientation) + s.rotation * 90) % 360
         val b = bmp(px, st, rot, s.flip)
         _ui.update { it.copy(after = b, refining = true) }
+        glFrames.incrementAndGet()
     }
 
     /** Memory pressure (P1.5): the before / false-colour pictures not on screen are dropped and redrawn when shown. */
@@ -271,6 +277,13 @@ class DevelopViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun update(f: (DevelopSettings) -> DevelopSettings) = store.update(f)
+
+    // ---------------- export presets (P2.6)
+    val presets = JsonStore(File(br.com.projetocamera.ui.Io.filesDir(app), "predefinicoes_fotos.json"),
+        kotlinx.serialization.builtins.ListSerializer(PhotoExportPreset.serializer()), emptyList())
+    fun applyPreset(p: PhotoExportPreset) = update { p.applyTo(it) }
+    fun savePreset(nome: String) { if (nome.isNotBlank()) presets.update { it + PhotoExportPreset.from(nome.trim(), settings.value) } }
+    fun deletePreset(id: String) = presets.update { l -> l.filterNot { it.id == id } }
 
     /** Several files (batch): the first opens in the editor, the rest wait in [DevelopUi.batch]. */
     fun openMany(uris: List<Uri>) {

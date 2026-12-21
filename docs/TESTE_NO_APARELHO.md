@@ -66,6 +66,19 @@ Antes de começar:
 6. Abra 3 fotos de uma vez (lote) e toque em Salvar. As 3 devem ir para a fila de exportação.
 7. Se tiver uma foto **Ultra HDR** da câmera, abra: a linha deve dizer "Log real" e "Ultra HDR (SDR com mapa de ganho)", e as luzes fortes devem guardar detalhe na Foto Log.
 
+## 5b. Editor em tempo real (3 min)
+1. Abra uma foto de 50 MP. Arraste a Exposição devagar e depressa.
+2. **Esperado:**
+   - a foto acompanha o dedo sem engasgar;
+   - ao soltar, aparece "Refinando" por um instante e a foto fica um pouco mais nítida.
+3. Faça três mudanças, segure Desfazer (toque longo) e escolha o primeiro passo do histórico. Gire o celular: o histórico continua.
+4. Segure a foto: aparece o original. Toque duas vezes: vai para 100%. Toque duas vezes de novo: volta ao quadro.
+5. Com zoom, espere meio segundo: a área visível fica nítida (detalhe).
+6. Arraste a alça do painel para baixo: fica só um slider sobre a foto. Arraste para cima.
+7. Menu > Copiar ajustes. Abra outra foto, Menu > Colar ajustes, só Look.
+8. Saídas > "Redes (JPEG 1080×1350)". Exporte e confira o tamanho na Galeria.
+9. Saídas: escreva uma marca d'água. Exporte um JPEG e confira o texto no canto.
+
 ## 6. Foto de 200 MP (3 min)
 1. Fotos > abrir a foto de 200 MP.
 2. **Esperado:** a prévia aparece em poucos segundos, sem o app fechar.

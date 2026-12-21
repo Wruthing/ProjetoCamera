@@ -144,4 +144,37 @@
         <item quantity="one">Ajustes aplicados a %1$d foto do lote (cada uma mantém o seu balanço de branco)</item>
         <item quantity="other">Ajustes aplicados a %1$d fotos do lote (cada uma mantém o seu balanço de branco)</item>
     </plurals>
+    <string name="preset_master">Mestre (TIFF 16 bits Log)</string>
+    <string name="preset_share">Compartilhar (JPEG P3, borda 2560)</string>
+    <string name="preset_uhdr">Ultra HDR cheio</string>
+    <string name="preset_social">Redes (JPEG 1080×1350)</string>
+    <string name="preset_title">Predefinições</string>
+    <string name="preset_save">Salvar como predefinição</string>
+    <string name="preset_name">Nome da predefinição</string>
+    <string name="preset_delete">Apagar predefinição</string>
+    <string name="exp_size">Tamanho do JPEG</string>
+    <string name="exp_size_original">Original</string>
+    <string name="exp_size_exact">%1$d×%2$d</string>
+    <string name="exp_quality">Qualidade do JPEG</string>
+    <string name="exp_watermark">Marca d\'água (texto, opcional)</string>
+    <string name="exp_strip_location">Tirar a localização da cópia do DNG</string>
+    <string name="exp_no_location">O app nunca grava localização nos JPEG e TIFF que cria.</string>
+    <string name="dev_undo">Desfazer</string>
+    <string name="dev_redo">Refazer</string>
+    <string name="dev_history">Histórico</string>
+    <string name="dev_history_open">Abrir o histórico</string>
+    <string name="dev_more">Mais opções</string>
+    <string name="dev_copy">Copiar ajustes</string>
+    <string name="dev_refining">Refinando</string>
+    <string name="dev_clipping">Mostrar realces e sombras estourados</string>
+    <string name="dev_grey_reader">Ler cinza em Log</string>
+    <string name="dev_grey_reader_active">Toque num ponto para ler o Log</string>
+    <string name="dev_log_reading">Log %1$s%%</string>
+    <string name="dev_reset_done">Ajustes zerados</string>
+    <string name="dev_paste_title">Colar quais ajustes?</string>
+    <string name="dev_cancel">Cancelar</string>
+    <string name="dev_collapse">Recolher o painel</string>
+    <string name="dev_expand">Abrir o painel</string>
+    <string name="dev_scopes">Escopos</string>
+    <string name="dev_hold_original">Segure a foto para ver o original</string>
 </resources>

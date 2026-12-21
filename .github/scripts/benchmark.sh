@@ -5,12 +5,13 @@ set -u
   -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark \
   -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR,LOW-BATTERY,UNLOCKED
 s=$?
-for f in $(find baselineprofile/build/outputs -name "*benchmarkData.json"); do
+# the output folder has spaces ("test(AVD) - 15"): read the list line by line
+find baselineprofile/build/outputs -name "*benchmarkData.json" | while IFS= read -r f; do
   python3 - "$f" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
 for b in d.get("benchmarks", []):
-    print(b["name"], {k: v.get("median") for k, v in b.get("metrics", {}).items()})
+    print("BENCHMARK", b["name"], {k: v.get("median") for k, v in b.get("metrics", {}).items()})
 PY
 done
 exit $s

@@ -45,6 +45,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -98,16 +100,31 @@ fun DevelopScreen(vm: DevelopViewModel, onOpenGallery: () -> Unit) {
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { u: List<Uri> -> vm.openMany(u) }
     val samsung = rememberLauncherForActivityResult(OpenCameraFolder()) { u: List<Uri> -> vm.openMany(u) }
-    var tab by remember { mutableStateOf(0) }
+    var tab by rememberSaveable { mutableStateOf(0) }
     var queueOpen by remember { mutableStateOf(false) }
+    var historyOpen by remember { mutableStateOf(false) }
+    var pasteOpen by remember { mutableStateOf(false) }
+    var collapsed by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(ui.message) { ui.message?.let { snack.showSnackbar(it.resolve(ctx)); vm.clearMessage() } }
+    // "Zerar tudo" can be undone for 8 s (P2.3)
+    val resetMsg = stringResource(R.string.dev_reset_done); val undoLabel = stringResource(R.string.dev_undo)
+    LaunchedEffect(ui.resetUndo) {
+        if (ui.resetUndo == null) return@LaunchedEffect
+        val r = kotlinx.coroutines.withTimeoutOrNull(8_000) {
+            snack.showSnackbar(resetMsg, actionLabel = undoLabel, duration = androidx.compose.material3.SnackbarDuration.Indefinite)
+        }
+        if (r == null) snack.currentSnackbarData?.dismiss()
+        if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) vm.undoReset() else vm.clearResetUndo()
+    }
     val showMessages: (List<UiText>) -> Unit = { m -> scope.launch { m.forEach { snack.showSnackbar(it.resolve(ctx)) } } }
+    val openPicker = { picker.launch(arrayOf("image/*", "application/octet-stream")) }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val wide = maxWidth > maxHeight && maxWidth >= 600.dp
         val panelMax = maxHeight * 0.48f
-        val imageArea: @Composable (Modifier) -> Unit = { m -> PhotoArea(vm, ui, m, onImport = { picker.launch(arrayOf("image/*", "application/octet-stream")) }) }
+        val imageArea: @Composable (Modifier) -> Unit = { m -> PhotoArea(vm, ui, m, onImport = openPicker) }
         val tabs = listOf(R.string.dev_tab_light, R.string.dev_tab_look, R.string.dev_tab_luts, R.string.dev_tab_adjust, R.string.dev_tab_crop, R.string.dev_tab_out).map { stringResource(it) }
+        val changed = tabChanges(s, ui.kind == InputKind.DNG)
         val panels: @Composable (Int) -> Unit = { i ->
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(Spacing.l).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
                 when (i) {
@@ -121,92 +138,34 @@ fun DevelopScreen(vm: DevelopViewModel, onOpenGallery: () -> Unit) {
             }
         }
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onOpenGallery) { Icon(AppIcons.Gallery, stringResource(R.string.dev_open_gallery)) }
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.dev_title), style = MaterialTheme.typography.titleLarge)
-                    if (ui.name.isNotEmpty()) Text(ui.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                IconButton(onClick = { samsung.launch(arrayOf("image/*")) }) { Icon(AppIcons.Folder, stringResource(br.com.projetocamera.ui.R.string.log_import_photo)) }
-                IconButton(onClick = { queueOpen = true }) { Icon(AppIcons.Layers, stringResource(R.string.dev_queue)) }
-                Button(onClick = { picker.launch(arrayOf("image/*", "application/octet-stream")) }) { Text(stringResource(R.string.dev_import)) }
-            }
+            EditorTopBar(vm, ui, onGallery = onOpenGallery, onOpen = openPicker, onSamsung = { samsung.launch(arrayOf("image/*")) },
+                onQueue = { queueOpen = true }, onHistory = { historyOpen = true }, onPaste = { pasteOpen = true })
             if (wide) {
                 Row(Modifier.fillMaxSize()) {
                     imageArea(Modifier.weight(1.3f).fillMaxHeight())
                     Surface(Modifier.weight(1f).fillMaxHeight(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                        BottomSheetTabs(tabs, tab, { tab = it }) { panels(it) }
+                        BottomSheetTabs(tabs, tab, { tab = it }, changed = changed) { panels(it) }
                     }
                 }
             } else {
                 imageArea(Modifier.fillMaxWidth().weight(1f))
-                Surface(Modifier.fillMaxWidth().heightIn(max = panelMax), color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
-                    BottomSheetTabs(tabs, tab, { tab = it }) { panels(it) }
+                Surface(Modifier.fillMaxWidth().heightIn(max = panelMax).testTag("painel_fotos"), color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
+                    Column {
+                        PanelHandle(collapsed) { collapsed = it }
+                        if (collapsed) {
+                            // the photo takes the screen; only the slider in use stays (P2.5)
+                            Column(Modifier.padding(horizontal = Spacing.l).padding(bottom = Spacing.s).navigationBarsPadding()) { if (ui.source != null) CollapsedControl(vm, s, tab) }
+                        } else BottomSheetTabs(tabs, tab, { tab = it }, changed = changed) { panels(it) }
+                    }
                 }
             }
         }
         SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
     }
+    if (historyOpen) HistorySheet(ui, onJump = { vm.jumpTo(it) }, onDismiss = { historyOpen = false })
+    if (pasteOpen) PasteDialog(onPaste = vm::pasteAdjustments, onDismiss = { pasteOpen = false })
     if (queueOpen) {
         ModalBottomSheet(onDismissRequest = { queueOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { DevelopQueueList() }
-    }
-}
-
-@Composable
-private fun PhotoArea(vm: DevelopViewModel, ui: DevelopUi, modifier: Modifier, onImport: () -> Unit) {
-    Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
-        when {
-            ui.source == null -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLowest) {
-                EmptyState(stringResource(R.string.dev_empty_title), stringResource(R.string.dev_empty_body), icon = AppIcons.Aperture,
-                    actionLabel = stringResource(R.string.dev_import), onAction = onImport)
-            }
-            ui.after == null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                LoadingIndicator(Modifier.size(64.dp)); Text(stringResource(R.string.dev_loading), color = Color.White)
-            }
-            else -> {
-                val main = if (ui.showFalseColor) ui.falseColor ?: ui.after else ui.after
-                // pinch zoom (1x to 8x) and pan; double tap goes back to the whole picture
-                var zoom by remember(ui.source) { mutableFloatStateOf(1f) }
-                var pan by remember(ui.source) { mutableStateOf(Offset.Zero) }
-                val zoomState = rememberTransformableState { z, p, _ ->
-                    zoom = (zoom * z).coerceIn(1f, 8f)
-                    pan = if (zoom == 1f) Offset.Zero else pan + p
-                }
-                val zoomMod = Modifier.transformable(zoomState).pointerInput(ui.source) { detectTapGestures(onDoubleTap = { zoom = 1f; pan = Offset.Zero }) }
-                    .graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y }
-                val ratio = main.width.toFloat() / main.height.coerceAtLeast(1)
-                val tapMod = if (ui.eyedropper) Modifier.pointerInput(Unit) {
-                    detectTapGestures { o -> vm.pick(o.x / size.width, o.y / size.height) }
-                } else Modifier
-                if (ui.compare && ui.before != null) {
-                    BeforeAfterSplit(
-                        before = { Image(ui.before, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) },
-                        after = { Image(main, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) },
-                        modifier = Modifier.fillMaxSize().then(zoomMod),
-                        beforeLabel = stringResource(if (ui.beforeIsOriginal) R.string.dev_before_original else R.string.dev_before), afterLabel = stringResource(R.string.dev_after),
-                    )
-                } else {
-                    Box(Modifier.fillMaxSize().then(zoomMod), contentAlignment = Alignment.Center) {
-                        // the image node has exactly the picture's shape, so the eyedropper reads the right pixel
-                        Image(main, ui.name, Modifier.aspectRatio(ratio).then(tapMod), contentScale = ContentScale.Fit)
-                    }
-                }
-                Row(Modifier.align(Alignment.TopEnd).padding(Spacing.s), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    FilledTonalIconToggleButton(ui.compare, { vm.toggleCompare() }) { Icon(AppIcons.Compare, stringResource(R.string.dev_compare)) }
-                    FilledTonalIconToggleButton(ui.showFalseColor, { vm.toggleFalseColor() }) { Icon(AppIcons.Grid, stringResource(R.string.dev_false_color)) }
-                }
-                ui.histogram?.let { h ->
-                    val c = MaterialTheme.colorScheme.primary
-                    Canvas(Modifier.align(Alignment.BottomStart).padding(Spacing.s).width(128.dp).height(48.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.5f))) {
-                        val bw = size.width / h.size
-                        h.forEachIndexed { i, v -> drawRect(c, Offset(i * bw, size.height * (1 - v)), Size(bw, size.height * v)) }
-                    }
-                }
-                if (ui.eyedropper) Text(stringResource(R.string.dev_eyedropper_active), color = Color.White, modifier = Modifier.align(Alignment.TopStart).padding(Spacing.s)
-                    .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp)).padding(6.dp))
-            }
-        }
-        if (ui.rendering && ui.after != null) LinearWavyProgressIndicator(Modifier.fillMaxWidth().align(Alignment.BottomCenter))
     }
 }
 
@@ -247,6 +206,7 @@ private fun LightPanel(vm: DevelopViewModel, s: DevelopSettings, ui: DevelopUi) 
         LabeledSlider(stringResource(R.string.dev_tint), s.adjust.tint.toFloat(), { v -> vm.update { it.copy(adjust = it.adjust.copy(tint = v.toDouble())) } }, -0.02f..0.02f, s.adjust.tint.br(3), default = 0f)
         Text(stringResource(R.string.dev_eyedropper_raw_only), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+    ScopesSection(ui)
     LabeledSlider(stringResource(R.string.dev_sharpen), s.sharpen.toFloat(), { v -> vm.update { it.copy(sharpen = v.toDouble()) } }, 0f..1f, "${(s.sharpen * 100).roundToInt()}%", default = 0.2f)
     LabeledSlider(stringResource(R.string.dev_noise), s.noise.toFloat(), { v -> vm.update { it.copy(noise = v.toDouble()) } }, 0f..1f, "${(s.noise * 100).roundToInt()}%", default = 0.2f)
 }
@@ -340,6 +300,7 @@ private fun OutputPanel(vm: DevelopViewModel, s: DevelopSettings, ui: DevelopUi)
             Checkbox(v, { b -> vm.update { f(b)(it) } }); Text(stringResource(label), style = MaterialTheme.typography.bodyMedium)
         }
     }
+    ExportPresetsSection(vm, s)
     SectionCard(null) {
         check(R.string.dev_out_jpeg, s.outJpegP3) { b -> { copy(outJpegP3 = b) } }
         check(R.string.dev_out_uhdr, s.outUltraHdr) { b -> { copy(outUltraHdr = b) } }

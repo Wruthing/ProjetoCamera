@@ -1,6 +1,6 @@
 # STATUS
 
-*Atualizado: 21/12/2026, prompt v4, marco P1 (v2.2.0). O app não captura (D19).*
+*Atualizado: 21/12/2026, prompt v4, marco P2 (v2.3.0). O app não captura (D19).*
 
 **APK mais novo:** sempre na pré-release [`ultimo`](https://github.com/Wruthing/ProjetoCamera/releases/tag/ultimo), refeita pelo CI a cada push com todos os testes verdes (D21).
 
@@ -40,8 +40,29 @@ Legenda:
   - `fila.json` e "Retomar N itens?";
   - sobrevive a `am force-stop` **[testado no emulador do CI]**.
 
+- **Medido no emulador (P1):**
+  - 100 MP exportados sem `largeHeap`: memoryClass 192 MB, pico Java 103 MB, pico nativo 172 MB, 204 s no emulador;
+  - Baseline e Startup Profile gerados no emulador na 1ª tentativa, com 24.797 regras, e commitados pelo workflow.
+
+### P2. Editor de Fotos (v2.3.0)
+- **Prévia em GL com proxy:**
+  - paridade GL/CPU **[testado no emulador do CI]**;
+  - o slider de exposição em foto de 24 MP é desenhado pelo GL durante o arraste **[testado no emulador do CI]**;
+  - fluidez de 120 Hz **[precisa de teste no aparelho]**.
+- **Zoom com detalhe** da área visível na CPU **[precisa de teste no aparelho]**.
+- **Desfazer, refazer e histórico:**
+  - pilha, limite e serialização **[testado no CI]**;
+  - sobrevive à rotação **[testado no emulador do CI]**.
+- **Ponto nas abas alteradas, ícone de zerar e "Zerar tudo"** com desfazer por 8 s **[precisa de teste no aparelho]**.
+- **Copiar e colar por grupos e sincronizar com o lote:** a lógica é **[testado no CI]**; a tela, **[precisa de teste no aparelho]**.
+- **Gestos:**
+  - recolher e reabrir o painel **[testado no emulador do CI]**;
+  - segurar para ver o original, e toque duplo para ajustar ou 100% **[precisa de teste no aparelho]**.
+- **Predefinições de exportação, tamanho, qualidade, marca d'água e DNG sem GPS:** a lógica é **[testado no CI]**; o resultado nos arquivos, **[precisa de teste no aparelho]**.
+- **Escopos do Estúdio nas Fotos, recorte de realces e sombras, e conta-gotas de cinza em Log** **[precisa de teste no aparelho]**.
+
 ### Próximos marcos
-P2 (editor de Fotos, v2.3.0), P3 (Estúdio, v2.4.0), P4 (layout, v2.5.0), P5 (robustez, v2.6.0).
+P3 (Estúdio, v2.4.0), P4 (layout, v2.5.0), P5 (robustez, v2.6.0).
 
 ## Proteção da branch (passo a passo para o dono)
 No GitHub, no navegador:

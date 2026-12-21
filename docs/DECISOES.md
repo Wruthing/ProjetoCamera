@@ -474,6 +474,52 @@ O que se sabe **antes** da Sondagem:
   - `onTimeout` e a pausa térmica já existiam (D9, D17).
   - Limite [hipótese]: um vídeo aberto pelo seletor de documentos pode perder a permissão depois que o processo morre. Se a leitura falhar, o item é descartado e registrado no Diagnóstico.
 
+## D23. Editor de Fotos: prévia em GL, histórico e fluxo de trabalho (prompt v4 P2, 21/12/2026)
+
+**Decisões**
+- **Prévia em GL com proxy.**
+  - O proxy é a própria cena da prévia, com no máximo 2048 px no lado maior. É gerado uma vez por foto, em faixas, e de novo quando muda algo que só a CPU faz: balanço do DNG, nitidez, ruído, recuperação de realces, modo ou recorte.
+  - Ele vai em Samsung Log para uma textura RGBA32F (`NEAREST`, desenhada 1:1). O `OffscreenLook` (core-gl) o desenha num FBO, numa thread GL própria, com o mesmo `LookShader` do Estúdio e o LUT empilhado 33³.
+  - A exposição é o `uExposure` do shader: o slider não espera a CPU. Look, intensidade, ajustes e pilha só refazem o LUT 33³.
+  - A leitura volta para o `Image` de sempre (`glReadPixels`, com uma tabela que converte o código de tela em sRGB como `LookApplier.toSpace`). Assim o zoom, o antes/depois e o conta-gotas seguem iguais.
+  - A CPU continua sendo a fonte da verdade (D20): 250 ms depois do último movimento, a prévia fina da CPU substitui o quadro do GL, já com nitidez e redução de ruído. Enquanto isso aparece o selo "Refinando".
+  - O modo Direto não tem estágio Log e fica só na CPU. Se o GL falhar ao criar o contexto, tudo volta à CPU como antes.
+  - Teste de paridade no emulador (GLES por software): 3 imagens sintéticas, gama 2,2 e 2,4, ΔE Oklab×100 médio < 0,3 [testado no emulador do CI; os números ficam no log].
+- **Zoom com detalhe.**
+  - Com zoom de 1,5× ou mais, parado por 400 ms, a área visível é renderizada na CPU com até 2048 px, chegando a 100% quando o recorte é pequeno, e posta sobre o proxy.
+  - DNG: recorte do revelador, com origem par para manter o Bayer. JPEG/HEIC: `decodeRegion`. TIFF: só as faixas e colunas da área.
+  - Qualquer ajuste descarta o detalhe, que volta quando o zoom para de novo.
+- **Desfazer e refazer.**
+  - `EditHistory` (core-ui, genérico, também para o Estúdio no P3) guarda parâmetros, nunca pixels, com no máximo 100 passos.
+  - Um passo nasce quando os controles ficam parados por 0,5 s. Um gesto de slider vira um passo, e o mesmo vale para look, LUT, recorte, espelho e modo. Isso evita espalhar `onValueChangeFinished` por todos os controles, mas o `LabeledSlider` agora o expõe para quem precisar.
+  - Os nomes vêm de `EditLabels` ("Exposição +0,3 EV", "Look CORINGA 70%"; vários de uma vez = "N ajustes").
+  - Toque longo em Desfazer abre o histórico, e tocar num passo pula para ele.
+  - O histórico vive no ViewModel, então sobrevive à rotação. Abrir outra foto o zera; no lote, cada foto tem o seu.
+  - Ele não sobrevive à morte do processo [decisão: as saídas ficam em `fila.json`, o histórico não].
+  - As saídas (JPEG, TIFF, predefinição) não entram no histórico: são escolhas de entrega, não edição.
+- **Indicador e reset.**
+  - Um ponto aparece na aba que tem algo fora do padrão. Cada slider alterado mostra um ícone de zerar (o toque duplo continua valendo).
+  - "Zerar tudo" fica no menu e pode ser desfeito por 8 s pela snackbar.
+- **Copiar e colar.**
+  - Os grupos são: exposição, balanço, look, pilha, ajustes, detalhe, modo e geometria. Já vêm marcados look, pilha, ajustes e exposição.
+  - A área de cópia vale para o processo inteiro.
+  - "Sincronizar com o lote" aplica tudo menos o balanço de branco de cada foto. No lote, cada foto agora guarda os seus ajustes, e a exportação usa os de cada uma.
+- **Gestos.**
+  - Segurar a foto por 250 ms mostra o original (SDR) ou o Log (DNG/Ultra HDR).
+  - Toque duplo alterna entre ajustar ao quadro e 100% no ponto tocado.
+  - Arrastar a alça do painel para baixo recolhe o painel. Recolhido, sobre a foto fica só o slider principal da última aba usada (exposição, intensidade ou saturação). Arrastar para cima reabre.
+  - Os gestos também existem como ações de acessibilidade.
+- **Predefinições de exportação.**
+  - Mestre (TIFF 16 Log + cópia do DNG), Compartilhar (JPEG P3, lado maior 2560), Ultra HDR cheio e Redes (JPEG 1080×1350, recorte central e qualidade 92), mais as do dono, em `predefinicoes_fotos.json`.
+  - Opções: lado maior, tamanho exato, qualidade do JPEG e marca d'água de texto (canto inferior direito, 2,8% do lado menor).
+  - O mapa de ganho do Ultra HDR acompanha o recorte e a escala.
+  - Os TIFF ficam sempre em resolução total.
+  - **Localização:** o app nunca grava GPS (o `Bitmap.compress` não escreve EXIF, e os TIFF só têm as tags do app). A cópia do DNG perde o bloco GPS por padrão (`TiffEdit.stripGps`), que zera as entradas e as coordenadas fora delas.
+- **Escopos e leitura.**
+  - As Fotos usam o mesmo `ScopeData`/`ScopesView` do Estúdio: histograma em stops, forma de onda e recorte do sinal. O cálculo é na CPU, a cada prévia fina.
+  - Recorte de realces e sombras, opcional: vermelho onde um canal chega a 254 e azul onde os três ficam em 1 ou menos.
+  - O conta-gotas de cinza lê o Log em porcentagem (média de 3×3), para qualquer entrada.
+
 ## Matriz de viabilidade (fim da Fase 0)
 
 Legenda: **P** = público/documentado; **L** = limitado ou dependente do aparelho (a Sondagem decide); **I** = impossível para terceiros sem engenharia reversa. Esforço e ganho de 1 (baixo) a 3 (alto).
