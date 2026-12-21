@@ -10,6 +10,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -63,9 +65,18 @@ class PhotoEditorTest {
 
     @Test fun liveExposureHistoryAndPanel() {
         compose.waitUntil(20_000) { compose.onAllNodes(hasText(str(R.string.home_tagline))).fetchSemanticsNodes().isNotEmpty() }
+        val t0 = System.currentTimeMillis()
         Incoming.offer(IncomingKind.PHOTO, listOf(photo24mp()))
-        // the editor opens and finishes the first (CPU) preview
-        compose.waitUntil(60_000) { compose.onAllNodes(hasContentDescription(str(br.com.projetocamera.photo.R.string.dev_compare))).fetchSemanticsNodes().isNotEmpty() }
+        // the editor opens and finishes the first preview (a 24 MP JPEG decoded in bands on a software emulator)
+        try {
+            compose.waitUntil(180_000) { compose.onAllNodes(hasContentDescription(str(br.com.projetocamera.photo.R.string.dev_compare))).fetchSemanticsNodes().isNotEmpty() }
+        } catch (e: Throwable) {
+            runCatching { compose.onRoot().printToLog("ProjetoCameraTest") }
+            android.util.Log.e("ProjetoCameraTest", "editor não abriu em 180 s; erros: ${br.com.projetocamera.ui.ErrorLog.recent(10)}")
+            Shots.take("falha_editor_24mp")
+            throw e
+        }
+        android.util.Log.i("ProjetoCameraTest", "foto 24 MP aberta no editor em ${System.currentTimeMillis() - t0} ms")
         compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription(str(br.com.projetocamera.photo.R.string.dev_ev)) and SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).fetchSemanticsNodes().isNotEmpty() }
         Shots.take("10_fotos_editor")
 

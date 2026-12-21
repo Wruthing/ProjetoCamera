@@ -339,7 +339,9 @@ class DevelopViewModel(app: Application) : AndroidViewModel(app) {
                     // the proxy: at most 2048 px on the long side (P2.1)
                     val scale = PhotoSource.previewScale(p, 2048)
                     val parts = ArrayList<SceneStrip>()
-                    PhotoSource.scene(ctx, p, s, scale) { parts += it }
+                    // a newer request cancels this one: stop at the next band instead of finishing the photo
+                    val job = coroutineContext[Job]
+                    PhotoSource.scene(ctx, p, s, scale) { if (job?.isActive == false) throw kotlinx.coroutines.CancellationException(); parts += it }
                     merge(parts)
                 }
             }.onFailure { ErrorLog.record("develop.scene", it) }.getOrNull()
