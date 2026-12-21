@@ -36,6 +36,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Slider
@@ -158,6 +162,8 @@ fun LabeledSlider(
     default: Float = range.start.coerceAtLeast(0f).coerceAtMost(range.endInclusive),
     enabled: Boolean = true,
     steps: Int = 0,
+    /** the finger left the slider (or a reset): one history step (v4 P2.2) */
+    onValueChangeFinished: () -> Unit = {},
 ) {
     val view = LocalView.current
     var last by remember { mutableFloatStateOf(value) }
@@ -165,12 +171,19 @@ fun LabeledSlider(
     Column(
         modifier
             .fillMaxWidth()
-            .pointerInput(default, enabled) { detectTapGestures(onDoubleTap = { if (enabled) { onValueChange(default); tick() } }) }
+            .pointerInput(default, enabled) { detectTapGestures(onDoubleTap = { if (enabled) { onValueChange(default); onValueChangeFinished(); tick() } }) }
             .semantics(mergeDescendants = false) { stateDescription = valueText },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
             Text(valueText, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            // visible reset when the value differs from its default (P2.3); double tap still works
+            if (enabled && kotlin.math.abs(value - default) > 1e-6f) {
+                val desc = stringResource(R.string.ui_reset_x, label)
+                IconButton(onClick = { onValueChange(default); onValueChangeFinished(); tick() }, modifier = Modifier.size(40.dp)) {
+                    Icon(AppIcons.Undo, desc, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
         Slider(
             value = value.coerceIn(range),
@@ -184,6 +197,7 @@ fun LabeledSlider(
             valueRange = range,
             steps = steps,
             enabled = enabled,
+            onValueChangeFinished = onValueChangeFinished,
             modifier = Modifier.semantics { contentDescription = label },
         )
     }
@@ -225,10 +239,23 @@ fun SectionCard(
 
 /** Tabs + animated content, used inside bottom sheets (Studio, Develop). */
 @Composable
-fun BottomSheetTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, content: @Composable (Int) -> Unit) {
+fun BottomSheetTabs(
+    tabs: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier,
+    /** a dot on the tabs whose controls differ from their defaults (P2.3) */
+    changed: List<Boolean> = emptyList(),
+    content: @Composable (Int) -> Unit,
+) {
     Column(modifier) {
+        val changedDesc = stringResource(R.string.ui_tab_changed)
         PrimaryScrollableTabRow(selectedTabIndex = selected, edgePadding = Spacing.l, containerColor = Color.Transparent) {
-            tabs.forEachIndexed { i, t -> Tab(selected = i == selected, onClick = { onSelect(i) }, text = { Text(t, maxLines = 1) }) }
+            tabs.forEachIndexed { i, t ->
+                val dot = changed.getOrElse(i) { false }
+                Tab(selected = i == selected, onClick = { onSelect(i) },
+                    modifier = if (dot) Modifier.semantics { stateDescription = changedDesc } else Modifier,
+                    text = {
+                        BadgedBox(badge = { if (dot) Badge(Modifier.size(6.dp)) }) { Text(t, maxLines = 1) }
+                    })
+            }
         }
         AnimatedContent(selected, label = "tabs") { content(it) }
     }

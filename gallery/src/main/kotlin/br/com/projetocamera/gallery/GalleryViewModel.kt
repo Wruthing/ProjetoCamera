@@ -42,7 +42,7 @@ data class GalleryUi(
 
 class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     private val ctx get() = getApplication<Application>()
-    val store = JsonStore(File(app.filesDir, "galeria_prefs.json"), GalleryPrefs.serializer(), GalleryPrefs())
+    val store = JsonStore(File(br.com.projetocamera.ui.Io.filesDir(app), "galeria_prefs.json"), GalleryPrefs.serializer(), GalleryPrefs())
     private val _ui = MutableStateFlow(GalleryUi())
     val ui: StateFlow<GalleryUi> = _ui
 

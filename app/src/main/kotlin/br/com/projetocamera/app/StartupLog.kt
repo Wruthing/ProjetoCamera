@@ -18,9 +18,9 @@ object StartupLog {
         if (recorded) return
         recorded = true
         val ms = SystemClock.uptimeMillis() - Process.getStartUptimeMillis()
-        val f = File(ctx.filesDir, "partida.txt")
         Io.writer.execute {
             runCatching {
+                val f = File(Io.filesDir(ctx), "partida.txt")
                 val old = if (f.exists()) f.readLines() else emptyList()
                 f.writeText((old + "${System.currentTimeMillis()} $ms").takeLast(10).joinToString("\n") + "\n")
             }

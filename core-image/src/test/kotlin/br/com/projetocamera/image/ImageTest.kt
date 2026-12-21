@@ -392,3 +392,37 @@ class StripsTest {
         for (i in c.indices) assertEquals(c[i], d[i], 0f)
     }
 }
+
+class TiffEditTest {
+    /** A small TIFF whose IFD0 points to a GPS IFD with a latitude stored outside the entry. */
+    private fun tiffWithGps(f: java.io.File) {
+        val bb = java.nio.ByteBuffer.allocate(200).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        bb.put('I'.code.toByte()); bb.put('I'.code.toByte()); bb.putShort(42); bb.putInt(8)
+        // IFD0 at 8: 2 entries (width, GPS pointer)
+        bb.position(8); bb.putShort(2)
+        bb.putShort(256); bb.putShort(3); bb.putInt(1); bb.putInt(4)
+        bb.putShort(34853.toShort()); bb.putShort(4); bb.putInt(1); bb.putInt(40)
+        bb.putInt(0)
+        // GPS IFD at 40: LatitudeRef "S", Latitude 3 rationals at 80
+        bb.position(40); bb.putShort(2)
+        bb.putShort(1); bb.putShort(2); bb.putInt(2); bb.put('S'.code.toByte()); bb.put(0); bb.putShort(0)
+        bb.putShort(2); bb.putShort(5); bb.putInt(3); bb.putInt(80)
+        bb.putInt(0)
+        bb.position(80); for (v in intArrayOf(23, 1, 33, 1, 4500, 100)) bb.putInt(v)
+        f.writeBytes(bb.array())
+    }
+
+    @Test fun stripGpsZeroesTheLocationOnly() {
+        val f = Fixtures.tmp("gps.tif"); tiffWithGps(f)
+        Fixtures.rw(f).use { ch -> assertTrue(TiffEdit.stripGps(ch)) }
+        val b = f.readBytes()
+        // GPS IFD now empty and the coordinates gone
+        assertEquals(0, (b[40].toInt() and 0xff) or ((b[41].toInt() and 0xff) shl 8))
+        for (i in 80 until 104) assertEquals(0, b[i].toInt(), "byte $i")
+        // IFD0 untouched (width tag still there)
+        assertEquals(256, (b[10].toInt() and 0xff) or ((b[11].toInt() and 0xff) shl 8))
+        // a TIFF without GPS is left alone
+        val g = Fixtures.tmp("semgps.tif"); g.writeBytes(b.copyOf().also { it[22] = 0; it[23] = 0 /* tag 34853 -> 0 */ })
+        Fixtures.rw(g).use { ch -> assertTrue(!TiffEdit.stripGps(ch)) }
+    }
+}

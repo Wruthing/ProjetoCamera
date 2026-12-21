@@ -83,4 +83,6 @@
     <string name="log_import_last">Importar o último vídeo gravado</string>
     <string name="log_no_camera_app">Nenhum app de câmera respondeu.</string>
     <string name="log_import_photo">Importar a última foto da Samsung</string>
+    <string name="ui_reset_x">Zerar %1$s</string>
+    <string name="ui_tab_changed">alterado</string>
 </resources>

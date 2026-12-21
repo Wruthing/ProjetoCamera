@@ -35,8 +35,8 @@ class App : Application() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             runCatching {
                 ErrorLog.init(this@App)
-                val dir = filesDir
-                Io.preload(File(dir, "estudio.json"), File(dir, "revelar.json"), File(dir, "galeria_prefs.json"))
+                val dir = Io.filesDir(this@App)
+                Io.preload(this@App, "estudio.json", "revelar.json", "galeria_prefs.json")
                 br.com.projetocamera.ui.luts.LutRepo.init(this@App)
                 br.com.projetocamera.gallery.MediaRegistry.init(this@App)
                 br.com.projetocamera.ui.QueueFile.init(this@App)

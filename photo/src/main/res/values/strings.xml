@@ -107,4 +107,41 @@
         <item quantity="one">%1$d foto na fila de exportação</item>
         <item quantity="other">%1$d fotos na fila de exportação</item>
     </plurals>
+    <string name="grp_exposure">Exposição</string>
+    <string name="grp_wb">Balanço de branco</string>
+    <string name="grp_look">Look e intensidade</string>
+    <string name="grp_stack">Pilha de LUTs</string>
+    <string name="grp_adjust">Ajustes de cor</string>
+    <string name="grp_detail">Nitidez e ruído</string>
+    <string name="grp_mode">Modo e realces</string>
+    <string name="grp_geometry">Recorte, giro e espelho</string>
+    <string name="hist_open">Foto aberta</string>
+    <string name="hist_ev">Exposição %1$s EV</string>
+    <string name="hist_wb">Balanço de branco</string>
+    <string name="hist_look">Look %1$s %2$d%%</string>
+    <string name="hist_gamma">Gama %1$s</string>
+    <string name="hist_luts">Pilha de LUTs (%1$d)</string>
+    <string name="hist_adjust">Ajustes de cor</string>
+    <string name="hist_adj_sat">Saturação %1$s</string>
+    <string name="hist_adj_contrast">Contraste %1$s</string>
+    <string name="hist_temp">Temperatura %1$s K</string>
+    <string name="hist_tint">Tint %1$s</string>
+    <string name="hist_sharpen">Nitidez %1$d%%</string>
+    <string name="hist_noise">Redução de ruído %1$d%%</string>
+    <string name="hist_crop">Recorte</string>
+    <string name="hist_rotate">Girar 90°</string>
+    <string name="hist_flip">Espelhar</string>
+    <string name="hist_mode_direct">Modo Direto</string>
+    <string name="hist_mode_log">Modo Log + LUT</string>
+    <string name="hist_recover">Recuperar realces %1$d%%</string>
+    <string name="hist_many">%1$d ajustes</string>
+    <string name="hist_other">Ajuste</string>
+    <string name="hist_reset_all">Zerar tudo</string>
+    <string name="hist_paste">Colar ajustes</string>
+    <string name="hist_sync">Sincronizar com o lote</string>
+    <string name="dev_copied">Ajustes copiados</string>
+    <plurals name="dev_synced">
+        <item quantity="one">Ajustes aplicados a %1$d foto do lote (cada uma mantém o seu balanço de branco)</item>
+        <item quantity="other">Ajustes aplicados a %1$d fotos do lote (cada uma mantém o seu balanço de branco)</item>
+    </plurals>
 </resources>

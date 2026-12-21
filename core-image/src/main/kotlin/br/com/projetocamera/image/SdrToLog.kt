@@ -184,7 +184,7 @@ class GainmapData(
  * file) is linearized and lifted by the gain map, so SDR diffuse white stays at 1.0 and the
  * highlights the camera kept go above it (real range, not a guess). [oficial: Gainmap; medido no CI com mapa sintético]
  */
-fun fromArgbHdr(px: IntArray, width: Int, rows: Int, y0: Int, imageW: Int, imageH: Int, p3: Boolean, ev: Double, gm: GainmapData): SceneStrip {
+fun fromArgbHdr(px: IntArray, width: Int, rows: Int, y0: Int, imageW: Int, imageH: Int, p3: Boolean, ev: Double, gm: GainmapData, x0: Int = 0): SceneStrip {
     val m = SdrToLog.matrixTo2020(p3).toList().flatten()
     val k = 2.0.pow(ev).toFloat()
     val lut = FloatArray(256) { ColorMath.srgbEotf(it / 255.0).toFloat() }
@@ -193,7 +193,7 @@ fun fromArgbHdr(px: IntArray, width: Int, rows: Int, y0: Int, imageW: Int, image
         val v = (y0 + r + 0.5f) / imageH
         for (x in 0 until width) {
             val i = r * width + x
-            val c = px[i]; val u = (x + 0.5f) / imageW
+            val c = px[i]; val u = (x0 + x + 0.5f) / imageW
             val rr = gm.hdr(lut[(c shr 16) and 0xff], u, v, 0) * k
             val gg = gm.hdr(lut[(c shr 8) and 0xff], u, v, 1) * k
             val bb = gm.hdr(lut[c and 0xff], u, v, 2) * k

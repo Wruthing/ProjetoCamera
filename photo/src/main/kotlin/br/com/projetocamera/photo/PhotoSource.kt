@@ -72,6 +72,23 @@ data class DevelopSettings(
     val recover: Double? = null,
     /** horizontal mirror of the displayed picture, after the rotation */
     val flip: Boolean = false,
+    /** size, quality, watermark and metadata of the exported JPEGs (P2.6) */
+    val export: ExportOptions = ExportOptions(),
+)
+
+/** How the JPEG / Ultra HDR outputs are finished (v4 P2.6, D23). TIFFs always keep the full size. */
+@Serializable
+data class ExportOptions(
+    /** longest side in pixels; null = original (up to the 64 MP JPEG limit) */
+    val longSide: Int? = null,
+    /** exact size (e.g. 1080 × 1350 for social networks): centred crop to this aspect, then resize */
+    val exactW: Int? = null,
+    val exactH: Int? = null,
+    val jpegQuality: Int = 95,
+    /** optional text drawn in the bottom-right corner; empty = none */
+    val watermark: String = "",
+    /** the DNG copy loses its GPS block; the app itself never writes location */
+    val stripLocation: Boolean = true,
 )
 
 /** An opened input. Scene-linear BT.2020 strips come from [scene]. */
@@ -247,6 +264,59 @@ object PhotoSource {
                 } finally { dec.recycle() }
             }
         }
+    }
+
+    /**
+     * Zoom detail (v4 P2.1): only [region] (file pixels; raw sensor coordinates for DNG) at 1:[scale],
+     * as one strip. null when the format has no region access (the proxy stays on screen).
+     */
+    fun sceneRegion(ctx: Context, p: LoadedPhoto, s: DevelopSettings, region: br.com.projetocamera.image.CropRect, scale: Int): SceneStrip? {
+        val w = region.width / scale; val h = region.height / scale
+        if (w < 2 || h < 2) return null
+        return when (p) {
+            is LoadedPhoto.Raw -> {
+                val parts = ArrayList<SceneStrip>()
+                RawDeveloper(p.raw, devParams(p, s).copy(crop = region)).develop(scale) { parts += it }
+                mergeStrips(parts)
+            }
+            is LoadedPhoto.Display -> {
+                val space = ColorSpace.get(if (p.p3) ColorSpace.Named.DISPLAY_P3 else ColorSpace.Named.SRGB)
+                val dec = ctx.contentResolver.openInputStream(p.uri)?.use { runCatching { BitmapRegionDecoder.newInstance(it) }.getOrNull() } ?: return null
+                try {
+                    val opts = BitmapFactory.Options().apply { inSampleSize = scale; inPreferredConfig = Bitmap.Config.ARGB_8888; inPreferredColorSpace = space }
+                    val b = dec.decodeRegion(Rect(region.x, region.y, region.x + region.width, region.y + region.height), opts)
+                    val px = IntArray(b.width * b.height); b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
+                    val gm = p.gainmap
+                    val st = if (gm != null) fromArgbHdr(px, b.width, b.height, region.y / scale, p.width / scale, p.height / scale, p.p3, s.ev, gm, region.x / scale)
+                    else SdrToLog.fromArgb(px, b.width, b.height, 0, p.p3, s.ev, p.recover(s))
+                    b.recycle()
+                    SceneStrip(0, st.rows, st.width, st.rgb)
+                } finally { dec.recycle() }
+            }
+            is LoadedPhoto.TiffRgb, is LoadedPhoto.LogTiff -> {
+                val spp = (p as? LoadedPhoto.TiffRgb)?.spp ?: 3
+                val (ch, close) = channel(ctx, p.uri)
+                try {
+                    val t = TiffReader(ch); val ifd = t.ifds.first()
+                    val src = t.readRows(ifd, region.y, region.height)
+                    val sub = ShortArray(w * h * 3)
+                    for (r in 0 until h) for (x in 0 until w) for (c in 0..2) sub[(r * w + x) * 3 + c] = src[((r * scale) * p.width + region.x + x * scale) * spp + c]
+                    if (p is LoadedPhoto.TiffRgb) SdrToLog.fromTiffRgb(sub, 3, p.bits, w, h, 0, s.ev, p.recover(s)) else DisplayInput.fromLog16(sub, w, h, 0, s.ev)
+                } finally { close() }
+            }
+        }
+    }
+
+    fun mergeStrips(parts: List<SceneStrip>): SceneStrip {
+        val w = parts.maxOf { it.width }
+        val h = parts.sumOf { it.rows }
+        val out = FloatArray(w * h * 3)
+        var y = 0
+        for (p in parts) {
+            for (r in 0 until p.rows) System.arraycopy(p.rgb, r * p.width * 3, out, (y + r) * w * 3, minOf(p.width, w) * 3)
+            y += p.rows
+        }
+        return SceneStrip(0, h, w, out)
     }
 
     /**

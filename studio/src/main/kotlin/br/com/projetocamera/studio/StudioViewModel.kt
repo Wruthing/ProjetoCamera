@@ -98,7 +98,7 @@ private data class LutKey(val lookId: String, val adjust: LookAdjust, val gamma:
 @OptIn(FlowPreview::class)
 class StudioViewModel(app: Application) : AndroidViewModel(app) {
     private val ctx get() = getApplication<Application>()
-    val store = JsonStore(File(app.filesDir, "estudio.json"), StudioPrefs.serializer(), StudioPrefs())
+    val store = JsonStore(File(br.com.projetocamera.ui.Io.filesDir(app), "estudio.json"), StudioPrefs.serializer(), StudioPrefs())
     val prefs: StateFlow<StudioPrefs> = store.state
 
     private val _ui = MutableStateFlow(StudioUi())

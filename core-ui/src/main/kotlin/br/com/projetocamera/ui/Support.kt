@@ -53,15 +53,25 @@ object Io {
     val writer: ExecutorService = Executors.newSingleThreadExecutor { r -> Thread(r, "io-gravacao").apply { isDaemon = true } }
     private const val NONE = "\u0000sem-arquivo"
     private val preloaded = ConcurrentHashMap<String, String>()
+    @Volatile private var filesDirCache: File? = null
 
-    /** Reads these files now (call it off the main thread). */
-    fun preload(vararg files: File) { for (f in files) preloaded[f.path] = runCatching { if (f.exists()) f.readText() else NONE }.getOrDefault(NONE) }
+    /** filesDir without touching the disk on the caller's thread (getFilesDir stats/creates it). */
+    fun filesDir(ctx: Context): File = filesDirCache ?: ctx.filesDir.also { filesDirCache = it }
 
-    /** Text of [f]: the preloaded copy when there is one (used once), else read now. */
+    /** Reads these files now (call it off the main thread) and resolves filesDir once. */
+    fun preload(ctx: Context, vararg names: String) {
+        val dir = filesDir(ctx)
+        for (n in names) { val f = File(dir, n); preloaded[f.path] = runCatching { if (f.exists()) f.readText() else NONE }.getOrDefault(NONE) }
+    }
+
+    /** Text of [f]: the cached copy (kept current by [remember]) when there is one, else read now. */
     fun readText(f: File): String? {
-        preloaded.remove(f.path)?.let { return it.takeIf { t -> t != NONE } }
+        preloaded[f.path]?.let { return it.takeIf { t -> t != NONE } }
         return if (f.exists()) f.readText() else null
     }
+
+    /** Keeps the cached copy of a preloaded file equal to what was just written. */
+    fun remember(f: File, text: String) { if (preloaded.containsKey(f.path)) preloaded[f.path] = text }
 
     /** Waits until every queued write reached the disk (tests, process shutdown). */
     fun flush() { writer.submit {}.get() }
@@ -90,7 +100,9 @@ class JsonStore<T>(private val file: File, private val serializer: KSerializer<T
             runCatching {
                 file.parentFile?.mkdirs()
                 val tmp = File(file.parentFile, file.name + ".tmp")
-                tmp.writeText(AppJson.encodeToString(serializer, _state.value))
+                val text = AppJson.encodeToString(serializer, _state.value)
+                Io.remember(file, text)
+                tmp.writeText(text)
                 if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
             }.onFailure { ErrorLog.record("JsonStore ${file.name}", it) }
         }
