@@ -83,7 +83,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @Composable
-fun DevelopScreen(vm: DevelopViewModel, onBack: () -> Unit) {
+fun DevelopScreen(vm: DevelopViewModel, onOpenGallery: () -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val s by vm.settings.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
@@ -114,7 +114,7 @@ fun DevelopScreen(vm: DevelopViewModel, onBack: () -> Unit) {
         }
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(AppIcons.Back, stringResource(R.string.cap_back)) }
+                IconButton(onClick = onOpenGallery) { Icon(AppIcons.Gallery, stringResource(R.string.dev_open_gallery)) }
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.dev_title), style = MaterialTheme.typography.titleLarge)
                     if (ui.name.isNotEmpty()) Text(ui.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

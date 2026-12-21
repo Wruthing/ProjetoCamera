@@ -24,7 +24,8 @@ kotlin {
 }
 
 dependencies {
-    api(project(":core-capture"))
+    api(project(":gallery"))
+    api(project(":probe"))
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
 }

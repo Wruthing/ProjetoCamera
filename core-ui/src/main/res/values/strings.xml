@@ -74,4 +74,13 @@
     <string name="lut_import_none">Nenhum .cube encontrado.</string>
     <string name="preset_imported">Preset %1$s importado</string>
     <string name="preset_import_failed">Não consegui ler o preset: %1$s</string>
+
+
+    <string name="log_title">Gravar em Samsung Log</string>
+    <string name="log_button">Gravar em Samsung Log</string>
+    <string name="log_steps">1. Na câmera da Samsung, vá em Mais e depois Pro Vídeo.\n2. Toque em Log nas opções rápidas (ou ative em Configurações, Formato de vídeo, Log, para usar no modo Vídeo).\n3. Trave o balanço de branco em Kelvin, cinza no verde da falsa cor, zebra em 95%.\n4. Grave e volte aqui. Use Importar o último vídeo gravado.\n\nPor que não gravamos Log aqui: a Samsung não publica API para isso (docs/DECISOES.md, D3).</string>
+    <string name="log_open_samsung">Abrir a câmera da Samsung</string>
+    <string name="log_import_last">Importar o último vídeo gravado</string>
+    <string name="log_no_camera_app">Nenhum app de câmera respondeu.</string>
+    <string name="log_import_photo">Importar a última foto da Samsung</string>
 </resources>

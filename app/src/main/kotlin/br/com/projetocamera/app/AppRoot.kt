@@ -44,8 +44,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import br.com.projetocamera.probe.CapabilityStore
-import br.com.projetocamera.probe.ProbeRunner
 import br.com.projetocamera.probe.ProbeScreen
 import br.com.projetocamera.studio.StudioScreen
 import br.com.projetocamera.ui.AppIcons
@@ -59,16 +57,13 @@ private data class Tab(val route: Any, val label: Int, val icon: ImageVector)
 
 private val TABS = listOf(
     Tab(StudioRoute, R.string.nav_studio, AppIcons.Movie),
-    Tab(PhotoRoute, R.string.nav_photo, AppIcons.Camera),
-    Tab(CameraRoute, R.string.nav_camera, AppIcons.Videocam),
+    Tab(PhotoRoute, R.string.nav_photo, AppIcons.Aperture),
     Tab(GalleryRoute, R.string.nav_gallery, AppIcons.Gallery),
     Tab(MoreRoute, R.string.nav_more, AppIcons.More),
 )
 
-val NEEDED_PERMISSIONS = arrayOf(
-    Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS,
-    Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_IMAGES,
-)
+/** Asked once, after the tutorial: notifications (export progress) and media (older app files). */
+val FIRST_PERMISSIONS = arrayOf(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_IMAGES)
 
 @Composable
 fun AppRoot(activity: MainActivity) {
@@ -77,8 +72,7 @@ fun AppRoot(activity: MainActivity) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val dest = entry?.destination
-    val immersive = dest?.hasRoute(PhotoRoute::class) == true || dest?.hasRoute(CameraRoute::class) == true
-    val darkOnly = immersive || dest?.hasRoute(StudioRoute::class) == true
+    val darkOnly = dest?.hasRoute(StudioRoute::class) == true || dest?.hasRoute(PhotoRoute::class) == true
     val incoming by Incoming.state.collectAsStateWithLifecycle()
     val unknown by activity.unknownIncoming.collectAsStateWithLifecycle()
     val snack = remember { SnackbarHostState() }
@@ -98,21 +92,23 @@ fun AppRoot(activity: MainActivity) {
     }
 
     var crash by remember { mutableStateOf(CrashReporter.pending(ctx)) }
-    var firstRun by remember { mutableStateOf(CapabilityStore.load(ctx) == null && !appPrefs.probeOffered) }
 
     ProjetoCameraTheme(mode = if (darkOnly) ThemeMode.DARK else ThemeMode.SYSTEM, dynamic = appPrefs.dynamicColor && !darkOnly) {
-        if (firstRun) {
-            FirstRunProbe(onDone = { firstRun = false; app.prefs.update { it.copy(probeOffered = true) } })
-            return@ProjetoCameraTheme
-        }
         if (!appPrefs.tutorialDone) {
-            Surface(Modifier.fillMaxSize()) { TutorialScreen(onDone = { app.prefs.update { it.copy(tutorialDone = true) } }) }
+            val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+            Surface(Modifier.fillMaxSize()) {
+                TutorialScreen(onDone = {
+                    app.prefs.update { it.copy(tutorialDone = true) }
+                    val missing = FIRST_PERMISSIONS.filter { p -> ContextCompat.checkSelfPermission(ctx, p) != PackageManager.PERMISSION_GRANTED }
+                    if (missing.isNotEmpty()) perms.launch(missing.toTypedArray())
+                })
+            }
             return@ProjetoCameraTheme
         }
         val wide = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Row(Modifier.fillMaxSize()) {
-                if (wide && !immersive) {
+                if (wide) {
                     NavigationRail {
                         TABS.forEach { t ->
                             NavigationRailItem(
@@ -129,7 +125,7 @@ fun AppRoot(activity: MainActivity) {
                     contentWindowInsets = WindowInsets(0),
                     snackbarHost = { SnackbarHost(snack) },
                     bottomBar = {
-                        if (!wide && !immersive) {
+                        if (!wide) {
                             NavigationBar {
                                 TABS.forEach { t ->
                                     NavigationBarItem(
@@ -178,49 +174,26 @@ private fun AppNavHost(nav: NavHostController, app: App) {
         composable<HomeRoute> {
             HomeScreen(
                 onOpen = { nav.navigateTab(it) },
-                onProbe = { nav.navigate(ProbeRoute) },
+                onProbe = { nav.navigate(DiagnosticsRoute) },
             )
         }
         composable<StudioRoute> {
             val uris = remember { Incoming.take(IncomingKind.VIDEO) }
             StudioScreen(initialUris = uris, onOpenGallery = { nav.navigateTab(GalleryRoute) }, onManageLuts = { nav.navigate(LutLibraryRoute) })
         }
-        composable<PhotoRoute> { br.com.projetocamera.photo.PhotoScreen(onExit = { nav.popBackStack() }, onOpenGallery = { nav.navigateTab(GalleryRoute) }) }
-        composable<CameraRoute> { br.com.projetocamera.camera.CameraScreen(onExit = { nav.popBackStack() }, onOpenStudio = { nav.navigateTab(StudioRoute) }) }
+        composable<PhotoRoute> { br.com.projetocamera.photo.PhotoScreen(onOpenGallery = { nav.navigateTab(GalleryRoute) }) }
         composable<GalleryRoute> {
             br.com.projetocamera.gallery.GalleryScreen(onOpenStudio = { nav.navigateTab(StudioRoute) }, onOpenPhoto = { nav.navigateTab(PhotoRoute) })
         }
         composable<MoreRoute> {
-            MoreScreen(app, onProbe = { nav.navigate(ProbeRoute) }, onDiagnostics = { nav.navigate(DiagnosticsRoute) }, onLuts = { nav.navigate(LutLibraryRoute) },
+            MoreScreen(app, onDiagnostics = { nav.navigate(DiagnosticsRoute) }, onLuts = { nav.navigate(LutLibraryRoute) },
                 onStorage = { nav.navigate(StorageRoute) }, onAbout = { nav.navigate(AboutRoute) })
         }
         composable<ProbeRoute> { ProbeScreen() }
-        composable<DiagnosticsRoute> { DiagnosticsScreen(onBack = { nav.popBackStack() }) }
+        composable<DiagnosticsRoute> { DiagnosticsScreen(onBack = { nav.popBackStack() }, onProbeReport = { nav.navigate(ProbeRoute) }) }
         composable<StorageRoute> { StorageScreen(onBack = { nav.popBackStack() }) }
         composable<AboutRoute> { AboutScreen(onBack = { nav.popBackStack() }) }
         composable<LutLibraryRoute> { br.com.projetocamera.ui.luts.LutLibraryScreen(onBack = { nav.popBackStack() }) }
     }
 }
 
-/** First start: tests the device (quick probe) with a friendly screen, as the original prompt asks. */
-@Composable
-private fun FirstRunProbe(onDone: () -> Unit) {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var running by remember { mutableStateOf(false) }
-    var step by remember { mutableStateOf("") }
-    fun start() {
-        running = true
-        scope.launch {
-            runCatching { ProbeRunner.run(ctx, ProbeRunner.Mode.RAPIDA) { step = it } }
-            running = false
-            onDone()
-        }
-    }
-    val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
-        if (r[Manifest.permission.CAMERA] == true) start() else onDone()
-    }
-    val hasCamera = ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-    LaunchedEffect(Unit) { if (hasCamera) start() }
-    FirstRunContent(running = running, step = step, hasCamera = hasCamera, onGrant = { perms.launch(NEEDED_PERMISSIONS) }, onSkip = onDone)
-}

@@ -312,6 +312,30 @@ O que se sabe **antes** da Sondagem:
 - **Diagnóstico** lista todos os recursos dos marcos N1 a N5 com estado (disponível, precisa de teste no aparelho, indisponível) e o motivo do que o aparelho esconde.
 - **Revisão final:** busca por `TODO`, "em breve" e "Em construção" zerada; textos de interface em `strings.xml` (leituras de ISO e velocidade incluídas); travessões removidos dos documentos.
 
+## D19. Câmera removida: o app vira ateliê de cor (prompt v3, 21/12/2026)
+
+- **Decisão do dono:** a câmera de vídeo e a câmera de foto saem do app. Ficam o Estúdio, as Fotos (editor), a Galeria e a biblioteca de LUTs. Quem grava é a câmera da Samsung (Pro Vídeo em Log, Expert RAW, 200 MP).
+- **Motivo, com os dados da Sondagem do aparelho do dono** (SM-S938B, SDK 37, Adreno 830) **[medido]**:
+  - RAW para terceiros só em 4080×3060 (12,5 MP);
+  - nenhuma resolução máxima exposta (`maxRes` vazio, teste `maxres-jpeg` falhou);
+  - Samsung Log sem API pública (D3).
+  
+  O app nunca alcançaria 50/200 MP nem o Log. A melhor qualidade está em revelar o que a câmera da Samsung grava. As mesmas medidas confirmam o caminho de exportação: HEVC Main10 por hardware (`c2.qti.hevc.encoder`, até 8K30 e 4K120, 160 Mb/s), `GL_EXT_YUV_target` e EGL 10 bits presentes, e AV1 10 bits falhou (não oferecido).
+- **O que saiu do código:**
+  - módulos `camera` e `core-capture`;
+  - a captura do módulo `photo`;
+  - a fusão de rajada (servia só à captura);
+  - o serviço de gravação;
+  - as permissões `RECORD_AUDIO`, `FOREGROUND_SERVICE_CAMERA` e `FOREGROUND_SERVICE_MICROPHONE` (o manifesto e a lista fechada do CI encolheram);
+  - `android.hardware.camera.any` passou a não obrigatório.
+  
+  Os marcos M3 e N5 da v2 (câmera) e a captura do N4 ficam como "removidos por decisão do dono" (D16 e D17 viram histórico). O `DngWriter` continua porque os testes montam DNGs sintéticos com ele.
+- **`CAMERA` continua** no manifesto e na lista, só para a Sondagem: ela roda apenas quando o dono toca em "Rodar teste do aparelho" em Mais > Diagnóstico, e a permissão é pedida nessa hora. **Não há mais Sondagem automática na primeira abertura.** Depois do tutorial, o app pede uma única vez notificações (progresso da exportação) e acesso a mídia (arquivos de versões anteriores).
+- **Navegação:** 4 abas (Estúdio, Fotos, Galeria, Mais) e trilho lateral em tela larga. Estúdio e Fotos ficam sempre escuros.
+- **"Gravar em Samsung Log"** continua (abre a câmera da Samsung) e ganhou "Importar o último vídeo gravado". As Fotos ganharam "Importar a última foto da Samsung", com o seletor aberto em `DCIM/Camera`. O diálogo foi para o `core-ui`.
+- **Versões da v3:** v0.3.0 a v1.0.0 já foram atribuídas aos marcos da v2 (commits listados no STATUS), então os marcos da v3 ficam com **N1 v1.1.0, N2 v1.2.0, N3 v1.3.0, N4 v1.4.0 e N5 v2.0.0**, para nenhuma tag apontar para dois commits.
+- **PR por marco:** continua impossível, porque a branch padrão é a própria branch da sessão (D13). Os marcos são commitados e enviados direto.
+
 ## Matriz de viabilidade (fim da Fase 0)
 
 Legenda: **P** = público/documentado; **L** = limitado ou dependente do aparelho (a Sondagem decide); **I** = impossível para terceiros sem engenharia reversa. Esforço e ganho de 1 (baixo) a 3 (alto).

@@ -38,18 +38,14 @@ class NavigationTest {
 
     private fun tab(label: Int) = compose.onAllNodesWithText(str(label)).onFirst().performClick()
 
-    private fun back() = compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
     @Test
-    fun fiveTabsAndRotation() {
+    fun fourTabsAndRotation() {
         waitText(str(R.string.home_tagline)); Shots.take("01_inicio")
         tab(R.string.nav_studio); waitText(str(br.com.projetocamera.studio.R.string.studio_empty_title)); Shots.take("02_estudio")
         tab(R.string.nav_gallery); waitText(str(br.com.projetocamera.gallery.R.string.gal_title)); Shots.take("03_galeria")
         tab(R.string.nav_more); waitText(str(R.string.more_diag)); Shots.take("04_mais")
-        tab(R.string.nav_photo); waitText(str(br.com.projetocamera.photo.R.string.cap_title)); Shots.take("05_foto")
-        back()
-        tab(R.string.nav_camera); waitText(str(br.com.projetocamera.camera.R.string.vid_title)); Shots.take("06_camera")
-        back()
+        tab(R.string.nav_photo); waitText(str(br.com.projetocamera.photo.R.string.dev_empty_title)); Shots.take("05_fotos")
         // rotation / recreation keeps the Studio's open tab (persisted preferences)
         tab(R.string.nav_studio)
         compose.onAllNodesWithText(str(br.com.projetocamera.studio.R.string.tab_adjust)).onFirst().performClick()

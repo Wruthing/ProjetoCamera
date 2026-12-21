@@ -198,7 +198,7 @@ private fun GridView(
         )
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.l, vertical = Spacing.s), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             listOf(GalleryFilter.TUDO to R.string.gal_f_all, GalleryFilter.VIDEOS to R.string.gal_f_videos, GalleryFilter.FOTOS to R.string.gal_f_photos,
-                GalleryFilter.RAW to R.string.gal_f_raw, GalleryFilter.LOG to R.string.gal_f_log, GalleryFilter.LUTS to R.string.gal_f_luts,
+GalleryFilter.LOG to R.string.gal_f_log, GalleryFilter.LUTS to R.string.gal_f_luts,
                 GalleryFilter.FAVORITOS to R.string.gal_f_fav).forEach { (f, l) ->
                 FilterChip(prefs.filter == f, { vm.setFilter(f) }, { Text(stringResource(l)) })
             }

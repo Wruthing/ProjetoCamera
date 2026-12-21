@@ -6,7 +6,6 @@ import kotlinx.serialization.Serializable
 @Serializable object HomeRoute
 @Serializable object StudioRoute
 @Serializable object PhotoRoute
-@Serializable object CameraRoute
 @Serializable object GalleryRoute
 @Serializable object MoreRoute
 @Serializable object ProbeRoute

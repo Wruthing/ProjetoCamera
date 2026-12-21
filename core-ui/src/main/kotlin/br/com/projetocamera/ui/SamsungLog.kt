@@ -1,4 +1,4 @@
-package br.com.projetocamera.camera
+package br.com.projetocamera.ui
 
 import android.content.Context
 import android.content.Intent

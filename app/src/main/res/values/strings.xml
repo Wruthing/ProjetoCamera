@@ -5,32 +5,22 @@
     <string name="import_lut">Importar LUT no ProjetoCamera</string>
 
     <string name="nav_studio">Estúdio</string>
-    <string name="nav_photo">Foto</string>
-    <string name="nav_camera">Câmera</string>
+    <string name="nav_photo">Fotos</string>
     <string name="nav_gallery">Galeria</string>
     <string name="nav_more">Mais</string>
     <string name="nav_home">Início</string>
 
-    <string name="home_tagline">Look iPhone vivo para o seu Galaxy</string>
-    <string name="home_device_unknown">Aparelho ainda não sondado. Abra a Sondagem para descobrir o que ele libera.</string>
+    <string name="home_tagline">Ateliê de cor para o que a câmera da Samsung grava</string>
+    <string name="home_device_unknown">Aparelho ainda não testado. Em Mais, Diagnóstico, rode o teste do aparelho.</string>
     <string name="home_device">Aparelho detectado: %1$s</string>
     <string name="home_device_none">nenhum recurso avançado liberado para apps de terceiros</string>
     <string name="home_latest">Último arquivo do app</string>
     <string name="home_latest_none">Ainda não há fotos nem vídeos do app.</string>
     <string name="home_studio_desc">Vídeo Samsung Log, HLG ou Rec.709 com o look em tempo real e exportação 10 bits.</string>
-    <string name="home_photo_desc">Foto Log + RAW no mesmo clique e revelação de DNG e JPEG.</string>
-    <string name="home_camera_desc">Vídeo manual em HLG 10 bits com monitoramento profissional.</string>
+    <string name="home_photo_desc">Abra DNG, JPEG ou HEIC, deixe em Log e aplique o seu LUT.</string>
     <string name="home_gallery_desc">Tudo o que o app produziu, com antes e depois.</string>
     <string name="home_log">Gravar em Samsung Log</string>
-    <string name="home_log_desc">Abre a câmera da Samsung, o único caminho público para Log. Depois importe aqui.</string>
-    <string name="home_probe">Sondagem</string>
-    <string name="home_probe_desc">O que este aparelho libera para apps de terceiros, testado de verdade.</string>
-
-    <string name="probe_first_title">Conhecendo o seu aparelho</string>
-    <string name="probe_first_body">Na primeira abertura o app testa as câmeras, os codificadores e a GPU para ligar só o que funciona de verdade. Leva cerca de 30 segundos.</string>
-    <string name="probe_first_skip">Pular por agora</string>
-    <string name="probe_first_need_camera">Para sondar as câmeras, o app precisa da permissão de câmera.</string>
-    <string name="probe_first_grant">Permitir e sondar</string>
+    <string name="home_log_desc">Abre a câmera da Samsung, o único caminho para Log. Depois importe o último vídeo ou foto daqui.</string>
 
     <string name="crash_title">O app fechou da última vez</string>
     <string name="crash_body">Um relatório de falha foi salvo só neste aparelho. Compartilhe para ajudar a corrigir. Nada é enviado sem você escolher.</string>
@@ -39,8 +29,6 @@
 
     <string name="more_title">Mais</string>
     <string name="more_luts_desc">Seus .cube, os do pack e os seus looks salvos</string>
-    <string name="more_probe">Sondagem</string>
-    <string name="more_probe_desc">Testes do aparelho e relatório completo</string>
     <string name="more_diag">Diagnóstico</string>
     <string name="more_diag_desc">Versão, recursos, últimos erros. Compartilhe para mandar resultados de teste.</string>
     <string name="more_dynamic">Cores do sistema</string>
@@ -60,19 +48,8 @@
     <string name="feat_export_off">Exige Android 15 ou mais novo.</string>
     <string name="feat_y2y">Leitura 10 bits direta na GPU (Y2Y)</string>
     <string name="feat_y2y_off">A GPU não oferece GL_EXT_YUV_target. A conversão fica com o driver.</string>
-    <string name="feat_hlg">Gravação HLG 10 bits</string>
-    <string name="feat_hlg_off">Nenhuma câmera anunciou HLG10 para apps de terceiros.</string>
-    <string name="feat_raw">Captura RAW</string>
-    <string name="feat_raw_off">Nenhuma câmera liberou RAW_SENSOR. Use o Expert RAW da Samsung e revele aqui.</string>
     <string name="feat_main10">Codificador HEVC Main10</string>
     <string name="feat_main10_off">Sem codificador Main10 por hardware. Exporta em 8 bits.</string>
-    <string name="feat_fusion">Fusão de rajada RAW (Máxima qualidade, Retrato, Noite)</string>
-    <string name="feat_maxres">Foto em resolução máxima do sensor</string>
-    <string name="feat_maxres_off">O aparelho não libera a resolução máxima para apps de terceiros. Use a câmera da Samsung e revele aqui.</string>
-    <string name="feat_ettr">Auto-ETTR no vídeo</string>
-    <string name="feat_ettr_off">Precisa da Sondagem completa (varredura de ruído por ISO).</string>
-    <string name="feat_cct">Balanço de branco em Kelvin feito pela câmera</string>
-    <string name="feat_cct_off">Antes do Android 16 o app calcula ganhos e matriz pelo sensor.</string>
     <string name="feat_luts">Biblioteca de LUTs e pilha</string>
     <string name="feat_photolog">Foto Log (TIFF 16 bits) e revelação de DNG</string>
     <string name="feat_uhdr">Ultra HDR (mapa de ganho)</string>
@@ -85,9 +62,9 @@
     <string name="tut_next">Próximo</string>
     <string name="tut_start">Começar</string>
     <string name="tut1_title">Grave em Log, deixe com cara de iPhone</string>
-    <string name="tut1_body">Grave em Samsung Log pela câmera da Samsung, traga o vídeo para o Estúdio e escolha um look. A exportação sai em HEVC 10 bits, pronta para postar ou editar.</string>
-    <string name="tut2_title">Foto Log + RAW no mesmo clique</string>
-    <string name="tut2_body">A aba Foto salva o DNG e revela uma Foto Log (TIFF 16 bits) e a foto com o seu look. A Foto Log aceita o LUT oficial da Samsung em qualquer editor.</string>
+    <string name="tut1_body">Grave em Samsung Log na câmera da Samsung (Pro Vídeo), traga o vídeo para o Estúdio e escolha um look. A exportação sai em HEVC 10 bits.</string>
+    <string name="tut2_title">Fotos em Log, com o seu LUT</string>
+    <string name="tut2_body">Abra um DNG do Expert RAW, um JPEG de 200 MP ou um HEIC. O app deixa a foto em Log e aplica o look ou o seu LUT. De DNG o Log é real; de JPEG é por conversão.</string>
     <string name="tut3_title">Seus LUTs e a sua Galeria</string>
     <string name="tut3_body">Importe arquivos .cube ou um pack .zip e use em vídeo e foto. Tudo o que o app produz fica na Galeria, com antes e depois e o look usado.</string>
     <string name="tut_page">Página %1$d de %2$d</string>
@@ -119,4 +96,7 @@
     <string name="about_body">App pessoal, 100% offline: não declara a permissão de internet e não tem telemetria. Código sob Apache-2.0.</string>
     <string name="about_licenses">Licenças de terceiros</string>
     <string name="about_license_text">Texto da licença %1$s</string>
+    <string name="diag_run_probe">Rodar teste do aparelho</string>
+    <string name="diag_probe_report">Relatório completo</string>
+    <string name="diag_probe_hint">O teste abre as câmeras por alguns segundos para medir o que o aparelho libera (codificadores, GPU, 10 bits). Ele pede a permissão de câmera só agora.</string>
 </resources>

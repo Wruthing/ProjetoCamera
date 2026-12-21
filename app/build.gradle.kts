@@ -63,7 +63,6 @@ kotlin {
 
 dependencies {
     implementation(project(":studio"))
-    implementation(project(":camera"))
     implementation(project(":photo"))
     implementation(project(":probe"))
     implementation(project(":core-ui"))

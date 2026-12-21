@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dev_title">Revelar</string>
+    <string name="dev_open_gallery">Abrir a Galeria</string>
     <string name="dev_import">Abrir foto</string>
     <string name="dev_empty_title">Escolha uma foto para revelar</string>
     <string name="dev_empty_body">DNG (do app ou do Expert RAW da Samsung), JPEG, HEIC e Ultra HDR, inclusive 50 e 200 MP, e a Foto Log TIFF do app.</string>
@@ -82,48 +83,4 @@
     <string name="dev_adj_sky">Céu</string>
     <string name="dev_waiting">Na fila</string>
     <string name="dev_failed">Erro: %1$s</string>
-
-    <string name="cap_title">Foto</string>
-    <string name="cap_reveal">Revelar</string>
-    <string name="cap_mode_lograw">Log + RAW</string>
-    <string name="cap_mode_fusion">Máxima qualidade</string>
-    <string name="cap_mode_maxres">Máxima resolução</string>
-    <string name="cap_mode_portrait">Retrato</string>
-    <string name="cap_mode_night">Noite</string>
-    <string name="cap_mode_jpeg">JPEG</string>
-    <string name="cap_shutter">Disparar</string>
-    <string name="cap_lens">Lente %1$s</string>
-    <string name="cap_iso">ISO</string>
-    <string name="cap_shutter_speed">Velocidade</string>
-    <string name="cap_wb">Balanço de branco</string>
-    <string name="cap_focus">Foco</string>
-    <string name="cap_ev">EV</string>
-    <string name="cap_auto">Auto</string>
-    <string name="cap_manual">Manual</string>
-    <string name="cap_ae_lock">Travar exposição</string>
-    <string name="cap_grid">Grade</string>
-    <string name="cap_level">Nível</string>
-    <string name="cap_timer">Cronômetro</string>
-    <string name="cap_timer_off">Sem cronômetro</string>
-    <string name="cap_timer_s">%1$d s</string>
-    <string name="cap_monitor">Monitor</string>
-    <string name="cap_capturing">Capturando</string>
-    <string name="cap_burst">Rajada de %1$d quadros</string>
-    <string name="cap_merging">Fundindo %1$d quadros RAW</string>
-    <string name="cap_saved">Salvo e na fila de revelação</string>
-    <string name="cap_last_photo">Última foto</string>
-    <string name="cap_no_camera">Nenhuma câmera traseira liberada para apps de terceiros. Use a câmera da Samsung e revele aqui.</string>
-    <string name="cap_need_permission">O app precisa da permissão de câmera para fotografar.</string>
-    <string name="cap_grant">Permitir câmera</string>
-    <string name="cap_busy">A câmera está em uso por outro app. Feche-o e tente de novo.</string>
-    <string name="cap_error">Erro na câmera: %1$s</string>
-    <string name="cap_no_raw">Esta lente não libera RAW para apps de terceiros. Use a câmera da Samsung (Expert RAW) e revele aqui.</string>
-    <string name="cap_no_maxres">Este aparelho não libera a resolução máxima para apps de terceiros. Use a câmera da Samsung (50 ou 200 MP) e revele aqui.</string>
-    <string name="cap_open_samsung">Abrir a câmera da Samsung</string>
-    <string name="cap_back">Sair da câmera</string>
-    <string name="cap_raw_size">RAW %1$s MP</string>
-    <string name="cap_jpeg_size">JPEG %1$s MP</string>
-    <string name="cap_memory">Memória limita a rajada a %1$d quadros</string>
-    <string name="cap_readout">ISO %1$d, %2$s</string>
-    <string name="cap_tap_focus">Foco e medição aqui</string>
 </resources>

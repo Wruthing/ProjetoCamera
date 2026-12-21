@@ -94,7 +94,7 @@ jobs:
           $AAPT dump permissions "$APK" | tee out/permissoes.txt
           ! grep -q "android.permission.INTERNET" out/permissoes.txt
           # closed allowlist: any permission merged in by a library breaks the build (D9)
-          ALLOWED="CAMERA RECORD_AUDIO READ_MEDIA_VIDEO READ_MEDIA_IMAGES READ_MEDIA_VISUAL_USER_SELECTED POST_NOTIFICATIONS FOREGROUND_SERVICE FOREGROUND_SERVICE_MEDIA_PROCESSING FOREGROUND_SERVICE_CAMERA FOREGROUND_SERVICE_MICROPHONE WAKE_LOCK"
+          ALLOWED="CAMERA READ_MEDIA_VIDEO READ_MEDIA_IMAGES READ_MEDIA_VISUAL_USER_SELECTED POST_NOTIFICATIONS FOREGROUND_SERVICE FOREGROUND_SERVICE_MEDIA_PROCESSING WAKE_LOCK"
           for P in $(grep "^uses-permission: name='android.permission." out/permissoes.txt | sed "s/.*android.permission.\([A-Z_]*\)'.*/\1/"); do
             echo " $ALLOWED " | grep -q " $P " || { echo "Permissão não autorizada: $P"; exit 1; }
           done

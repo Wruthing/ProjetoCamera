@@ -3,10 +3,8 @@
 ## Módulos Gradle
 ```
 app ─► studio ─┬─► gallery ─► core-ui ─► core-color (Kotlin/JVM puro)
-    ├─► photo ─┤               ▲   ▲
-    ├─► camera ┴─► core-capture┘   └── core-image (Kotlin/JVM puro: TIFF, DNG, LJ92, demosaic, Foto Log, fusão)
-    ├─► gallery
-    └─► probe ─► core-gl ─► core-color
+    ├─► photo ─┘        └──► core-image (Kotlin/JVM puro: TIFF, DNG, LJ92, demosaic, Foto Log)
+    └─► probe ─► core-gl ─► core-color      (studio e photo também usam probe: ScopesView)
 ```
 - **core-color** (JVM): motor de cor (paridade com o Python), `Lut3D`, `CubeParser` (1D/3D/1D+3D), `LutStack` (pilha de LUTs),
   `LutLibrary` (biblioteca em disco, `.zip`, lixeira), `PresetStore`, `LookCatalog`/`LookAdjust`, miniaturas (`SyntheticChart`, `LookThumbs`, `LutThumbs`).
@@ -14,12 +12,10 @@ app ─► studio ─┬─► gallery ─► core-ui ─► core-color (Kotlin/
   `PhotoLog`, `LookApplier` (sRGB/P3/2020), `DisplayInput`, `BurstFusion`, `DngWriter`.
 - **core-gl**: EGL/GLES 3, `LookShader` (tetraédrica, falsa cor, zebra, foco, antes/depois), `LookPipeline`, `GlPreviewThread`, `Scopes`.
 - **core-ui** (Compose): tema Material 3 Expressive, componentes, `AppIcons`, `JsonStore`, `ErrorLog`, `UiText`, `Incoming`, `LutRepo` + telas da biblioteca de LUTs.
-- **core-capture**: Camera2 com corrotinas (`CameraController`), lentes, controles manuais, WB em Kelvin, RAW_SENSOR → `RawImage`.
 - **gallery**: `MediaRegistry` (índice `galeria.json` + MediaStore), `GalleryLogic` (puro), grade e detalhe.
 - **probe**: Sondagem → `capabilities.json`.
 - **studio**: Estúdio (`StudioViewModel`, painéis, `Transcoder`, `ExportService`, `CubeExport`).
-- **photo**: Foto (captura Camera2, `DevelopViewModel`/`DevelopScreen`, `PhotoExporter`, `DevelopService`).
-- **camera**: Câmera de vídeo (`CameraViewModel`, `VideoRecorder`, `RecordingService`, `Ettr`, diálogo Samsung Log).
+- **photo**: aba Fotos, editor de imagens (`DevelopViewModel`/`DevelopScreen`, `PhotoSource`, `PhotoExporter`, `DevelopService`). Não captura (D19).
 - **app**: rotas tipadas, barra/trilho, Início, Mais (Sondagem, Diagnóstico, Biblioteca de LUTs, Armazenamento, Sobre), tutorial, `CrashReporter`.
 
 ## Fluxo de cor (igual em preview, exportação e foto)
@@ -53,26 +49,18 @@ código Samsung Log x ──► look 100% (motor, com ajustes) ──► y
 LutStack gera UMA LUT 3D (33³ prévia, 65³ exportação); o shader mistura com a Base 0 pela intensidade global.
 ```
 
-## Foto (N4)
+## Fotos (editor)
 ```
-Camera2 RAW_SENSOR ──DngCreator──► DNG (Fotos/ProjetoCamera) ──► fila de revelação (DevelopService)
-rajada RAW ──RawFromCamera──► BurstFusion ──DngWriter──► DNG fundido ──► fila de revelação
-Revelar: DNG (DngReader → RawDeveloper) | JPEG/HEIC (BitmapRegionDecoder por faixas) | TIFF Log
-   └─► cena linear BT.2020 por faixas ─┬─► Foto Log TIFF 16 / JPEG 8
-                                        ├─► LookApplier (pilha 65³) ─► JPEG Display P3 · Ultra HDR · TIFF 16 (sRGB/P3/2020)
-                                        └─► MediaRegistry (grupo do disparo)
-```
-
-## Câmera de vídeo (N5)
-```
-Camera2 (TEMPLATE_RECORD, HLG10) ─┬─► SurfaceTexture ─► LookPipeline (monitor, escopos, Auto-ETTR)
-                                  └─► superfície persistente ─► HEVC Main10 ─┐
-AudioRecord 48 kHz ─► AAC 256 kb/s ─────────────────────────────────────────┴─► MediaMuxer ─► Filmes/ProjetoCamera + Galeria
+DNG (DngReader → RawDeveloper) | Ultra HDR | JPEG/HEIC/PNG/WebP (BitmapRegionDecoder por faixas) | TIFF 8/16
+   └─► luz linear BT.2020 por faixas ─┬─► Foto Log TIFF 16 / JPEG 8 (curva Samsung Log)
+                                       ├─► LookApplier (pilha 65³) ─► JPEG Display P3 · Ultra HDR · TIFF 16 (sRGB/P3/2020)
+                                       └─► MediaRegistry (grupo do processamento)
+A câmera foi removida (D19): quem grava é a câmera da Samsung.
 ```
 
 ## Dados em tempo de execução
 - `files/capabilities.json`: matriz da Sondagem.
-- `files/estudio.json`, `revelar.json`, `foto_captura.json`, `camera_video.json`, `galeria_prefs.json`, `app.json`: preferências (JsonStore).
+- `files/estudio.json`, `revelar.json`, `galeria_prefs.json`, `app.json`: preferências (JsonStore).
 - `files/luts/` (+ `index.json`): biblioteca de LUTs; `files/presets/index.json`: Meus looks; `files/galeria.json`: índice da Galeria; `files/erros.log`: erros recentes.
 - `cache/relatorios/falha.txt`: relatório de falha local.
 - `cache/relatorios/sondagem.txt`: relatório completo (compartilhável via FileProvider).

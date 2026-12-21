@@ -25,7 +25,7 @@
     <string name="gal_info">Informações</string>
     <string name="gal_compare">Comparar com o original</string>
     <string name="gal_open_studio">Abrir no Estúdio</string>
-    <string name="gal_reveal_again">Revelar de novo</string>
+    <string name="gal_reveal_again">Editar de novo</string>
     <string name="gal_save_preset">Salvar este look como preset</string>
     <string name="gal_use_cube">Usar este .cube</string>
     <string name="gal_preset_name">Look de %1$s</string>

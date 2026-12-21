@@ -44,6 +44,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.core.content.ContextCompat
+import android.Manifest
+import android.content.pm.PackageManager
+import br.com.projetocamera.probe.ProbeRunner
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -137,52 +143,22 @@ fun HomeScreen(onOpen: (Any) -> Unit, onProbe: () -> Unit) {
             }
         }
         MorphCard(stringResource(R.string.nav_studio), stringResource(R.string.home_studio_desc), AppIcons.Movie, { onOpen(StudioRoute) })
-        MorphCard(stringResource(R.string.nav_photo), stringResource(R.string.home_photo_desc), AppIcons.Camera, { onOpen(PhotoRoute) },
+        MorphCard(stringResource(R.string.nav_photo), stringResource(R.string.home_photo_desc), AppIcons.Aperture, { onOpen(PhotoRoute) },
             from = MaterialShapes.Sunny, to = MaterialShapes.Flower)
-        MorphCard(stringResource(R.string.nav_camera), stringResource(R.string.home_camera_desc), AppIcons.Videocam, { onOpen(CameraRoute) },
-            from = MaterialShapes.Pill, to = MaterialShapes.Burst)
         MorphCard(stringResource(R.string.nav_gallery), stringResource(R.string.home_gallery_desc), AppIcons.Gallery, { onOpen(GalleryRoute) },
             from = MaterialShapes.Square, to = MaterialShapes.Clover8Leaf)
         MorphCard(stringResource(R.string.home_log), stringResource(R.string.home_log_desc), AppIcons.Record, { logOpen = true },
             from = MaterialShapes.Gem, to = MaterialShapes.SoftBurst)
-        MorphCard(stringResource(R.string.home_probe), stringResource(R.string.home_probe_desc), AppIcons.Search, onProbe,
-            from = MaterialShapes.Pentagon, to = MaterialShapes.Cookie12Sided)
     }
-    if (logOpen) br.com.projetocamera.camera.SamsungLogDialog(onDismiss = { logOpen = false }, onImported = { Incoming.offer(IncomingKind.VIDEO, it); logOpen = false; onOpen(StudioRoute) })
+    if (logOpen) br.com.projetocamera.ui.SamsungLogDialog(onDismiss = { logOpen = false }, onImported = { Incoming.offer(IncomingKind.VIDEO, it); logOpen = false; onOpen(StudioRoute) })
 }
 
 @Composable
-fun FirstRunContent(running: Boolean, step: String, hasCamera: Boolean, onGrant: () -> Unit, onSkip: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().padding(Spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(Spacing.l, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        MorphBadge(running, Modifier.size(120.dp), MaterialShapes.Cookie12Sided, MaterialShapes.SoftBurst) {
-            Icon(AppIcons.Aperture, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
-        }
-        Text(stringResource(R.string.probe_first_title), style = MaterialTheme.typography.headlineSmall)
-        Text(stringResource(R.string.probe_first_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (running) {
-            LoadingIndicator(Modifier.size(64.dp))
-            Text(step, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
-        } else {
-            if (!hasCamera) {
-                Text(stringResource(R.string.probe_first_need_camera), style = MaterialTheme.typography.bodySmall)
-                Button(onClick = onGrant) { Text(stringResource(R.string.probe_first_grant)) }
-            }
-            TextButton(onClick = onSkip) { Text(stringResource(R.string.probe_first_skip)) }
-        }
-    }
-}
-
-@Composable
-fun MoreScreen(app: App, onProbe: () -> Unit, onDiagnostics: () -> Unit, onLuts: () -> Unit, onStorage: () -> Unit, onAbout: () -> Unit) {
+fun MoreScreen(app: App, onDiagnostics: () -> Unit, onLuts: () -> Unit, onStorage: () -> Unit, onAbout: () -> Unit) {
     val prefs by app.prefs.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         Text(stringResource(R.string.more_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = Spacing.s))
         MoreItem(stringResource(br.com.projetocamera.ui.R.string.lut_library), stringResource(R.string.more_luts_desc), AppIcons.Layers, onLuts)
-        MoreItem(stringResource(R.string.more_probe), stringResource(R.string.more_probe_desc), AppIcons.Search, onProbe)
         MoreItem(stringResource(R.string.more_diag), stringResource(R.string.more_diag_desc), AppIcons.Info, onDiagnostics)
         MoreExtraItems(onStorage, onAbout, onTutorial = { app.prefs.update { it.copy(tutorialDone = false) } })
         HorizontalDivider()
@@ -226,11 +202,24 @@ fun diagnosticsText(ctx: Context): String {
 }
 
 @Composable
-fun DiagnosticsScreen(onBack: () -> Unit) {
+fun DiagnosticsScreen(onBack: () -> Unit, onProbeReport: () -> Unit) {
     val ctx = LocalContext.current
     var text by remember { mutableStateOf("") }
+    var probing by remember { mutableStateOf(false) }
+    var step by remember { mutableStateOf("") }
+    var version by remember { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
     val shareTitle = stringResource(R.string.diag_share)
-    LaunchedEffect(Unit) { text = withContext(Dispatchers.IO) { diagnosticsText(ctx) } }
+    LaunchedEffect(version) { text = withContext(Dispatchers.IO) { diagnosticsText(ctx) } }
+    fun runProbe() {
+        probing = true
+        scope.launch {
+            runCatching { ProbeRunner.run(ctx, ProbeRunner.Mode.RAPIDA) { step = it } }.onFailure { ErrorLog.record("probe", it) }
+            probing = false; version++
+        }
+    }
+    // the device test asks for CAMERA only now, when the owner chooses to run it (D19)
+    val camPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) runProbe() }
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(AppIcons.Back, stringResource(br.com.projetocamera.ui.R.string.ui_back)) }
@@ -244,16 +233,22 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
             }, enabled = text.isNotEmpty()) {
                 Icon(AppIcons.Share, null); Text(stringResource(R.string.diag_share), Modifier.padding(start = 6.dp))
             }
-            OutlinedButton(onClick = { ErrorLog.clear(); text = diagnosticsText(ctx) }) { Text(stringResource(R.string.diag_clear_errors)) }
+            OutlinedButton(onClick = { ErrorLog.clear(); version++ }) { Text(stringResource(R.string.diag_clear_errors)) }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = {
+                if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) runProbe()
+                else camPerm.launch(Manifest.permission.CAMERA)
+            }, enabled = !probing) { Text(stringResource(R.string.diag_run_probe)) }
+            TextButton(onClick = onProbeReport) { Text(stringResource(R.string.diag_probe_report)) }
+        }
+        if (probing) {
+            Row(verticalAlignment = Alignment.CenterVertically) { LoadingIndicator(Modifier.size(32.dp)); Text(step, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 8.dp)) }
+        }
+        Text(stringResource(R.string.diag_probe_hint), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         SelectionContainer(Modifier.weight(1f)) {
             Text(text, fontFamily = FontFamily.Monospace, fontSize = 11.sp, modifier = Modifier.verticalScroll(rememberScrollState()))
         }
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, backgroundColor = 0xFF0F0D0A)
-@Composable
-private fun FirstRunPreview() {
-    br.com.projetocamera.ui.ProjetoCameraTheme { Surface { FirstRunContent(running = true, step = "codificadores", hasCamera = true, onGrant = {}, onSkip = {}) } }
-}

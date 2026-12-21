@@ -1,9 +1,9 @@
 # CLAUDE.md: memória do projeto para sessões futuras
 
 ## O que é
-App Android pessoal (Galaxy S25 Ultra, Android 15/16, minSdk 34, arm64) para extrair o máximo da câmera
-e aplicar o look "iPhone vivo". Módulos: ESTÚDIO (vídeo Samsung Log → Rec.709 10-bit), CÂMERA (manual + HLG10),
-FOTO (RAW/DNG + revelação), SONDAGEM (o que o aparelho libera). Sem Play Store, sem INTERNET, sem telemetria.
+App Android pessoal (Galaxy S25 Ultra, Android 15+, minSdk 34, arm64): ateliê de cor para o que a câmera da Samsung grava,
+com o look "iPhone vivo". Abas: ESTÚDIO (vídeo Samsung Log/HLG/PQ → Rec.709 10 bits), FOTOS (editor: DNG/JPEG/HEIC → Log → LUT),
+GALERIA, MAIS (biblioteca de LUTs, Diagnóstico com a Sondagem). **O app não captura** (câmera removida, D19). Sem Play Store, sem INTERNET, sem telemetria.
 
 ## Regras do dono (resumo; prompt original em docs/PROMPT_ORIGINAL.md)
 - Documentação e UI em **pt-BR**; código, identificadores e commits em **inglês** (Conventional Commits).
@@ -27,7 +27,7 @@ O GLSL (`core-gl/LookShader.kt`) espelha `Lut3D.apply` (tetraédrica) e as curva
 - Local: Android SDK em `/opt/android-sdk` (precisa de `dl.google.com` liberado no ambiente "ProjetoCamera").
   `./gradlew :core-color:test lint assembleRelease`. Só o motor: `./gradlew -PcoreOnly=true :core-color:test`.
 - CI: `.github/workflows/ci.yml`: job `build` (lint, testes JVM, paridade Python, APK assinado, lista de permissões, release em tags `v*`) e job `emulador` (API 35, testes instrumentados em `app/src/androidTest`, capturas de tela como artefato).
-- Roteiro de teste no aparelho: `docs/TESTE_NO_APARELHO.md`. Relatório final: `docs/RELATORIO_FINAL_v2.md`.
+- Roteiro de teste no aparelho: `docs/TESTE_NO_APARELHO.md`. Relatório final: `docs/RELATORIO_FINAL_v3.md` (o v2 fica como histórico).
 - Versões: AGP 9.5.3 (Kotlin embutido, KGP 2.2.21), Gradle 9.9.4, compileSdk 37 + compileSdkMinor 2, targetSdk 36, Compose BOM 2026.12.00 / Material 3 1.5.0 Expressive (ver D10). SDK local precisa de `platforms;android-37.2` e `build-tools;37.0.0`.
 
 ## Mapa
@@ -36,9 +36,9 @@ O GLSL (`core-gl/LookShader.kt`) espelha `Lut3D.apply` (tetraédrica) e as curva
 - `probe/` Sondagem: StaticProbe, AutoTest, ProbeRunner, Capabilities(JSON), ProbeScreen.
 - `studio/` Estúdio: MediaInfo, Transcoder (export próprio, ver D9), ExportService/ExportQueue (FGS mediaProcessing), CubeExport, StudioScreen.
 - `core-ui/` tema expressivo, componentes, AppIcons (ícones como path data), JsonStore, ErrorLog, UiText, Incoming, LutRepo + telas de LUT (D11, D14).
-- `core-image/` (JVM) TIFF, LJ92, DNG, cor do DNG, demosaic, Foto Log, LookApplier, fusão de rajada, DngWriter (D16). Testes: `./gradlew :core-image:test`.
-- `core-capture/` Camera2 compartilhado (lentes, manual, Kelvin, RAW → RawImage). `gallery/` índice + Galeria (D15).
-- `photo/` captura e Revelar (D16). `camera/` câmera de vídeo HLG10 + Auto-ETTR (D17).
+- `core-image/` (JVM) TIFF, LJ92, DNG, cor do DNG, demosaic, Foto Log, LookApplier, DngWriter (D16). Testes: `./gradlew :core-image:test`.
+- `gallery/` índice + Galeria (D15). `photo/` aba Fotos: editor de imagens (D16, D20).
+- Não existem mais `camera/` nem `core-capture/` (D19). Prompt atual: v3 (docs/PROMPT_ORIGINAL.md tem o original).
 - `app/` rotas tipadas, Início, Mais, Diagnóstico, CrashReporter, roteamento de arquivos recebidos.
 - `probe/ui/ScopesView` é compartilhado.
 - Texto de UI só em `res/values/strings.xml` de cada módulo (plurais com `<plurals>`); ViewModels devolvem `UiText`. Sem travessão em texto de UI/docs.

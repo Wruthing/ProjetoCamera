@@ -53,6 +53,8 @@ data class DevelopUi(
     val compare: Boolean = false,
     val showFalseColor: Boolean = false,
     val message: UiText? = null,
+    /** files opened together; export applies the same settings to all */
+    val batch: List<Uri> = emptyList(),
 )
 
 private data class SceneKey(val ev: Double, val kelvin: Double?, val tint: Double, val picked: List<Double>?, val sharpen: Double, val noise: Double, val crop: CropAspect)
@@ -82,8 +84,15 @@ class DevelopViewModel(app: Application) : AndroidViewModel(app) {
 
     fun update(f: (DevelopSettings) -> DevelopSettings) = store.update(f)
 
+    /** Several files (batch): the first opens in the editor, the rest wait in [DevelopUi.batch]. */
+    fun openMany(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        _ui.update { it.copy(batch = uris) }
+        open(uris.first())
+    }
+
     fun open(uri: Uri) {
-        _ui.update { DevelopUi(source = uri, loading = true, compare = it.compare, showFalseColor = it.showFalseColor) }
+        _ui.update { DevelopUi(source = uri, loading = true, compare = it.compare, showFalseColor = it.showFalseColor, batch = it.batch.takeIf { b -> uri in b } ?: emptyList()) }
         viewModelScope.launch {
             val r = runCatching { withContext(Dispatchers.IO) { PhotoSource.open(ctx, uri, ctx.getString(R.string.dev_system_decoder)) } }
             r.onFailure { e ->
