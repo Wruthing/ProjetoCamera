@@ -1,6 +1,8 @@
 # STATUS
 
-*Atualizado: 21/12/2026, marco N5 (v2.0.0) do prompt v3. Marcos v3 N1 a N5 concluídos. O app não captura mais (D19).*
+*Atualizado: 21/12/2026, prompt v4, marco P0 (v2.1.0). O app não captura (D19).*
+
+**APK mais novo:** sempre na pré-release [`ultimo`](https://github.com/Wruthing/ProjetoCamera/releases/tag/ultimo), refeita pelo CI a cada push com todos os testes verdes (D21).
 
 Legenda:
 - **[testado no CI]**: passou em teste automatizado na JVM.
@@ -8,7 +10,28 @@ Legenda:
 - **[precisa de teste no aparelho]**: compila e a lógica está pronta, mas nunca rodou num S25U.
 - **[não implementado]**
 
-## Feito
+## Prompt v4 (em andamento)
+
+### P0. Entrega (v2.1.0)
+- **Job `ultimo` no CI:** depois de `build` e `emulador`, refaz a pré-release com o APK, as permissões, a assinatura e a paridade **[testado no CI, conferir no log do job `ultimo`]**.
+- **Versão:** `2.1.0-build.N+hash`. Hash, branch e data do build aparecem em Mais > Sobre e no Diagnóstico. A tela Sobre é **[testado no emulador do CI]**.
+- **"Como instalar a versão mais nova":** em Sobre (com link para copiar), no tutorial (4º cartão) e no README. Aparência **[precisa de teste no aparelho]**.
+- **Guarda sem câmera:** `manifest_guard.py` no CI **[testado no CI]**, conferido também com um manifesto adulterado. O emulador confere que a barra tem exatamente 4 abas **[testado no emulador do CI]**.
+
+### Próximos marcos
+P1 (desempenho, v2.2.0), P2 (editor de Fotos, v2.3.0), P3 (Estúdio, v2.4.0), P4 (layout, v2.5.0), P5 (robustez, v2.6.0).
+
+## Proteção da branch (passo a passo para o dono)
+No GitHub, no navegador:
+1. Abra Settings > Branches > Add branch ruleset (ou "Add rule").
+2. Em "Target branches", escolha a branch padrão `claude/peaceful-wozniak-rt6v55`.
+3. Marque:
+   - "Restrict deletions";
+   - "Block force pushes";
+   - "Require status checks to pass", com os checks `build` e `emulador`.
+4. Salve. O job `ultimo` continua funcionando: ele só mexe na tag `ultimo`, não na branch.
+
+## Feito (prompt v3 e anteriores)
 
 ### Base (prompts 1 e 2, ainda valem)
 - Motor de cor em Kotlin com paridade medida contra o Python: ΔE médio cerca de 4e-11 **[testado no CI]**.
@@ -90,7 +113,7 @@ git tag v1.1.0 7c19e53 && git push origin v1.1.0
 git tag v1.2.0 85b90c5 && git push origin v1.2.0
 git tag v1.3.0 808a08b && git push origin v1.3.0
 git tag v1.4.0 63992d0 && git push origin v1.4.0
-git tag v2.0.0 origin/claude/peaceful-wozniak-rt6v55 && git push origin v2.0.0
+git tag v2.0.0 9e44ef3 && git push origin v2.0.0
 ```
 (`v0.1.0` já existe.) Cada tag dispara o CI, que cria a Release com o APK assinado. O APK de cada commit também fica nos artefatos do Actions (`ProjetoCamera-<versão>.apk`). Lembrete: se a chave do CI for renovada (cache do Actions expirado), desinstale a versão anterior antes de instalar a nova.
 

@@ -3,6 +3,7 @@ package br.com.projetocamera.app
 import android.content.Context
 import android.provider.MediaStore
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -67,8 +68,9 @@ fun TutorialScreen(onDone: () -> Unit) {
         Triple(R.string.tut1_title, R.string.tut1_body, AppIcons.Movie),
         Triple(R.string.tut2_title, R.string.tut2_body, AppIcons.Aperture),
         Triple(R.string.tut3_title, R.string.tut3_body, AppIcons.Layers),
+        Triple(R.string.tut4_title, R.string.tut4_body, AppIcons.Download),
     )
-    val shapes = listOf(MaterialShapes.Cookie9Sided to MaterialShapes.Clover4Leaf, MaterialShapes.Sunny to MaterialShapes.Flower, MaterialShapes.Pill to MaterialShapes.SoftBurst)
+    val shapes = listOf(MaterialShapes.Cookie9Sided to MaterialShapes.Clover4Leaf, MaterialShapes.Sunny to MaterialShapes.Flower, MaterialShapes.Pill to MaterialShapes.SoftBurst, MaterialShapes.Cookie6Sided to MaterialShapes.Puffy)
     val state = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(Spacing.xl)) {
@@ -176,7 +178,9 @@ fun AboutScreen(onBack: () -> Unit) {
             Text(stringResource(R.string.about_title), style = MaterialTheme.typography.headlineSmall)
         }
         Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.about_build, BuildConfig.GIT_HASH, BuildConfig.BUILD_DATE, BuildConfig.GIT_BRANCH), style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(R.string.about_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        InstallLatestCard()
         HorizontalDivider()
         Text(stringResource(R.string.about_licenses), style = MaterialTheme.typography.titleSmall)
         list.forEach { c ->
@@ -189,6 +193,23 @@ fun AboutScreen(onBack: () -> Unit) {
         AlertDialog(onDismissRequest = { open = null }, title = { Text(stringResource(R.string.about_license_text, lic)) },
             text = { Text(text, fontFamily = FontFamily.Monospace, fontSize = 10.sp, modifier = Modifier.height(420.dp).verticalScroll(rememberScrollState())) },
             confirmButton = { TextButton(onClick = { open = null }) { Text(stringResource(br.com.projetocamera.ui.R.string.ui_close)) } })
+    }
+}
+
+/** "Como instalar a versão mais nova" (P0): the app has no network, so it only shows the steps and a copyable link. */
+@Composable
+fun InstallLatestCard() {
+    val ctx = LocalContext.current
+    val link = stringResource(R.string.install_link)
+    val copied = stringResource(R.string.install_copied)
+    SectionCard(stringResource(R.string.install_title)) {
+        Text(stringResource(R.string.install_steps), style = MaterialTheme.typography.bodyMedium)
+        SelectionContainer { Text(link, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.primary) }
+        TextButton(onClick = {
+            ctx.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("ProjetoCamera", link))
+            android.widget.Toast.makeText(ctx, copied, android.widget.Toast.LENGTH_SHORT).show()
+        }) { Icon(AppIcons.Share, null); Text(stringResource(R.string.install_copy), Modifier.padding(start = 6.dp)) }
+        Text(stringResource(R.string.install_offline), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

@@ -26,7 +26,8 @@ O GLSL (`core-gl/LookShader.kt`) espelha `Lut3D.apply` (tetraédrica) e as curva
 ## Build
 - Local: Android SDK em `/opt/android-sdk` (precisa de `dl.google.com` liberado no ambiente "ProjetoCamera").
   `./gradlew :core-color:test lint assembleRelease`. Só o motor: `./gradlew -PcoreOnly=true :core-color:test`.
-- CI: `.github/workflows/ci.yml`: job `build` (lint, testes JVM, paridade Python, APK assinado, lista de permissões, release em tags `v*`) e job `emulador` (API 35, testes instrumentados em `app/src/androidTest`, capturas de tela como artefato).
+- CI: `.github/workflows/ci.yml`: job `build` (lint, testes JVM, paridade Python, APK assinado, lista de permissões, guarda sem câmera `.github/scripts/manifest_guard.py`, release em tags `v*`), job `emulador` (API 35, testes instrumentados em `app/src/androidTest`, capturas como artefato) e job `ultimo` (D21: com os dois verdes, refaz a pré-release `ultimo` na branch padrão).
+- Versão: `VERSION` tem o número do marco (subir a cada marco). CI: `<VERSION>-build.N+hash`. Commits podem ter a linha `Resumo: <pt-BR>` para as notas da `ultimo`.
 - Roteiro de teste no aparelho: `docs/TESTE_NO_APARELHO.md`. Relatório final: `docs/RELATORIO_FINAL_v3.md` (o v2 fica como histórico).
 - Versões: AGP 9.5.3 (Kotlin embutido, KGP 2.2.21), Gradle 9.9.4, compileSdk 37 + compileSdkMinor 2, targetSdk 36, Compose BOM 2026.12.00 / Material 3 1.5.0 Expressive (ver D10). SDK local precisa de `platforms;android-37.2` e `build-tools;37.0.0`.
 
@@ -42,6 +43,6 @@ O GLSL (`core-gl/LookShader.kt`) espelha `Lut3D.apply` (tetraédrica) e as curva
 - `app/` rotas tipadas, Início, Mais, Diagnóstico, CrashReporter, roteamento de arquivos recebidos.
 - `probe/ui/ScopesView` é compartilhado.
 - Texto de UI só em `res/values/strings.xml` de cada módulo (plurais com `<plurals>`); ViewModels devolvem `UiText`. Sem travessão em texto de UI/docs.
-- Sem PR: a branch padrão é a própria branch da sessão (D13). Tags: só o dono (lista em STATUS.md).
+- Sem PR: a branch padrão é a própria branch da sessão (D13, D21). Tags `v*`: só o dono (lista em STATUS.md); a `ultimo` é do CI.
 - Permissões: lista fechada no CI (`ci.yml`). Biblioteca que injetar permissão nova quebra o build; remova com `tools:node="remove"`.
-- `docs/` DECISOES (até D20: Fotos em Log real ou pseudo-Log, Direto, PQ), ARQUITETURA; `STATUS.md` feito/pendente/próximo.
+- `docs/` DECISOES (até D21: entrega pela `ultimo`), ARQUITETURA; `STATUS.md` feito/pendente/próximo.

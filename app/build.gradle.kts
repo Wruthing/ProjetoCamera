@@ -4,7 +4,16 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-val appVersion = providers.gradleProperty("appVersion").orElse("0.1.0").get()
+// Version: VERSION holds the milestone (2.1.0...). CI passes 2.1.0-build.N+hash on ordinary pushes
+// and the plain number on v* tags (D21). Local builds read git for the hash and the branch.
+val baseVersion = rootProject.file("VERSION").readText().trim()
+fun git(vararg args: String): String? = runCatching {
+    providers.exec { commandLine("git", *args); isIgnoreExitValue = true }.standardOutput.asText.get().trim().ifEmpty { null }
+}.getOrNull()
+val gitHash = providers.gradleProperty("gitHash").orNull ?: git("rev-parse", "--short=7", "HEAD") ?: "desconhecido"
+val gitBranch = providers.gradleProperty("gitBranch").orNull ?: git("rev-parse", "--abbrev-ref", "HEAD") ?: "desconhecido"
+val buildDate = providers.gradleProperty("buildDate").orElse("local").get()
+val appVersion = providers.gradleProperty("appVersion").orElse("$baseVersion-local+$gitHash").get()
 val appVersionCode = providers.gradleProperty("appVersionCode").orElse("1").get().toInt()
 
 android {
@@ -18,6 +27,9 @@ android {
         versionCode = appVersionCode
         versionName = appVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
+        buildConfigField("String", "GIT_BRANCH", "\"$gitBranch\"")
+        buildConfigField("String", "BUILD_DATE", "\"$buildDate\"")
         ndk { abiFilters += "arm64-v8a" }
     }
     signingConfigs {

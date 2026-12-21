@@ -99,4 +99,13 @@
     <string name="diag_run_probe">Rodar teste do aparelho</string>
     <string name="diag_probe_report">Relatório completo</string>
     <string name="diag_probe_hint">O teste abre as câmeras por alguns segundos para medir o que o aparelho libera (codificadores, GPU, 10 bits). Ele pede a permissão de câmera só agora.</string>
+    <string name="about_build">Build %1$s de %2$s, branch %3$s</string>
+    <string name="install_title">Como instalar a versão mais nova</string>
+    <string name="install_steps">1. No navegador do celular, abra o endereço abaixo (página Releases, pré-release ultimo).\n2. Baixe o arquivo ProjetoCamera com final .apk.\n3. Toque nele e instale por cima da versão atual.\n4. Se aparecer erro de assinatura diferente, desinstale o ProjetoCamera e instale de novo. A biblioteca de LUTs e as preferências se perdem; as fotos e os vídeos salvos ficam.</string>
+    <string name="install_offline">O app não acessa a internet, então não consegue avisar sozinho que existe versão nova. Compare o hash do build acima com o da release ultimo.</string>
+    <string name="install_link" translatable="false">https://github.com/Wruthing/ProjetoCamera/releases/tag/ultimo</string>
+    <string name="install_copy">Copiar link</string>
+    <string name="install_copied">Link copiado</string>
+    <string name="tut4_title">Sempre a versão mais nova</string>
+    <string name="tut4_body">A cada mudança, o GitHub publica o APK novo na release ultimo. Abra github.com/Wruthing/ProjetoCamera/releases/tag/ultimo no navegador do celular, baixe o .apk e instale por cima. Os passos completos e o link para copiar ficam em Mais > Sobre.</string>
 </resources>

@@ -390,6 +390,36 @@ O que se sabe **antes** da Sondagem:
 - JPEG com mapa de ganho lido como Ultra HDR. O emulador gravou o mapa, e o pico de cena foi 2,21 com o branco SDR em 1 [medido no emulador do CI].
 - 3 LUTs importados (1D, 33³, 65³) compostos na prévia em 0,48 s no emulador, em software [medido].
 
+## D21. Entrega pela pré-release `ultimo` (prompt v4 P0, 21/12/2026)
+
+**Problema.** O dono instalou um APK antigo e viu a câmera. Antes, só as tags `v*` geravam uma Release, e quem cria tags é o dono. Os APKs de cada push ficavam soltos como artefatos `0.0.0-ci.N`.
+
+**Decisões**
+- **Release contínua.** Um job `ultimo` no CI roda depois de `build` e `emulador`, e só se os dois passarem. Ele roda só em push na branch padrão.
+  - Apaga a pré-release `ultimo` e a tag dela, e cria as duas de novo no commit testado.
+  - Anexa: `ProjetoCamera-<versão>.apk`, `permissoes.txt`, `assinatura.txt` e `parity-report.md`.
+  - Quem cria a tag é o próprio workflow (`contents: write`). O proxy da sessão continua sem criar tags, e nem precisa.
+  - Tags criadas pelo `GITHUB_TOKEN` não disparam outro workflow, então não há laço [oficial: documentação do GitHub Actions].
+  - As tags `v*` continuam gerando a Release da versão, como antes.
+- **Versão legível.**
+  - O arquivo `VERSION` guarda o número do marco (2.1.0 no P0, 2.2.0 no P1...).
+  - Push comum: `versionName` = `<VERSION>-build.<execução>+<hash curto>`. Tag `v*`: o número puro.
+  - `versionCode` = número da execução + 100, sempre crescente.
+  - No nome do arquivo do APK e do artefato, o `+` vira `-`, para o GitHub não trocar o caractere.
+  - Build local: `<VERSION>-local+<hash>`, com hash e branch lidos do git.
+  - Hash, branch e data do build entram no `BuildConfig` e aparecem em Mais > Sobre e no Diagnóstico.
+- **Notas em português simples.** As mensagens de commit seguem em inglês (regra do dono). Para as notas da `ultimo`:
+  - cada commit pode trazer uma linha `Resumo: <frase em pt-BR>`, e as notas usam essa linha;
+  - sem ela, o tipo é traduzido (feat = Novidade, fix = Correção...) e o assunto fica em inglês.
+- **Sem checagem de atualização pelo app.** O app não tem `INTERNET`, então não pode saber sozinho que há versão nova. Mais > Sobre, o tutorial e o README mostram os 4 passos e o link como texto copiável.
+- **Guarda contra a câmera.** `.github/scripts/manifest_guard.py` lê o `aapt2 dump xmltree` do manifesto e quebra o build em três casos:
+  - `RECORD_AUDIO`;
+  - serviço com tipo câmera (0x40) ou microfone (0x80);
+  - activity própria com ação de câmera.
+  
+  A ação `VIDEO_CAMERA` dentro de `<queries>` é permitida: é ela que acha o app da Samsung. Testei o script nos dois sentidos, com o manifesto real e com um manifesto adulterado. Um teste do emulador confere que a barra tem exatamente Estúdio, Fotos, Galeria e Mais.
+- **PR por marco.** O prompt v4 pede um PR por marco, mas a branch padrão do repositório é a própria branch da sessão (D13): não há para onde abrir PR. Cada marco é uma série de commits nessa branch, e a `ultimo` cumpre o papel de entrega. Se o dono criar uma `main`, os PRs passam a ser possíveis.
+
 ## Matriz de viabilidade (fim da Fase 0)
 
 Legenda: **P** = público/documentado; **L** = limitado ou dependente do aparelho (a Sondagem decide); **I** = impossível para terceiros sem engenharia reversa. Esforço e ganho de 1 (baixo) a 3 (alto).

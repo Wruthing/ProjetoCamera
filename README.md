@@ -19,8 +19,17 @@ App Android **pessoal** para o Galaxy S25 Ultra: um ateliê de cor para o que a 
 
 100% offline: o app **não** declara a permissão INTERNET e não tem telemetria.
 
-## Instalar no S25 Ultra
-1. Abra a página de **Releases** do repositório no celular e baixe o `ProjetoCamera-x.y.z.apk` mais recente. Sem Release, use o artefato da última execução do **Actions** (precisa estar logado no GitHub).
+## Instalar a versão mais nova
+A cada mudança que passa em todos os testes, o GitHub Actions refaz a pré-release **`ultimo`** com o APK novo.
+1. No navegador do celular, abra https://github.com/Wruthing/ProjetoCamera/releases/tag/ultimo
+2. Baixe o arquivo `ProjetoCamera-...apk`.
+3. Toque nele e instale por cima da versão atual.
+4. Se der erro de assinatura diferente, desinstale o ProjetoCamera e instale de novo.
+
+Para conferir a versão, abra Mais > Sobre: o hash do build tem de ser igual ao commit indicado na página da `ultimo`. O app não acessa a internet, então não avisa sozinho que há versão nova.
+
+## Instalar no S25 Ultra (primeira vez)
+1. Abra a pré-release **`ultimo`** (link acima) no celular e baixe o `.apk`.
 2. Toque no arquivo baixado. Se pedir, permita "Instalar apps desconhecidos" para o navegador ou o app Arquivos.
 3. Se aparecer o Play Protect, toque em "Mais detalhes > Instalar mesmo assim" (o app não é da Play Store).
 4. Abra o **ProjetoCamera**. Na primeira vez ele mostra um tutorial de 3 cartões e pede acesso a fotos e vídeos. A câmera só é pedida se você rodar o teste do aparelho em Mais > Diagnóstico.
@@ -33,7 +42,7 @@ O job `emulador` do CI abre o app num Android 15 (API 35) emulado, passa pelas 4
 
 ## Documentos
 - `STATUS.md`: o que está feito (com o nível de confiança de cada item), pendente e as tags a criar.
-- `docs/DECISOES.md`: pesquisa, matriz de viabilidade e decisões D0 a D20 com fontes.
+- `docs/DECISOES.md`: pesquisa, matriz de viabilidade e decisões D0 a D21 com fontes.
 - `docs/ARQUITETURA.md`: módulos e fluxos (cor, LUTs, Estúdio, Fotos, Galeria).
 - `docs/TESTE_NO_APARELHO.md`: roteiro de teste no aparelho.
 - `docs/RELATORIO_FINAL_v3.md`: o que ficou pronto por marco e o que depende do aparelho (o v2 fica como histórico).

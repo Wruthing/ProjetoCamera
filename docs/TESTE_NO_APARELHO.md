@@ -11,8 +11,13 @@ Antes de começar:
   - 1 JPEG ou HEIC comum;
   - 1 foto de 200 MP.
 
+## 0. Instalar pela release `ultimo` (2 min)
+1. No navegador do celular, abra https://github.com/Wruthing/ProjetoCamera/releases/tag/ultimo e baixe o `.apk`.
+2. Instale por cima. Se der erro de assinatura diferente, desinstale e instale de novo.
+3. **Esperado:** em Mais > Sobre, a linha "Build <hash> de <data>, branch ..." mostra o mesmo hash da página da `ultimo`.
+
 ## 1. Primeira abertura (1 min)
-1. Abra o app. Aparece o tutorial de 3 cartões; depois, o pedido de acesso a fotos e vídeos e às notificações. **A câmera não deve ser pedida.**
+1. Abra o app. Aparece o tutorial de 4 cartões (o último explica como instalar a versão mais nova); depois, o pedido de acesso a fotos e vídeos e às notificações. **A câmera não deve ser pedida.**
 2. **Esperado:** 4 abas embaixo: Estúdio, Fotos, Galeria, Mais. O Início tem os cartões Estúdio, Fotos, Galeria e Gravar em Samsung Log.
 
 ## 2. Estúdio com vídeo Samsung Log (4 min)

@@ -1,5 +1,8 @@
 package br.com.projetocamera.app
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -9,6 +12,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToLog
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -53,5 +57,25 @@ class NavigationTest {
         compose.activityRule.scenario.recreate()
         waitText(str(br.com.projetocamera.studio.R.string.adj_reset))
         Shots.take("07_estudio_ajustes")
+    }
+
+    /** P0: a new APK has exactly the four v3 tabs (no camera tab can come back unnoticed). */
+    @Test
+    fun bottomBarHasExactlyTheFourTabs() {
+        waitText(str(R.string.home_tagline))
+        val tabs = compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).fetchSemanticsNodes()
+        val labels = tabs.map { n -> n.config.getOrElse(SemanticsProperties.Text) { emptyList() }.joinToString("") { it.text } }
+        assertEquals(listOf(R.string.nav_studio, R.string.nav_photo, R.string.nav_gallery, R.string.nav_more).map(::str), labels)
+    }
+
+    /** P0: Mais > Sobre shows the commit hash and the branch the APK was built from. */
+    @Test
+    fun aboutShowsHashAndBranch() {
+        waitText(str(R.string.home_tagline))
+        tab(R.string.nav_more); waitText(str(R.string.more_about))
+        compose.onAllNodesWithText(str(R.string.more_about)).onFirst().performClick()
+        waitText(BuildConfig.GIT_HASH)
+        waitText(BuildConfig.GIT_BRANCH)
+        Shots.take("08_sobre")
     }
 }

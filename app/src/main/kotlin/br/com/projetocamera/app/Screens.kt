@@ -186,6 +186,7 @@ fun diagnosticsText(ctx: Context): String {
     val caps = CapabilityStore.load(ctx)
     return buildString {
         append("ProjetoCamera ").append(BuildConfig.VERSION_NAME).append(" (").append(BuildConfig.VERSION_CODE).append(")\n")
+        append(ctx.getString(R.string.about_build, BuildConfig.GIT_HASH, BuildConfig.BUILD_DATE, BuildConfig.GIT_BRANCH)).append('\n')
         append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(" · Android ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n\n")
         append("== ").append(ctx.getString(R.string.diag_features)).append(" ==\n")
         Features.list(caps).forEach { f ->
