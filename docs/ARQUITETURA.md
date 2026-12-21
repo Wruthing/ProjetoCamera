@@ -5,18 +5,21 @@
 app ─► studio ─┬─► gallery ─► core-ui ─► core-color (Kotlin/JVM puro)
     ├─► photo ─┘        └──► core-image (Kotlin/JVM puro: TIFF, DNG, LJ92, demosaic, Foto Log)
     └─► probe ─► core-gl ─► core-color      (studio e photo também usam probe: ScopesView)
+baselineprofile (com.android.test) ─► app   (Baseline/Startup Profile e Macrobenchmark, D22)
 ```
 - **core-color** (JVM): motor de cor (paridade com o Python), `Lut3D`, `CubeParser` (1D/3D/1D+3D), `LutStack` (pilha de LUTs),
   `LutLibrary` (biblioteca em disco, `.zip`, lixeira), `PresetStore`, `LookCatalog`/`LookAdjust`, miniaturas (`SyntheticChart`, `LookThumbs`, `LutThumbs`).
 - **core-image** (JVM): `TiffWriter`/`TiffReader`, `Lj92`, `DngReader`, `CameraColor` (cor do DNG), `RawDeveloper` (demosaic, NR, nitidez, por faixas),
-  `PhotoLog`, `LookApplier` (sRGB/P3/2020), `DisplayInput`, `BurstFusion`, `DngWriter`.
+  `PhotoLog`, `LookApplier` (sRGB/P3/2020), `DisplayInput`, `SdrToLog`/`DirectApplier`, `DngWriter`. TIFF lido por faixas (`readRows`, D22).
 - **core-gl**: EGL/GLES 3, `LookShader` (tetraédrica, falsa cor, zebra, foco, antes/depois), `LookPipeline`, `GlPreviewThread`, `Scopes`.
 - **core-ui** (Compose): tema Material 3 Expressive, componentes, `AppIcons`, `JsonStore`, `ErrorLog`, `UiText`, `Incoming`, `LutRepo` + telas da biblioteca de LUTs.
+  `Io` (escrita em segundo plano, leitura antecipada), `MemoryPressure` (onTrimMemory), `QueueFile` (`fila.json`), D22.
 - **gallery**: `MediaRegistry` (índice `galeria.json` + MediaStore), `GalleryLogic` (puro), grade e detalhe.
 - **probe**: Sondagem → `capabilities.json`.
 - **studio**: Estúdio (`StudioViewModel`, painéis, `Transcoder`, `ExportService`, `CubeExport`).
 - **photo**: aba Fotos, editor de imagens (`DevelopViewModel`/`DevelopScreen`, `PhotoSource`, `PhotoExporter`, `DevelopService`). Não captura (D19).
-- **app**: rotas tipadas, barra/trilho, Início, Mais (Sondagem, Diagnóstico, Biblioteca de LUTs, Armazenamento, Sobre), tutorial, `CrashReporter`.
+- **app**: rotas tipadas, barra/trilho, Início, Mais (Diagnóstico com Sondagem, Biblioteca de LUTs, Armazenamento, Sobre), tutorial, `CrashReporter`,
+  `StrictModeLog` (debug), `StartupLog` (partida a frio). A `MainActivity` segura a splash até `App.ready` (preferências lidas em IO).
 
 ## Fluxo de cor (igual em preview, exportação e foto)
 ```

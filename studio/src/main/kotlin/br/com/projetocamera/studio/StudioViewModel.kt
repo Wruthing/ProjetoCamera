@@ -75,13 +75,14 @@ data class StudioPrefs(
     val stack: List<StackEntry> = emptyList(),
 )
 
+/** UI state: replaced with copy(), never mutated (arrays and bitmaps included), so it is @Immutable (P1.4). */
+@androidx.compose.runtime.Immutable
 data class StudioUi(
     val clips: List<MediaInfo> = emptyList(),
     val current: Int = 0,
     val status: UiText? = null,
     val lutBusy: Boolean = false,
     val playing: Boolean = false,
-    val previewFps: Float = 0f,
     /** 0 = off; else screen fraction that shows the original (before/after). */
     val split: Float = 0f,
     val holdOriginal: Boolean = false,
@@ -111,11 +112,14 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val frameKey: StateFlow<String> = _frameKey
     private val _position = MutableStateFlow(0f)
     val position: StateFlow<Float> = _position
+    /** measured preview fps: its own flow so a once-a-second update does not rebuild StudioUi (P1.4) */
+    private val _previewFps = MutableStateFlow(0f)
+    val previewFps: StateFlow<Float> = _previewFps
 
     val gl = GlPreviewThread(
         wantY2y = true,
         onScopes = { _scopes.value = it },
-        onFps = { f -> _ui.update { it.copy(previewFps = f) } },
+        onFps = { f -> _previewFps.value = f },
         onError = { e -> ErrorLog.record("studio.gl", e) },
     )
     val player: ExoPlayer = ExoPlayer.Builder(app).build().apply { repeatMode = Player.REPEAT_MODE_ONE }

@@ -11,6 +11,9 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.net.Uri
+import br.com.projetocamera.ui.AppJson
+import br.com.projetocamera.ui.QueueFile
 import br.com.projetocamera.ui.ErrorLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +29,14 @@ sealed interface DevState {
 
 data class DevJob(val id: Long, val job: DevelopJob, val name: String, val state: DevState = DevState.Waiting)
 
+/** What fila.json keeps of a photo job (P1.7). */
+@kotlinx.serialization.Serializable
+data class PhotoRecord(
+    val source: String, val name: String, val settings: DevelopSettings, val groupId: String,
+    val sourceIsOurs: Boolean = false, val baseName: String? = null, val lens: String? = null,
+    val captureExtra: br.com.projetocamera.gallery.ItemMeta? = null,
+)
+
 /** Photo development queue (N4): runs in a mediaProcessing foreground service. */
 object PhotoQueue {
     private val ids = AtomicLong(1)
@@ -33,16 +44,49 @@ object PhotoQueue {
     val jobs: StateFlow<List<DevJob>> = _jobs
     @Volatile internal var current: PhotoExporter? = null
 
+    const val SECTION = "fotos"
+
     fun enqueue(ctx: Context, job: DevelopJob, name: String) {
+        QueueFile.init(ctx)
         _jobs.update { it + DevJob(ids.getAndIncrement(), job, name) }
+        persist()
         if (Build.VERSION.SDK_INT >= 35) ctx.startForegroundService(Intent(ctx, DevelopService::class.java))
         else Thread { runAll(ctx.applicationContext) }.start()
     }
 
-    fun clearFinished() = _jobs.update { l -> l.filter { it.state is DevState.Waiting || it.state is DevState.Running } }
+    fun clearFinished() { _jobs.update { l -> l.filter { it.state is DevState.Waiting || it.state is DevState.Running } }; persist() }
+
+    /** Cancels the running export and every waiting one. */
+    fun cancelAll(ctx: Context) {
+        current?.cancelled = true
+        _jobs.update { l -> l.map { if (it.state is DevState.Waiting) it.copy(state = DevState.Failed(ctx.getString(R.string.dev_cancelled))) else it } }
+        persist()
+    }
+
+    private fun persist() {
+        val recs = _jobs.value.filter { it.state is DevState.Waiting || it.state is DevState.Running }.map {
+            val j = it.job
+            AppJson.encodeToString(PhotoRecord.serializer(), PhotoRecord(j.source.toString(), it.name, j.settings, j.groupId, j.sourceIsOurs, j.baseName, j.lens, j.captureExtra))
+        }
+        QueueFile.save(SECTION, recs)
+    }
+
+    /** Jobs left in fila.json by a process that died; they come back as Waiting. */
+    fun resume(ctx: Context): Int {
+        QueueFile.init(ctx)
+        val recs = QueueFile.pending(SECTION).mapNotNull { s ->
+            runCatching { AppJson.decodeFromString(PhotoRecord.serializer(), s) }.onFailure { ErrorLog.record("fila.fotos", it) }.getOrNull()
+        }
+        QueueFile.save(SECTION, emptyList())
+        for (r in recs) enqueue(ctx, DevelopJob(Uri.parse(r.source), r.settings, r.groupId, r.sourceIsOurs, r.baseName, r.lens, r.captureExtra), r.name)
+        return recs.size
+    }
 
     internal fun next() = _jobs.value.firstOrNull { it.state is DevState.Waiting }
-    internal fun set(id: Long, s: DevState) = _jobs.update { l -> l.map { if (it.id == id) it.copy(state = s) else it } }
+    internal fun set(id: Long, s: DevState) {
+        _jobs.update { l -> l.map { if (it.id == id) it.copy(state = s) else it } }
+        persist()
+    }
 
     /** Runs every waiting job on the calling thread. */
     internal fun runAll(ctx: Context, notify: (String, Float) -> Unit = { _, _ -> }): Pair<Int, Int> {

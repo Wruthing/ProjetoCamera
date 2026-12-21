@@ -20,5 +20,6 @@ tasks.test {
     maxHeapSize = "2g"
     systemProperty("image.report", layout.buildDirectory.file("image-report.md").get().asFile.absolutePath)
     doFirst { layout.buildDirectory.file("image-report.md").get().asFile.delete() }
+    outputs.file(layout.buildDirectory.file("image-report.md"))
     testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }

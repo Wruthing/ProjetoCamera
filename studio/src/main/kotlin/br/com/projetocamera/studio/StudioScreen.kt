@@ -224,7 +224,7 @@ private fun PreviewArea(vm: StudioViewModel, ui: StudioUi, onImport: () -> Unit,
                     },
             )
             Row(Modifier.align(Alignment.TopStart).padding(Spacing.s), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                OverlayText(stringResource(R.string.studio_fps, ui.previewFps.br(0)))
+                FpsOverlay(vm)
                 if (ui.holdOriginal) OverlayText(stringResource(br.com.projetocamera.ui.R.string.ui_before))
             }
             if (ui.lutBusy) LinearWavyProgressIndicator(Modifier.fillMaxWidth().align(Alignment.BottomCenter))
@@ -232,17 +232,30 @@ private fun PreviewArea(vm: StudioViewModel, ui: StudioUi, onImport: () -> Unit,
     }
 }
 
+/** Reads the fps flow here only, so its updates recompose just this label (P1.4). */
+@Composable
+private fun FpsOverlay(vm: StudioViewModel) {
+    val fps by vm.previewFps.collectAsStateWithLifecycle()
+    OverlayText(stringResource(R.string.studio_fps, fps.br(0)))
+}
+
+/** The playback position changes many times a second: only this slider recomposes with it (P1.4). */
+@Composable
+private fun PositionSlider(vm: StudioViewModel, enabled: Boolean, modifier: Modifier) {
+    val pos by vm.position.collectAsStateWithLifecycle()
+    val posDesc = stringResource(R.string.studio_position)
+    Slider(pos, { vm.seek(it) }, modifier.semantics { contentDescription = posDesc }, enabled = enabled)
+}
+
 @Composable
 private fun Transport(vm: StudioViewModel, ui: StudioUi) {
-    val pos by vm.position.collectAsStateWithLifecycle()
     val clip = ui.clip
     Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.l)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             FilledTonalIconToggleButton(checked = ui.playing, onCheckedChange = { vm.togglePlay() }, enabled = clip != null) {
                 Icon(if (ui.playing) AppIcons.Pause else AppIcons.Play, stringResource(if (ui.playing) R.string.studio_pause else R.string.studio_play))
             }
-            val posDesc = stringResource(R.string.studio_position)
-            Slider(pos, { vm.seek(it) }, Modifier.weight(1f).padding(horizontal = Spacing.s).semantics { contentDescription = posDesc }, enabled = clip != null)
+            PositionSlider(vm, clip != null, Modifier.weight(1f).padding(horizontal = Spacing.s))
             FilledTonalIconToggleButton(checked = ui.split > 0f, onCheckedChange = { vm.setSplit(if (it) 0.5f else 0f) }, enabled = clip != null) {
                 Icon(AppIcons.Compare, stringResource(R.string.studio_compare))
             }
@@ -263,7 +276,7 @@ private fun QueuePanel(jobs: List<ExportJob>) {
             if (jobs.isNotEmpty()) androidx.compose.material3.TextButton(onClick = { ExportQueue.clearFinished() }) { Text(stringResource(R.string.queue_clear)) }
         }
         if (jobs.isEmpty()) Text(stringResource(R.string.queue_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        jobs.forEach { JobRow(it) }
+        jobs.forEach { j -> androidx.compose.runtime.key(j.id) { JobRow(j) } }
         Box(Modifier.width(1.dp).heightIn(min = 24.dp))
     }
 }

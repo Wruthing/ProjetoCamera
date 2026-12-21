@@ -420,6 +420,56 @@ O que se sabe **antes** da Sondagem:
   A ação `VIDEO_CAMERA` dentro de `<queries>` é permitida: é ela que acha o app da Samsung. Testei o script nos dois sentidos, com o manifesto real e com um manifesto adulterado. Um teste do emulador confere que a barra tem exatamente Estúdio, Fotos, Galeria e Mais.
 - **PR por marco.** O prompt v4 pede um PR por marco, mas a branch padrão do repositório é a própria branch da sessão (D13): não há para onde abrir PR. Cada marco é uma série de commits nessa branch, e a `ultimo` cumpre o papel de entrega. Se o dono criar uma `main`, os PRs passam a ser possíveis.
 
+## D22. Desempenho: R8, Baseline Profile, Compose, memória, StrictMode e fila persistente (prompt v4 P1, 21/12/2026)
+
+**Decisões**
+- **R8.**
+  - O modo completo já é o padrão do AGP 9, e nenhum arquivo tem `-dontoptimize` nem `-keep class **`.
+  - As regras próprias passaram a valer só para as classes `@Serializable` do app (formato `-if`, igual às regras oficiais do kotlinx.serialization).
+  - APK: 5.097.153 para 5.080.765 bytes [medido localmente; o CI mostra o tamanho em cada build].
+- **Baseline Profile + Startup Profile.**
+  - Módulo `baselineprofile` (`com.android.test`, `androidx.baselineprofile` 1.5.0, `benchmark-macro-junit4` 1.5.0, Apache-2.0) e `profileinstaller` 1.4.1 no app.
+  - Jornadas: abrir o app, as 4 abas, vídeo sintético no Estúdio com sliders, foto sintética de 12 MP com sliders, e rolagem da Galeria. A UiAutomator acha as abas pelos test tags (`testTagsAsResourceId`).
+  - A geração roda no workflow `perfil.yml` (manual e semanal), num emulador API 35, com até 3 tentativas registradas em `perfil-tentativas.txt`. O próprio workflow faz commit do perfil na branch. Não há PR porque não existe outra branch de base (D13, D21).
+  - Se o push for recusado, o perfil fica no artefato `baseline-profile`. No PC do dono, a alternativa é `./gradlew :app:generateBaselineProfile` com um aparelho ligado.
+  - O manifesto ganhou `<profileable android:shell="true">`, que o Macrobenchmark exige em builds de release. Só o `adb` do próprio dono usa isso; não abre nada para outros apps.
+- **Macrobenchmark.**
+  - `StartupTimingMetric` (partida fria sem compilação e com o perfil) e `FrameTimingMetric` (rolagem da Galeria), no mesmo workflow, como informação (`continue-on-error`).
+  - Os números do emulador não representam o S25 Ultra: GPU por software, CPU x86. Servem para comparar commits entre si.
+  - Meta no aparelho: partida fria abaixo de 1,5 s [precisa de teste no aparelho]. O app mede a partida a frio no próprio aparelho, do início do processo ao primeiro quadro, e o Diagnóstico mostra a última e a mediana.
+- **Compose.**
+  - Um só arquivo `compose-stability.conf` para todos os módulos. Ele declara estáveis os modelos de `core-color` e `core-image` (módulos JVM, sem `@Immutable`), as listas, `Uri`, `ImageBitmap`, os ViewModels, `RoundedPolygon`, `ScopeData`, `App` e `MainActivity`.
+  - `StudioUi`, `DevelopUi` e `GalleryUi` ganharam `@Immutable`: são sempre trocados por `copy()`, nunca mutados.
+  - Com strong skipping, um parâmetro instável é comparado por identidade. Um estado refeito a cada tique recompunha o painel inteiro.
+  - O CI roda o relatório do compilador (`-PcomposeReports=true`). `compose_guard.py` quebra o build se uma função de tela principal receber parâmetro instável, fora de uma lista curta e justificada: `AnimatedVisibilityScope`, `NavHostController` e o `FloatArray` do quadro de prévia dos LUTs. O relatório vai para o artefato do build (`out/compose`).
+  - **Estado de alto tráfego:**
+    - a posição do vídeo, o fps da prévia e os escopos ganharam composables próprios, que coletam o fluxo sozinhos (só eles recompõem);
+    - o fps saiu de `StudioUi` para um fluxo separado;
+    - o zoom e o arrasto das Fotos já eram lidos dentro de `graphicsLayer { }`.
+  - Listas lazy: todo item tem `key` estável e `contentType`. As filas são `Column` com `key(id)`.
+  - `collectAsState` está proibido por uma busca no CI; hoje há zero usos.
+- **Memória.**
+  - O TIFF (RGB e Foto Log) passou a ser lido por faixas direto do arquivo (`TiffReader.readRows`). Antes, o arquivo inteiro ia para a memória: 600 MB num TIFF de 100 MP.
+  - `largeHeap` foi removido. O teste do emulador `MemoryTest` gera um TIFF de 100 MP e exporta Foto Log TIFF 16 e JPEG P3 por faixas. Ele confere que o app roda sem `largeHeap`, mede o pico de heap Java e nativo e imprime `memoryClass` no log [medido no emulador do CI; o número fica no log do job e em STATUS].
+  - O cache de miniaturas da Galeria passou de 64 MB fixos para 1/8 da `memoryClass`.
+  - `onTrimMemory` chama `MemoryPressure`:
+    - fundo: corta as miniaturas da Galeria pela metade;
+    - falta de memória: esvazia as miniaturas, os previews de LUT e os cubos já lidos, e solta as imagens de comparação das Fotos que não estão na tela (são refeitas quando voltam).
+- **StrictMode.**
+  - Em debug: `detectAll` + `penaltyLog` nas duas políticas.
+  - Nos testes do emulador, em vez de `penaltyDeath`, um `penaltyListener` guarda as violações. O teste de navegação falha se houver leitura ou escrita de disco, ou rede, na thread principal com o código do app na pilha, e mostra onde. Fica mais legível que um processo derrubado.
+  - **Correções:**
+    - `JsonStore` e `ErrorLog` gravam numa thread própria (`Io.writer`, com escritas coalescidas);
+    - as preferências e os índices são lidos fora da thread principal no início do processo;
+    - a `MainActivity` segura a splash até isso terminar;
+    - a Sondagem do Início e o relatório de falha são lidos em IO.
+- **Fila que sobrevive ao processo.**
+  - As filas de vídeo e de foto guardam em `filesDir/fila.json` (com versão) os itens que estão esperando ou em andamento. A gravação só acontece quando esse conjunto muda, nunca a cada progresso.
+  - Se o app abrir com itens salvos e as filas vazias, aparece "Retomar N itens?", com Retomar e Descartar. Os itens voltam como esperando.
+  - Teste real de morte do processo: `queue_kill_test.sh` roda a fase 1 (enfileira 2 fotos de 40 MP e espera a primeira começar), dá `am force-stop` e roda a fase 2 (vê o diálogo, toca em Retomar e confere os 2 itens). O vídeo usa o mesmo caminho, mas não tem teste de morte próprio.
+  - `onTimeout` e a pausa térmica já existiam (D9, D17).
+  - Limite [hipótese]: um vídeo aberto pelo seletor de documentos pode perder a permissão depois que o processo morre. Se a leitura falhar, o item é descartado e registrado no Diagnóstico.
+
 ## Matriz de viabilidade (fim da Fase 0)
 
 Legenda: **P** = público/documentado; **L** = limitado ou dependente do aparelho (a Sondagem decide); **I** = impossível para terceiros sem engenharia reversa. Esforço e ganho de 1 (baixo) a 3 (alto).

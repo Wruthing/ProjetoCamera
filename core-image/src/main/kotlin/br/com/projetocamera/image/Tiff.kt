@@ -330,20 +330,31 @@ class TiffReader(private val ch: FileChannel) {
      * Decodes the whole image of [ifd] into 16-bit samples (row-major, interleaved), handling strips
      * or tiles, uncompressed (8/16/packed bits), Deflate (+predictor 2) and Lossless JPEG.
      */
-    fun readSamples(ifd: TiffIfd): ShortArray {
+    fun readSamples(ifd: TiffIfd): ShortArray = readRows(ifd, 0, ifd.height)
+
+    /**
+     * Decodes only rows [y0, y0 + rows) (P1.5): just the strips or tiles that cross the band are
+     * read, so a 100 MP TIFF is processed in bands with bounded memory.
+     */
+    fun readRows(ifd: TiffIfd, y0: Int, rows: Int): ShortArray {
         val w = ifd.width; val h = ifd.height; val spp = ifd.samplesPerPixel; val bps = ifd.bitsPerSample
         if (w <= 0 || h <= 0) throw TiffFormatException("dimensões inválidas")
-        val out = ShortArray(Math.multiplyExact(Math.multiplyExact(w, h), spp))
+        val y1 = minOf(h, y0 + rows)
+        if (y0 < 0 || y1 <= y0) throw TiffFormatException("faixa inválida $y0+$rows")
+        val out = ShortArray(Math.multiplyExact(Math.multiplyExact(w, y1 - y0), spp))
         val tiled = ifd[TiffTag.TILE_OFFSETS] != null
         val tw = if (tiled) ifd.int(TiffTag.TILE_WIDTH) else w
         val th = if (tiled) ifd.int(TiffTag.TILE_LENGTH) else ifd.int(TiffTag.ROWS_PER_STRIP, h).coerceAtMost(h)
+        if (tw <= 0 || th <= 0) throw TiffFormatException("bloco inválido")
         val offsets = (if (tiled) ifd[TiffTag.TILE_OFFSETS] else ifd[TiffTag.STRIP_OFFSETS])?.longs() ?: throw TiffFormatException("sem dados")
         val counts = (if (tiled) ifd[TiffTag.TILE_BYTE_COUNTS] else ifd[TiffTag.STRIP_BYTE_COUNTS])?.longs() ?: throw TiffFormatException("sem tamanhos")
+        if (counts.size < offsets.size) throw TiffFormatException("tamanhos incompletos")
         val across = (w + tw - 1) / tw
         val predictor = ifd.int(TiffTag.PREDICTOR, 1)
         for (k in offsets.indices) {
-            val bytes = read(offsets[k], counts[k].toInt()).array()
             val tx = (k % across) * tw; val ty = (k / across) * th
+            if (ty >= y1 || ty + th <= y0) continue
+            val bytes = read(offsets[k], counts[k].toInt()).array()
             val blockW = tw; val blockH = if (tiled) th else minOf(th, h - ty)
             val samples: ShortArray = when (ifd.compression) {
                 1 -> unpack(bytes, blockW * spp, blockH, bps)
@@ -365,11 +376,12 @@ class TiffReader(private val ch: FileChannel) {
                 }
                 else -> throw TiffFormatException("compressão ${ifd.compression} não suportada")
             }
-            // copy the block into the image (clip at the right/bottom edges)
+            // copy the block rows that fall inside the band (clip at the right/bottom edges)
             for (r in 0 until blockH) {
-                val y = ty + r; if (y >= h) break
+                val y = ty + r; if (y >= y1) break
+                if (y < y0) continue
                 val n = minOf(blockW, w - tx) * spp
-                System.arraycopy(samples, r * blockW * spp, out, (y * w + tx) * spp, n)
+                System.arraycopy(samples, r * blockW * spp, out, ((y - y0) * w + tx) * spp, n)
             }
         }
         return out

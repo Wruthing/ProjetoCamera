@@ -11,7 +11,11 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.net.Uri
+import br.com.projetocamera.ui.AppJson
 import br.com.projetocamera.ui.ErrorLog
+import br.com.projetocamera.ui.QueueFile
+import br.com.projetocamera.ui.luts.LutRepo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -27,6 +31,10 @@ sealed interface JobState {
 
 data class ExportJob(val id: Long, val info: MediaInfo, val settings: ExportSettings, val state: JobState = JobState.Waiting)
 
+/** What fila.json keeps of a video job (P1.7): the source and the settings; MediaInfo is read again. */
+@kotlinx.serialization.Serializable
+data class VideoRecord(val uri: String, val name: String, val settings: ExportSettings)
+
 /** Process-wide export queue observed by the UI; executed serially by [ExportService]. */
 object ExportQueue {
     private val ids = AtomicLong(1)
@@ -40,10 +48,35 @@ object ExportQueue {
     val supported get() = Build.VERSION.SDK_INT >= 35
 
     fun enqueue(ctx: Context, items: List<Pair<MediaInfo, ExportSettings>>) {
+        QueueFile.init(ctx)
         val st: JobState = if (supported) JobState.Waiting else JobState.Failed(ctx.getString(R.string.exp_needs_android15))
         _jobs.update { it + items.map { (i, s) -> ExportJob(ids.getAndIncrement(), i, s, st) } }
+        persist()
         if (supported) ctx.startForegroundService(Intent(ctx, ExportService::class.java))
     }
+
+    /** Saves the Waiting/Running jobs to fila.json (only when that set changes). */
+    private fun persist() {
+        val recs = _jobs.value.filter { it.state is JobState.Waiting || it.state is JobState.Running }
+            .map { AppJson.encodeToString(VideoRecord.serializer(), VideoRecord(it.info.uri.toString(), it.info.name, it.settings)) }
+        QueueFile.save(SECTION, recs)
+    }
+
+    /** Jobs left in fila.json by a process that died; they come back as Waiting (call off the main thread). */
+    fun resume(ctx: Context): Int {
+        QueueFile.init(ctx)
+        val items = QueueFile.pending(SECTION).mapNotNull { s ->
+            runCatching {
+                val r = AppJson.decodeFromString(VideoRecord.serializer(), s)
+                MediaInfo.read(ctx, Uri.parse(r.uri)) to r.settings.copy(stack = LutRepo.steps(r.settings.stackEntries))
+            }.onFailure { ErrorLog.record("fila.videos", it) }.getOrNull()
+        }
+        QueueFile.save(SECTION, emptyList())
+        if (items.isNotEmpty()) enqueue(ctx, items)
+        return items.size
+    }
+
+    const val SECTION = "videos"
 
     fun cancel(id: Long) {
         if (id == currentId) current?.cancelled = true
@@ -52,12 +85,14 @@ object ExportQueue {
 
     fun cancelAll() { _jobs.value.forEach { cancel(it.id) } }
 
-    fun clearFinished() = _jobs.update { l -> l.filter { it.state is JobState.Waiting || it.state is JobState.Running } }
+    fun clearFinished() { _jobs.update { l -> l.filter { it.state is JobState.Waiting || it.state is JobState.Running } }; persist() }
 
     internal fun next(): ExportJob? = _jobs.value.firstOrNull { it.state is JobState.Waiting }
 
-    internal fun set(id: Long, f: (JobState) -> JobState) =
+    internal fun set(id: Long, f: (JobState) -> JobState) {
         _jobs.update { l -> l.map { if (it.id == id) it.copy(state = f(it.state)) else it } }
+        persist()
+    }
 }
 
 /**

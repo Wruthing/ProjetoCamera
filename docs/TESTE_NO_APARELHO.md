@@ -16,6 +16,10 @@ Antes de começar:
 2. Instale por cima. Se der erro de assinatura diferente, desinstale e instale de novo.
 3. **Esperado:** em Mais > Sobre, a linha "Build <hash> de <data>, branch ..." mostra o mesmo hash da página da `ultimo`.
 
+## 0b. Partida a frio (1 min)
+1. Feche o app pela tela de recentes (arraste para cima). Espere 10 s e abra de novo. Repita 3 vezes.
+2. Mais > Diagnóstico. **Esperado:** a linha "Partida a frio: última ... ms, mediana ... ms". A meta é a mediana abaixo de 1500 ms.
+
 ## 1. Primeira abertura (1 min)
 1. Abra o app. Aparece o tutorial de 4 cartões (o último explica como instalar a versão mais nova); depois, o pedido de acesso a fotos e vídeos e às notificações. **A câmera não deve ser pedida.**
 2. **Esperado:** 4 abas embaixo: Estúdio, Fotos, Galeria, Mais. O Início tem os cartões Estúdio, Fotos, Galeria e Gravar em Samsung Log.

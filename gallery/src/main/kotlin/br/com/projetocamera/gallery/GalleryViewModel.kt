@@ -27,6 +27,8 @@ import java.io.File
 @Serializable
 data class GalleryPrefs(val filter: GalleryFilter = GalleryFilter.TUDO, val sort: GallerySort = GallerySort.DATA_DESC)
 
+/** UI state: replaced with copy(), never mutated (arrays and bitmaps included), so it is @Immutable (P1.4). */
+@androidx.compose.runtime.Immutable
 data class GalleryUi(
     val all: List<GalleryItem> = emptyList(),
     val visible: List<GalleryItem> = emptyList(),

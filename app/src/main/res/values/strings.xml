@@ -108,4 +108,12 @@
     <string name="install_copied">Link copiado</string>
     <string name="tut4_title">Sempre a versão mais nova</string>
     <string name="tut4_body">A cada mudança, o GitHub publica o APK novo na release ultimo. Abra github.com/Wruthing/ProjetoCamera/releases/tag/ultimo no navegador do celular, baixe o .apk e instale por cima. Os passos completos e o link para copiar ficam em Mais > Sobre.</string>
+    <plurals name="resume_title">
+        <item quantity="one">Retomar %1$d item?</item>
+        <item quantity="other">Retomar %1$d itens?</item>
+    </plurals>
+    <string name="resume_body">O app foi fechado com exportações na fila. As que estavam em andamento recomeçam do início.</string>
+    <string name="resume_yes">Retomar</string>
+    <string name="resume_no">Descartar</string>
+    <string name="diag_startup">Partida a frio: última %1$d ms, mediana %2$d ms (%3$d medições, do início do processo ao primeiro quadro)</string>
 </resources>

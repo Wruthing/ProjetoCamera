@@ -22,6 +22,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.res.pluralStringResource
+import br.com.projetocamera.ui.QueueFile
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +34,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
@@ -53,13 +60,13 @@ import br.com.projetocamera.ui.ProjetoCameraTheme
 import br.com.projetocamera.ui.ThemeMode
 import kotlinx.coroutines.launch
 
-private data class Tab(val route: Any, val label: Int, val icon: ImageVector)
+private data class Tab(val route: Any, val label: Int, val icon: ImageVector, val tag: String)
 
 private val TABS = listOf(
-    Tab(StudioRoute, R.string.nav_studio, AppIcons.Movie),
-    Tab(PhotoRoute, R.string.nav_photo, AppIcons.Aperture),
-    Tab(GalleryRoute, R.string.nav_gallery, AppIcons.Gallery),
-    Tab(MoreRoute, R.string.nav_more, AppIcons.More),
+    Tab(StudioRoute, R.string.nav_studio, AppIcons.Movie, "aba_estudio"),
+    Tab(PhotoRoute, R.string.nav_photo, AppIcons.Aperture, "aba_fotos"),
+    Tab(GalleryRoute, R.string.nav_gallery, AppIcons.Gallery, "aba_galeria"),
+    Tab(MoreRoute, R.string.nav_more, AppIcons.More, "aba_mais"),
 )
 
 /** Asked once, after the tutorial: notifications (export progress) and media (older app files). */
@@ -91,7 +98,13 @@ fun AppRoot(activity: MainActivity) {
         unknown?.let { snack.showSnackbar(res.getString(R.string.incoming_unknown, it)); activity.unknownIncoming.value = null }
     }
 
-    var crash by remember { mutableStateOf(CrashReporter.pending(ctx)) }
+    var crash by remember { mutableStateOf<java.io.File?>(null) }
+    LaunchedEffect(Unit) { crash = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CrashReporter.pending(ctx) } }
+    // P1.7: exports left by a process that died (Running ones come back as Waiting)
+    val scope = rememberCoroutineScope()
+    var toResume by rememberSaveable { mutableIntStateOf(
+        if (br.com.projetocamera.studio.ExportQueue.jobs.value.isEmpty() && br.com.projetocamera.photo.PhotoQueue.jobs.value.isEmpty()) QueueFile.pendingCount() else 0,
+    ) }
 
     ProjetoCameraTheme(mode = if (darkOnly) ThemeMode.DARK else ThemeMode.SYSTEM, dynamic = appPrefs.dynamicColor && !darkOnly) {
         if (!appPrefs.tutorialDone) {
@@ -106,12 +119,14 @@ fun AppRoot(activity: MainActivity) {
             return@ProjetoCameraTheme
         }
         val wide = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        // test tags become resource ids so the Baseline Profile / Macrobenchmark journeys (UiAutomator) find tabs and lists
+        Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = MaterialTheme.colorScheme.background) {
             Row(Modifier.fillMaxSize()) {
                 if (wide) {
                     NavigationRail {
                         TABS.forEach { t ->
                             NavigationRailItem(
+                                modifier = Modifier.testTag(t.tag),
                                 selected = dest?.hasRoute(t.route::class) == true,
                                 onClick = { nav.navigateTab(t.route) },
                                 icon = { Icon(t.icon, null) },
@@ -129,6 +144,7 @@ fun AppRoot(activity: MainActivity) {
                             NavigationBar {
                                 TABS.forEach { t ->
                                     NavigationBarItem(
+                                        modifier = Modifier.testTag(t.tag),
                                         selected = dest?.hasRoute(t.route::class) == true,
                                         onClick = { nav.navigateTab(t.route) },
                                         icon = { Icon(t.icon, null) },
@@ -144,6 +160,23 @@ fun AppRoot(activity: MainActivity) {
             }
         }
         val shareTitle = stringResource(R.string.crash_share)
+        if (toResume > 0 && crash == null) {
+            AlertDialog(
+                onDismissRequest = { },
+                title = { Text(pluralStringResource(R.plurals.resume_title, toResume, toResume)) },
+                text = { Text(stringResource(R.string.resume_body)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        toResume = 0
+                        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                            br.com.projetocamera.studio.ExportQueue.resume(ctx)
+                            br.com.projetocamera.photo.PhotoQueue.resume(ctx)
+                        }
+                    }) { Text(stringResource(R.string.resume_yes)) }
+                },
+                dismissButton = { TextButton(onClick = { toResume = 0; QueueFile.clear() }) { Text(stringResource(R.string.resume_no)) } },
+            )
+        }
         crash?.let { f ->
             AlertDialog(
                 onDismissRequest = { },

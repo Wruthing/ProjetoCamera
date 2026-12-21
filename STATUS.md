@@ -1,6 +1,6 @@
 # STATUS
 
-*Atualizado: 21/12/2026, prompt v4, marco P0 (v2.1.0). O app não captura (D19).*
+*Atualizado: 21/12/2026, prompt v4, marco P1 (v2.2.0). O app não captura (D19).*
 
 **APK mais novo:** sempre na pré-release [`ultimo`](https://github.com/Wruthing/ProjetoCamera/releases/tag/ultimo), refeita pelo CI a cada push com todos os testes verdes (D21).
 
@@ -18,8 +18,30 @@ Legenda:
 - **"Como instalar a versão mais nova":** em Sobre (com link para copiar), no tutorial (4º cartão) e no README. Aparência **[precisa de teste no aparelho]**.
 - **Guarda sem câmera:** `manifest_guard.py` no CI **[testado no CI]**, conferido também com um manifesto adulterado. O emulador confere que a barra tem exatamente 4 abas **[testado no emulador do CI]**.
 
+### P1. Desempenho (v2.2.0)
+- **R8:** modo completo e regras só para os modelos `@Serializable`. APK de 5.097.153 para 5.080.765 bytes **[medido]**.
+- **Baseline + Startup Profile:**
+  - módulo `baselineprofile` com as jornadas do prompt e `profileinstaller` **[testado no CI: compila]**;
+  - geração no emulador pelo workflow `perfil.yml` (manual e semanal) **[precisa rodar o workflow]**: Actions > Perfil e benchmarks > Run workflow;
+  - se o push do bot for recusado, o perfil fica no artefato `baseline-profile`.
+- **Macrobenchmark** de partida fria e rolagem: informativo, no mesmo workflow. Os números do emulador não valem para o S25U. A partida fria no aparelho aparece no Diagnóstico **[precisa de teste no aparelho]**.
+- **Compose:**
+  - estabilidade conferida no CI (`compose_guard.py`) **[testado no CI]**;
+  - posição, fps e escopos isolados;
+  - `key` e `contentType` em todas as listas;
+  - zero `collectAsState` (busca no CI).
+- **Memória:**
+  - TIFF lido por faixas **[testado no CI]**;
+  - `largeHeap` removido;
+  - exportação de 100 MP sem `largeHeap` **[testado no emulador do CI; números no log do job `emulador`]**;
+  - cache da Galeria pela `memoryClass` e `onTrimMemory` **[precisa de teste no aparelho]**.
+- **StrictMode em debug:** a volta completa pelas abas falha se houver disco ou rede na thread principal **[testado no emulador do CI]**.
+- **Fila persistente:**
+  - `fila.json` e "Retomar N itens?";
+  - sobrevive a `am force-stop` **[testado no emulador do CI]**.
+
 ### Próximos marcos
-P1 (desempenho, v2.2.0), P2 (editor de Fotos, v2.3.0), P3 (Estúdio, v2.4.0), P4 (layout, v2.5.0), P5 (robustez, v2.6.0).
+P2 (editor de Fotos, v2.3.0), P3 (Estúdio, v2.4.0), P4 (layout, v2.5.0), P5 (robustez, v2.6.0).
 
 ## Proteção da branch (passo a passo para o dono)
 No GitHub, no navegador:

@@ -89,7 +89,8 @@ sealed class LoadedPhoto(val uri: Uri, val name: String, val width: Int, val hei
     fun direct(s: DevelopSettings): Boolean = directAllowed && s.mode == PhotoMode.DIRECT
 
     class Raw(uri: Uri, name: String, val raw: RawImage) : LoadedPhoto(uri, name, raw.width, raw.height, raw.orientation) { override val kind = InputKind.DNG }
-    class LogTiff(uri: Uri, name: String, w: Int, h: Int, val samples: ShortArray, o: Int) : LoadedPhoto(uri, name, w, h, o) { override val kind = InputKind.LOG_TIFF }
+    /** Our Foto Log TIFF: read band by band from the file in [PhotoSource.scene] (never whole, P1.5). */
+    class LogTiff(uri: Uri, name: String, w: Int, h: Int, o: Int) : LoadedPhoto(uri, name, w, h, o) { override val kind = InputKind.LOG_TIFF }
     class Display(uri: Uri, name: String, w: Int, h: Int, val p3: Boolean, o: Int, val systemRaw: Boolean = false,
                   val gainmap: GainmapData? = null, private val jpegLike: Boolean = false) : LoadedPhoto(uri, name, w, h, o) {
         override val kind = if (gainmap != null) InputKind.ULTRA_HDR else InputKind.DISPLAY
@@ -98,7 +99,7 @@ sealed class LoadedPhoto(val uri: Uri, val name: String, val width: Int, val hei
         override val autoRecover get() = if (jpegLike && gainmap == null && !systemRaw) 0.5 else 0.0
     }
     /** RGB TIFF 8/16 bits (sRGB encoded), not our Foto Log */
-    class TiffRgb(uri: Uri, name: String, w: Int, h: Int, val samples: ShortArray, val spp: Int, val bits: Int, o: Int) : LoadedPhoto(uri, name, w, h, o) {
+    class TiffRgb(uri: Uri, name: String, w: Int, h: Int, val spp: Int, val bits: Int, o: Int) : LoadedPhoto(uri, name, w, h, o) {
         override val kind = InputKind.TIFF_RGB
         override val realLog get() = false
         override val directAllowed get() = true
@@ -137,11 +138,11 @@ object PhotoSource {
                 val ifd = t.ifds.first()
                 val desc = ifd[TiffTag.IMAGE_DESCRIPTION]?.string() ?: ""
                 if (ifd.samplesPerPixel == 3 && ifd.bitsPerSample == 16 && desc.contains("Foto Log")) {
-                    return LoadedPhoto.LogTiff(uri, name, ifd.width, ifd.height, t.readSamples(ifd), ifd.int(TiffTag.ORIENTATION, 1))
+                    return LoadedPhoto.LogTiff(uri, name, ifd.width, ifd.height, ifd.int(TiffTag.ORIENTATION, 1))
                 }
                 val photometric = ifd.int(TiffTag.PHOTOMETRIC, 2)
                 if (ifd.samplesPerPixel >= 3 && photometric == 2 && ifd.int(TiffTag.PLANAR_CONFIG, 1) == 1 && ifd.int(TiffTag.SAMPLE_FORMAT, 1) == 1 && (ifd.bitsPerSample == 8 || ifd.bitsPerSample == 16)) {
-                    return LoadedPhoto.TiffRgb(uri, name, ifd.width, ifd.height, t.readSamples(ifd), ifd.samplesPerPixel, ifd.bitsPerSample, ifd.int(TiffTag.ORIENTATION, 1))
+                    return LoadedPhoto.TiffRgb(uri, name, ifd.width, ifd.height, ifd.samplesPerPixel, ifd.bitsPerSample, ifd.int(TiffTag.ORIENTATION, 1))
                 }
             } finally { close() }
         }
@@ -205,30 +206,10 @@ object PhotoSource {
     fun scene(ctx: Context, p: LoadedPhoto, s: DevelopSettings, scale: Int, sink: (SceneStrip) -> Unit) {
         when (p) {
             is LoadedPhoto.Raw -> RawDeveloper(p.raw, devParams(p, s)).develop(scale, sink = sink)
-            is LoadedPhoto.LogTiff -> {
-                val w = p.width / scale; val h = p.height / scale
-                val band = 128
-                var y = 0
-                while (y < h) {
-                    val rows = minOf(band, h - y)
-                    val sub = ShortArray(w * rows * 3)
-                    for (r in 0 until rows) for (x in 0 until w) for (c in 0..2) sub[(r * w + x) * 3 + c] = p.samples[(((y + r) * scale) * p.width + x * scale) * 3 + c]
-                    sink(DisplayInput.fromLog16(sub, w, rows, y, s.ev))
-                    y += rows
-                }
-            }
+            is LoadedPhoto.LogTiff -> tiffBands(ctx, p, scale, 3) { sub, w, rows, y -> sink(DisplayInput.fromLog16(sub, w, rows, y, s.ev)) }
             is LoadedPhoto.TiffRgb -> {
-                val w = p.width / scale; val h = p.height / scale
-                val band = 128
                 val rec = p.recover(s)
-                var y = 0
-                while (y < h) {
-                    val rows = minOf(band, h - y)
-                    val sub = ShortArray(w * rows * 3)
-                    for (r in 0 until rows) for (x in 0 until w) for (c in 0..2) sub[(r * w + x) * 3 + c] = p.samples[(((y + r) * scale) * p.width + x * scale) * p.spp + c]
-                    sink(SdrToLog.fromTiffRgb(sub, 3, p.bits, w, rows, y, s.ev, rec))
-                    y += rows
-                }
+                tiffBands(ctx, p, scale, p.spp) { sub, w, rows, y -> sink(SdrToLog.fromTiffRgb(sub, 3, p.bits, w, rows, y, s.ev, rec)) }
             }
             is LoadedPhoto.Display -> {
                 val rec = p.recover(s)
@@ -266,6 +247,31 @@ object PhotoSource {
                 } finally { dec.recycle() }
             }
         }
+    }
+
+    /**
+     * Reads a TIFF in bands of 128 output rows at 1:[scale] straight from the file (only the strips
+     * that cross each band), handing RGB samples (3 per pixel) to [band]. Memory stays bounded for 100+ MP.
+     */
+    private fun tiffBands(ctx: Context, p: LoadedPhoto, scale: Int, spp: Int, band: (ShortArray, Int, Int, Int) -> Unit) {
+        val (ch, close) = channel(ctx, p.uri)
+        try {
+            val t = TiffReader(ch)
+            val ifd = t.ifds.first()
+            val w = p.width / scale; val h = p.height / scale
+            var y = 0
+            while (y < h) {
+                val rows = minOf(128, h - y)
+                val src = t.readRows(ifd, y * scale, rows * scale)
+                val sub = ShortArray(w * rows * 3)
+                for (r in 0 until rows) {
+                    val sr = r * scale
+                    for (x in 0 until w) for (c in 0..2) sub[(r * w + x) * 3 + c] = src[(sr * p.width + x * scale) * spp + c]
+                }
+                band(sub, w, rows, y)
+                y += rows
+            }
+        } finally { close() }
     }
 
     fun devParams(p: LoadedPhoto.Raw, s: DevelopSettings) = br.com.projetocamera.image.DevelopParams(

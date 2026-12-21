@@ -17,6 +17,7 @@ import br.com.projetocamera.image.PhotoLog
 import br.com.projetocamera.image.SceneStrip
 import br.com.projetocamera.ui.ErrorLog
 import br.com.projetocamera.ui.JsonStore
+import br.com.projetocamera.ui.MemoryPressure
 import br.com.projetocamera.ui.UiText
 import br.com.projetocamera.ui.luts.LutRepo
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +35,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.log2
 
+/** UI state: replaced with copy(), never mutated (arrays and bitmaps included), so it is @Immutable (P1.4). */
+@androidx.compose.runtime.Immutable
 data class DevelopUi(
     val source: Uri? = null,
     val name: String = "",
@@ -86,6 +89,18 @@ class DevelopViewModel(app: Application) : AndroidViewModel(app) {
             combine(settings.map { LookKey(it.lookId, it.intensity, it.adjust, it.gamma, it.stack, it.rotation, it.mode, it.flip) }.distinctUntilChanged(), sceneVersion, LutRepo.items) { k, _, _ -> k }
                 .debounce(80).collect { render() }
         }
+    }
+
+    /** Memory pressure (P1.5): the before / false-colour pictures not on screen are dropped and redrawn when shown. */
+    private val trim: (MemoryPressure.Level) -> Unit = { _ ->
+        _ui.update { u -> u.copy(before = if (u.compare) u.before else null, falseColor = if (u.showFalseColor) u.falseColor else null) }
+    }
+    init { MemoryPressure.register(trim) }
+    override fun onCleared() { MemoryPressure.unregister(trim); super.onCleared() }
+
+    private fun redrawIfMissing() {
+        val u = _ui.value
+        if ((u.compare && u.before == null) || (u.showFalseColor && u.falseColor == null)) viewModelScope.launch { render() }
     }
 
     fun update(f: (DevelopSettings) -> DevelopSettings) = store.update(f)
@@ -201,8 +216,8 @@ class DevelopViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun toggleEyedropper() = _ui.update { it.copy(eyedropper = !it.eyedropper) }
-    fun toggleCompare() = _ui.update { it.copy(compare = !it.compare) }
-    fun toggleFalseColor() = _ui.update { it.copy(showFalseColor = !it.showFalseColor) }
+    fun toggleCompare() { _ui.update { it.copy(compare = !it.compare) }; redrawIfMissing() }
+    fun toggleFalseColor() { _ui.update { it.copy(showFalseColor = !it.showFalseColor) }; redrawIfMissing() }
     fun clearMessage() = _ui.update { it.copy(message = null) }
 
     /**

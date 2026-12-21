@@ -69,6 +69,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -210,15 +211,15 @@ GalleryFilter.LOG to R.string.gal_f_log, GalleryFilter.LUTS to R.string.gal_f_lu
                 ui.visible.isEmpty() -> Text(stringResource(R.string.gal_empty_filter), Modifier.align(Alignment.Center))
                 else -> LazyVerticalStaggeredGrid(
                     columns = StaggeredGridCells.Adaptive(112.dp), state = state,
-                    modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.s),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.s).testTag("galeria_grade"),
                     horizontalArrangement = Arrangement.spacedBy(4.dp), verticalItemSpacing = 4.dp,
                 ) {
                     entries.forEach { e ->
                         when (e) {
-                            is Entry.Header -> item(key = "h${e.day}", span = StaggeredGridItemSpan.FullLine) {
+                            is Entry.Header -> item(key = "h${e.day}", contentType = "dia", span = StaggeredGridItemSpan.FullLine) {
                                 Text(e.day.format(fmt), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(Spacing.s))
                             }
-                            is Entry.Item -> item(key = e.item.key) {
+                            is Entry.Item -> item(key = e.item.key, contentType = if (e.item.isVideo) "video" else "foto") {
                                 Thumb(
                                     e.item, selected = e.item.key in ui.selection, groupCount = e.item.meta.grupoId?.let { groupCount[it] } ?: 1,
                                     shared = shared, avs = avs,

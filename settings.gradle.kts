@@ -24,5 +24,5 @@ rootProject.name = "ProjetoCamera"
 include(":core-color", ":core-image")
 // -PcoreOnly=true builds only the pure-Kotlin color engine (no Android SDK needed).
 if (providers.gradleProperty("coreOnly").orNull != "true") {
-    include(":core-gl", ":core-ui", ":gallery", ":probe", ":studio", ":photo", ":app")
+    include(":core-gl", ":core-ui", ":gallery", ":probe", ":studio", ":photo", ":app", ":baselineprofile")
 }

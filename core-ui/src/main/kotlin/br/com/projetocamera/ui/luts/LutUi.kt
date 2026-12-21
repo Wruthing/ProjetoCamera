@@ -134,7 +134,7 @@ fun LutLibraryContent(
     val mine = items.filter { !it.incluido }
     val included = items.filter { it.incluido }
     LazyVerticalGrid(GridCells.Adaptive(150.dp), modifier, horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
+        item(key = "importar", contentType = "cabecalho", span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Button(onClick = import) { Icon(AppIcons.Download, null); Text(stringResource(R.string.lut_import), Modifier.padding(start = 6.dp)) }
                 Text(stringResource(R.string.lut_import_hint), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -142,14 +142,14 @@ fun LutLibraryContent(
         }
         fun section(title: Int, list: List<UserLut>) {
             if (list.isEmpty()) return
-            item(span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = Spacing.s)) }
-            items(list, key = { "$title-${it.id}" }) { l ->
+            item(key = "secao-$title", contentType = "secao", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = Spacing.s)) }
+            items(list, key = { "$title-${it.id}" }, contentType = { "lut" }) { l ->
                 LutCard(l, frame, frameKey) { if (pickMode) onPick(l) else details = l }
             }
         }
         section(R.string.lut_section_favorites, favs)
         if (mine.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
+            item(key = "vazio", contentType = "vazio", span = { GridItemSpan(maxLineSpan) }) {
                 EmptyState(stringResource(R.string.lut_empty_title), stringResource(R.string.lut_empty_body), icon = AppIcons.Layers)
             }
         }

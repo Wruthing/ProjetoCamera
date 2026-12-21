@@ -104,7 +104,7 @@ fun rememberThumbnail(uri: Uri?, size: Int = 512): ImageBitmap? {
 fun HomeScreen(onOpen: (Any) -> Unit, onProbe: () -> Unit) {
     val ctx = LocalContext.current
     var logOpen by remember { mutableStateOf(false) }
-    val caps = remember { CapabilityStore.load(ctx) }
+    val caps by produceState<br.com.projetocamera.probe.Capabilities?>(null) { value = withContext(Dispatchers.IO) { CapabilityStore.load(ctx) } }
     val latest by produceState<LatestMedia?>(null) { value = withContext(Dispatchers.IO) { latestMedia(ctx) } }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(Spacing.l),
@@ -187,6 +187,9 @@ fun diagnosticsText(ctx: Context): String {
     return buildString {
         append("ProjetoCamera ").append(BuildConfig.VERSION_NAME).append(" (").append(BuildConfig.VERSION_CODE).append(")\n")
         append(ctx.getString(R.string.about_build, BuildConfig.GIT_HASH, BuildConfig.BUILD_DATE, BuildConfig.GIT_BRANCH)).append('\n')
+        StartupLog.recent(ctx).takeIf { it.isNotEmpty() }?.let { l ->
+            append(ctx.getString(R.string.diag_startup, l.last(), l.sorted()[l.size / 2], l.size)).append('\n')
+        }
         append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(" · Android ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n\n")
         append("== ").append(ctx.getString(R.string.diag_features)).append(" ==\n")
         Features.list(caps).forEach { f ->

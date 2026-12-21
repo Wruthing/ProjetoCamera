@@ -114,7 +114,7 @@ fun LookPanel(vm: StudioViewModel, p: StudioPrefs, ui: StudioUi, onMessages: (Li
         val state = rememberLazyListState()
         LaunchedEffect(Unit) { state.scrollToItem(choices.indexOfFirst { it.id == p.lookId }.coerceAtLeast(0)) }
         LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            items(choices, key = { it.id }) { c ->
+            items(choices, key = { it.id }, contentType = { "look" }) { c ->
                 LookCard(c.nome, ui.thumbs[c.id], c.id == p.lookId) { vm.selectLook(c.id) }
             }
         }
@@ -238,7 +238,6 @@ fun LutPanel(vm: StudioViewModel, p: StudioPrefs, ui: StudioUi, onMessages: (Lis
 
 @Composable
 fun MonitorPanel(vm: StudioViewModel, p: StudioPrefs) {
-    val scopes by vm.scopes.collectAsStateWithLifecycle()
     PanelColumn {
         Text(stringResource(R.string.mon_view), style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
@@ -262,8 +261,15 @@ fun MonitorPanel(vm: StudioViewModel, p: StudioPrefs) {
         }
         SwitchRow(stringResource(R.string.mon_peaking), p.peaking) { b -> vm.update { it.copy(peaking = b) } }
         Text(stringResource(R.string.mon_scopes), style = MaterialTheme.typography.labelLarge)
-        ScopesView(scopes, Modifier.fillMaxWidth())
+        LiveScopes(vm)
     }
+}
+
+/** Scopes change every measured frame: collected here so only the scopes recompose (P1.4). */
+@Composable
+private fun LiveScopes(vm: StudioViewModel) {
+    val scopes by vm.scopes.collectAsStateWithLifecycle()
+    ScopesView(scopes, Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -307,7 +313,7 @@ fun ExportPanel(vm: StudioViewModel, p: StudioPrefs, ui: StudioUi) {
 @Composable
 fun ClipStrip(vm: StudioViewModel, ui: StudioUi) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.padding(vertical = Spacing.xs)) {
-        itemsIndexed(ui.clips, key = { _, c -> c.uri.toString() }) { i, c ->
+        itemsIndexed(ui.clips, key = { _, c -> c.uri.toString() }, contentType = { _, _ -> "clipe" }) { i, c ->
             InputChip(
                 selected = i == ui.current,
                 onClick = { vm.select(i) },

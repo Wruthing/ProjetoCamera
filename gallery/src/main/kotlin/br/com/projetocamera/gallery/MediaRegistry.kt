@@ -34,13 +34,19 @@ object MediaRegistry {
     /** bumps on every change; the gallery reloads when it changes */
     val version: StateFlow<Long> = _version
 
-    /** 64 MB LRU of thumbnails (N3 item 4). */
-    private val thumbs = object : LruCache<String, Bitmap>(64 * 1024 * 1024) {
+    /** LRU of thumbnails: 1/8 of the app's memory class (P1.5; was a fixed 64 MB). */
+    private var thumbs = newCache(32 * 1024 * 1024)
+    private fun newCache(bytes: Int) = object : LruCache<String, Bitmap>(bytes) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
 
+    @Synchronized
     fun init(ctx: Context) {
         if (file != null) return
+        thumbs = newCache(br.com.projetocamera.ui.MemoryPressure.budgetBytes(ctx, 1.0 / 8))
+        br.com.projetocamera.ui.MemoryPressure.register { level ->
+            if (level == br.com.projetocamera.ui.MemoryPressure.Level.BACKGROUND) thumbs.evictAll() else thumbs.trimToSize(thumbs.maxSize() / 2)
+        }
         file = File(ctx.filesDir, "galeria.json")
         index = runCatching { AppJson.decodeFromString(ListSerializer(ItemMeta.serializer()), file!!.readText()) }.getOrDefault(emptyList())
     }

@@ -153,6 +153,11 @@ class TiffAndLogTest {
             assertEquals("teste", ifd[TiffTag.IMAGE_DESCRIPTION]!!.string())
             val s = r.readSamples(ifd)
             for (i in 0 until w * h * 3) assertEquals(((i * 977) and 0xffff).toShort(), s[i], "amostra $i")
+            // P1.5: bands read only the strips they cross and equal the same rows of the whole image
+            for ((y0, rows) in listOf(0 to 16, 13 to 20, 37 to 33, 64 to 6, 69 to 1)) {
+                val band = r.readRows(ifd, y0, rows)
+                assertContentEquals(s.copyOfRange(y0 * w * 3, (y0 + rows) * w * 3), band, "faixa $y0+$rows")
+            }
         }
     }
 

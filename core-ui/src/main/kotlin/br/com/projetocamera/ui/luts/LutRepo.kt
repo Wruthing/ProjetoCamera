@@ -50,9 +50,14 @@ object LutRepo {
 
     val ready: Boolean get() = ::lib.isInitialized
 
+    @Synchronized
     fun init(ctx: Context) {
         if (ready) return
         lib = LutLibrary(File(ctx.filesDir, "luts"))
+        br.com.projetocamera.ui.MemoryPressure.register { level ->
+            thumbCache.clear()
+            if (level == br.com.projetocamera.ui.MemoryPressure.Level.BACKGROUND) lib.clearCache()
+        }
         lib.purgeTrash()
         presetStore = PresetStore(File(ctx.filesDir, "presets/index.json"))
         refresh()

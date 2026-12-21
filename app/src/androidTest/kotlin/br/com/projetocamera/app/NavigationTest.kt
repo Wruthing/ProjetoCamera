@@ -57,6 +57,10 @@ class NavigationTest {
         compose.activityRule.scenario.recreate()
         waitText(str(br.com.projetocamera.studio.R.string.adj_reset))
         Shots.take("07_estudio_ajustes")
+        // P1.6: no disk or network access from our code on the main thread during the whole tour
+        val bad = StrictModeLog.ours()
+        bad.forEach { android.util.Log.e("ProjetoCameraTest", "StrictMode: $it") }
+        org.junit.Assert.assertTrue("StrictMode na thread principal: ${bad.distinct()}", bad.isEmpty())
     }
 
     /** P0: a new APK has exactly the four v3 tabs (no camera tab can come back unnoticed). */

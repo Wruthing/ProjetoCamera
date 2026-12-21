@@ -115,6 +115,16 @@ jobs:
           APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
           $APKSIGNER verify --print-certs "$APK" | tee out/assinatura.txt
 
+      # P1.4: Compose compiler reports; fails if a main-screen composable takes an unstable parameter,
+      # and bans collectAsState() (only collectAsStateWithLifecycle).
+      - name: Compose stability and state collection
+        run: |
+          ./gradlew --no-daemon -PcomposeReports=true :app:compileReleaseKotlin
+          python3 .github/scripts/compose_guard.py .
+          mkdir -p out/compose && for m in core-ui studio photo gallery probe app; do cp $m/build/compose_compiler/*.txt $m/build/compose_compiler/*.csv $m/build/compose_compiler/release/*.json out/compose/ 2>/dev/null || true; done
+          if grep -rn "collectAsState()\|collectAsState(" --include=*.kt . | grep -v "collectAsStateWithLifecycle" | grep -v "/build/"; then echo "Use collectAsStateWithLifecycle"; exit 1; fi
+          echo "collectAsState: nenhum uso"
+
       - name: Job summary
         if: always()
         run: |
@@ -199,6 +209,7 @@ jobs:
           script: |
             mkdir -p capturas
             ./gradlew :app:connectedDebugAndroidTest; s=$?; adb pull /sdcard/Android/data/br.com.projetocamera/files/capturas capturas; adb logcat -d ProjetoCameraTest:V AndroidRuntime:E '*:E' > capturas/logcat-testes.txt; grep -E 'ProjetoCamera|FATAL|br.com.projetocamera' capturas/logcat-testes.txt | tail -150; for f in app/build/outputs/androidTest-results/connected/debug/*.xml; do grep -o 'testcase name="[^"]*"' "$f"; grep -A25 '<failure' "$f" | head -80; done; exit $s
+            bash .github/scripts/queue_kill_test.sh; s=$?; adb logcat -d ProjetoCameraTest:V '*:S' | tail -20; adb pull /sdcard/Android/data/br.com.projetocamera/files/capturas capturas || true; exit $s
 
       - uses: actions/upload-artifact@v4
         if: always()

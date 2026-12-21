@@ -37,6 +37,7 @@ import br.com.projetocamera.ui.br
 import java.nio.ByteBuffer
 import kotlin.math.roundToLong
 
+@kotlinx.serialization.Serializable
 data class ExportSettings(
     val lookId: String = LookCatalog.default.id,
     val intensity: Double = LookCatalog.default.intensity,
@@ -52,8 +53,8 @@ data class ExportSettings(
     val bitrateMbps: Int? = null,
     val allIntra: Boolean = false,
     val tenBit: Boolean = true,
-    /** user LUT stack, already loaded (N2) */
-    val stack: List<StackStep> = emptyList(),
+    /** user LUT stack, already loaded (N2); rebuilt from [stackEntries] when a saved queue resumes */
+    @kotlinx.serialization.Transient val stack: List<StackStep> = emptyList(),
     /** ids of the stack, kept as Gallery metadata (N3) */
     val stackEntries: List<StackEntry> = emptyList(),
 )

@@ -164,7 +164,7 @@ private fun PhotoArea(vm: DevelopViewModel, ui: DevelopUi, modifier: Modifier, o
                 LoadingIndicator(Modifier.size(64.dp)); Text(stringResource(R.string.dev_loading), color = Color.White)
             }
             else -> {
-                val main = if (ui.showFalseColor) ui.falseColor!! else ui.after
+                val main = if (ui.showFalseColor) ui.falseColor ?: ui.after else ui.after
                 // pinch zoom (1x to 8x) and pan; double tap goes back to the whole picture
                 var zoom by remember(ui.source) { mutableFloatStateOf(1f) }
                 var pan by remember(ui.source) { mutableStateOf(Offset.Zero) }
@@ -365,7 +365,7 @@ fun DevelopQueueList() {
             Text(stringResource(R.string.dev_queue), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             if (jobs.isNotEmpty()) TextButton(onClick = { PhotoQueue.clearFinished() }) { Text(stringResource(br.com.projetocamera.ui.R.string.ui_close)) }
         }
-        jobs.forEach { j ->
+        jobs.forEach { j -> androidx.compose.runtime.key(j.id) {
             Text(j.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
             when (val st = j.state) {
                 DevState.Waiting -> Text(stringResource(R.string.dev_waiting), style = MaterialTheme.typography.labelSmall)
@@ -374,7 +374,7 @@ fun DevelopQueueList() {
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                 is DevState.Failed -> Text(stringResource(R.string.dev_failed, st.message), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
             }
-        }
+        } }
         Box(Modifier.height(24.dp))
     }
 }

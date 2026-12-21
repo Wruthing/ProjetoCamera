@@ -87,6 +87,9 @@ class LutLibrary(val dir: File, private val clock: () -> Long = System::currentT
     @Volatile var items: List<UserLut> = emptyList()
         private set
 
+    /** Drops the parsed cubes kept in memory (memory pressure, P1.5); they are re-read on demand. */
+    fun clearCache() = synchronized(this) { cache.clear() }
+
     init {
         dir.mkdirs()
         items = runCatching { json.decodeFromString(ListSerializer(UserLut.serializer()), indexFile.readText()) }.getOrDefault(emptyList())

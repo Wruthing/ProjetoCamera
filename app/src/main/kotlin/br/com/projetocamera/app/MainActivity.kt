@@ -11,18 +11,28 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import br.com.projetocamera.ui.ErrorLog
 import br.com.projetocamera.ui.Incoming
 import br.com.projetocamera.ui.IncomingKind
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     /** Files of an unknown type that arrived (shown as a message). */
     val unknownIncoming = MutableStateFlow<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) handle(intent)
-        setContent { AppRoot(this) }
+        // the preferences are read off the main thread (P1.6); the splash stays until they are in memory
+        val app = application as App
+        splash.setKeepOnScreenCondition { !app.ready.isCompleted }
+        lifecycleScope.launch {
+            app.ready.await()
+            setContent { AppRoot(this@MainActivity) }
+            // first frame drawn: cold start time for Diagnóstico (P1.3) and for the system's own metric
+            window.decorView.post { reportFullyDrawn(); StartupLog.firstFrame(this@MainActivity) }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

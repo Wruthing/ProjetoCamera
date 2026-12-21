@@ -1,0 +1,102 @@
+name: Perfil e benchmarks
+
+# P1.2 / P1.3 (D22): Baseline + Startup Profile generated on an emulator and committed by the
+# workflow; Macrobenchmark of cold start and Gallery scrolling (informative: emulator numbers do
+# not represent the S25 Ultra). Manual or weekly, so the main CI stays fast.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: perfil-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  perfil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Android SDK 37.2
+        run: |
+          SDKM=$(ls $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 2>/dev/null || ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | tail -1)
+          yes | $SDKM --licenses > /dev/null || true
+          $SDKM --install "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+      - name: Build
+        run: ./gradlew :app:assembleNonMinifiedRelease :baselineprofile:assembleNonMinifiedRelease
+      - name: Generate the profile on the emulator (up to 3 attempts)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash .github/scripts/gerar_perfil.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: baseline-profile
+          path: |
+            app/src/release/generated/baselineProfiles/
+            perfil-tentativas.txt
+      - name: Commit the profile to the branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/release/generated/baselineProfiles/
+          if git diff --cached --quiet; then echo "Perfil sem mudança"; exit 0; fi
+          git commit -m "perf(app): update baseline and startup profile [bot]" -m "Resumo: perfil de partida e uso atualizado no emulador do CI"
+          git push origin HEAD:${{ github.ref_name }} || echo "::warning::push recusado; o perfil está no artefato baseline-profile (ver STATUS.md)"
+
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Android SDK 37.2
+        run: |
+          SDKM=$(ls $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 2>/dev/null || ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | tail -1)
+          yes | $SDKM --licenses > /dev/null || true
+          $SDKM --install "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+      - name: Macrobenchmark (informative, emulator)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash .github/scripts/benchmark.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macrobenchmark
+          path: baselineprofile/build/outputs/

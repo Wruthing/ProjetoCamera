@@ -16,6 +16,7 @@ class JsonStoreTest {
         val s1 = JsonStore(f, P.serializer(), P())
         assertEquals(P(), s1.value)
         s1.update { it.copy(a = 7) }
+        s1.flush()
         val s2 = JsonStore(f, P.serializer(), P())
         assertEquals(P(7, "x"), s2.value)
     }

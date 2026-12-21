@@ -9,6 +9,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -40,29 +44,59 @@ val AppJson = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrin
  * Small persisted state: a JSON file in filesDir (D10: no DataStore dependency).
  * Writes are atomic (temp file + rename) and synchronous; values are tiny.
  */
+/**
+ * Disk work that must never run on the main thread (P1.6): one background writer for every
+ * preference/log file, plus small files read ahead at startup (App) so a ViewModel created on
+ * the main thread finds its preferences already in memory.
+ */
+object Io {
+    val writer: ExecutorService = Executors.newSingleThreadExecutor { r -> Thread(r, "io-gravacao").apply { isDaemon = true } }
+    private const val NONE = "\u0000sem-arquivo"
+    private val preloaded = ConcurrentHashMap<String, String>()
+
+    /** Reads these files now (call it off the main thread). */
+    fun preload(vararg files: File) { for (f in files) preloaded[f.path] = runCatching { if (f.exists()) f.readText() else NONE }.getOrDefault(NONE) }
+
+    /** Text of [f]: the preloaded copy when there is one (used once), else read now. */
+    fun readText(f: File): String? {
+        preloaded.remove(f.path)?.let { return it.takeIf { t -> t != NONE } }
+        return if (f.exists()) f.readText() else null
+    }
+
+    /** Waits until every queued write reached the disk (tests, process shutdown). */
+    fun flush() { writer.submit {}.get() }
+}
+
 class JsonStore<T>(private val file: File, private val serializer: KSerializer<T>, default: T) {
-    private val lock = Any()
     private val _state = MutableStateFlow(read() ?: default)
     val state: StateFlow<T> = _state
     val value: T get() = _state.value
+    private val pending = AtomicBoolean(false)
 
     private fun read(): T? = runCatching {
-        if (file.exists()) AppJson.decodeFromString(serializer, file.readText()) else null
+        Io.readText(file)?.let { AppJson.decodeFromString(serializer, it) }
     }.onFailure { ErrorLog.record("JsonStore ${file.name}", it) }.getOrNull()
 
+    /** Changes the value now; the file is written on [Io.writer] (coalesced: only the latest value). */
     fun update(f: (T) -> T) {
-        synchronized(lock) {
-            val n = f(_state.value)
-            if (n == _state.value) return
-            _state.value = n
+        while (true) {
+            val old = _state.value
+            val n = f(old)
+            if (n == old) return
+            if (_state.compareAndSet(old, n)) break
+        }
+        if (pending.compareAndSet(false, true)) Io.writer.execute {
+            pending.set(false)
             runCatching {
                 file.parentFile?.mkdirs()
                 val tmp = File(file.parentFile, file.name + ".tmp")
-                tmp.writeText(AppJson.encodeToString(serializer, n))
+                tmp.writeText(AppJson.encodeToString(serializer, _state.value))
                 if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
             }.onFailure { ErrorLog.record("JsonStore ${file.name}", it) }
         }
     }
+
+    fun flush() = Io.flush()
 }
 
 /**
@@ -77,19 +111,20 @@ object ErrorLog {
 
     fun record(where: String, t: Throwable?) = record(where, t?.let { "${it.javaClass.simpleName}: ${it.message}" } ?: "")
 
-    @Synchronized
+    /** Appends on [Io.writer] (never blocks the caller's thread, P1.6). */
     fun record(where: String, message: String) {
         val f = file ?: return
-        runCatching {
-            val ts = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
-            val lines = (if (f.exists()) f.readLines() else emptyList()) + "$ts [$where] ${message.replace('\n', ' ').take(500)}"
+        val ts = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
+        val line = "$ts [$where] ${message.replace('\n', ' ').take(500)}"
+        Io.writer.execute { runCatching {
+            val lines = (if (f.exists()) f.readLines() else emptyList()) + line
             f.writeText(lines.takeLast(MAX).joinToString("\n") + "\n")
-        }
+        } }
     }
 
     fun recent(n: Int = 50): List<String> = runCatching { file?.takeIf { it.exists() }?.readLines()?.takeLast(n) }.getOrNull() ?: emptyList()
 
-    fun clear() { file?.delete() }
+    fun clear() { val f = file ?: return; Io.writer.execute { f.delete() } }
 }
 
 /** Human-readable byte size (pt-BR decimal comma). */

@@ -19,5 +19,7 @@ tasks.test {
     maxHeapSize = "2g"
     systemProperty("parity.report", layout.buildDirectory.file("parity-report.md").get().asFile.absolutePath)
     doFirst { layout.buildDirectory.file("parity-report.md").get().asFile.delete() }
+    // declared output: a cached test run (CI) restores the report too (P0)
+    outputs.file(layout.buildDirectory.file("parity-report.md"))
     testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
