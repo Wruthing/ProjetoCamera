@@ -115,6 +115,12 @@ jobs:
           APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
           $APKSIGNER verify --print-certs "$APK" | tee out/assinatura.txt
 
+      # P5.5: every library in the release APK has an allowed licence listed in componentes.json
+      - name: Licences of the dependencies
+        run: |
+          ./gradlew --no-daemon -q :app:dependencies --configuration releaseRuntimeClasspath > out/dependencias.txt
+          python3 .github/scripts/licencas_check.py out/dependencias.txt app/src/main/assets/licencas/componentes.json
+
       # P1.4: Compose compiler reports; fails if a main-screen composable takes an unstable parameter,
       # and bans collectAsState() (only collectAsStateWithLifecycle).
       - name: Compose stability and state collection

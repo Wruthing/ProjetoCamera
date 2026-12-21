@@ -247,7 +247,8 @@ fun PersonalizeSection(app: App, prefs: AppPrefs) {
 
 @Composable
 fun MoreItem(title: String, desc: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.semantics { contentDescription = "$title. $desc" }) {
         ListItem(
             headlineContent = { Text(title) },
             supportingContent = { Text(desc) },
@@ -286,7 +287,7 @@ fun DiagnosticsScreen(onBack: () -> Unit, onProbeReport: () -> Unit) {
     var text by remember { mutableStateOf("") }
     var probing by remember { mutableStateOf(false) }
     var step by remember { mutableStateOf("") }
-    var version by remember { mutableStateOf(0) }
+    var version by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val shareTitle = stringResource(R.string.diag_share)
     LaunchedEffect(version) { text = withContext(Dispatchers.IO) { diagnosticsText(ctx) } }

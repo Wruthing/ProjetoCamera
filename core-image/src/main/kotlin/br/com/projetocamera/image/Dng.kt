@@ -66,7 +66,9 @@ class DngUnsupported(msg: String) : Exception(msg)
 object DngReader {
     class Result(val raw: RawImage, val warnings: List<String>)
 
-    fun read(ch: FileChannel): Result {
+    fun read(ch: FileChannel): Result = guarded("DNG") { readUnguarded(ch) }
+
+    private fun readUnguarded(ch: FileChannel): Result {
         val t = TiffReader(ch)
         val all = t.allIfds()
         val ifd0 = t.ifds.firstOrNull() ?: throw DngUnsupported("sem IFD")

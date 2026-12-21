@@ -1,0 +1,28 @@
+# P5.5: weekly, grouped update PRs for the owner (Gradle libraries and GitHub Actions).
+# New libraries still need an Apache-2.0/MIT/BSD licence and an entry in assets/licencas/componentes.json
+# (the CI "licenças" step fails otherwise).
+version: 2
+updates:
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      androidx-compose:
+        patterns: ["androidx.compose*", "androidx.compose.*:*"]
+      androidx:
+        patterns: ["androidx.*"]
+      kotlin:
+        patterns: ["org.jetbrains.kotlin*", "org.jetbrains.kotlinx*"]
+      outros:
+        patterns: ["*"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    groups:
+      actions:
+        patterns: ["*"]

@@ -14,8 +14,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeDown
-import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -111,11 +110,12 @@ class PhotoEditorTest {
 
         // swipe the handle down: the panel collapses to one slider; up: the tabs come back
         val down = str(br.com.projetocamera.ui.R.string.ui_panel_down); val up = str(br.com.projetocamera.ui.R.string.ui_panel_up)
-        compose.onAllNodesWithContentDescription(down).onFirst().performTouchInput { swipeDown() }
+        // a real swipe of the handle (400 px, longer than the 40 dp threshold)
+        compose.onAllNodesWithContentDescription(down).onFirst().performTouchInput { swipe(center, center + androidx.compose.ui.geometry.Offset(0f, 400f), 300) }
         compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription(up).fetchSemanticsNodes().isNotEmpty() }
         assertTrue(compose.onAllNodes(hasText(str(br.com.projetocamera.photo.R.string.dev_tab_look))).fetchSemanticsNodes().isEmpty())
         Shots.take("12_fotos_painel_recolhido")
-        compose.onAllNodesWithContentDescription(up).onFirst().performTouchInput { swipeUp() }
+        compose.onAllNodesWithContentDescription(up).onFirst().performTouchInput { swipe(center, center - androidx.compose.ui.geometry.Offset(0f, 400f), 300) }
         compose.waitUntil(5_000) { compose.onAllNodes(hasText(str(br.com.projetocamera.photo.R.string.dev_tab_look))).fetchSemanticsNodes().isNotEmpty() }
     }
 }

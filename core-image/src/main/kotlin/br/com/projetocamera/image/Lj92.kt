@@ -59,7 +59,9 @@ object Lj92 {
         return h.values[h.valptr[l] + code - h.mincode[l]]
     }
 
-    fun decode(d: ByteArray): Image {
+    fun decode(d: ByteArray): Image = guarded("JPEG sem perdas") { decodeUnguarded(d) }
+
+    private fun decodeUnguarded(d: ByteArray): Image {
         var p = 0
         fun u8() = d[p++].toInt() and 0xff
         fun u16() = (u8() shl 8) or u8()
@@ -103,6 +105,9 @@ object Lj92 {
                     val pred = u8(); u8(); val al = u8() and 0x0f
                     if (len != 6 + 2 * ns) p = p // tolerate
                     if (w == 0 || h == 0 || nf == 0) throw TiffFormatException("JPEG sem perdas: SOS antes de SOF3")
+                    // every sample needs at least one bit: a header that promises more is corrupt (P5.1)
+                    val samples = w.toLong() * h * nf
+                    if (samples > MAX_SAMPLES || samples > (d.size - p).toLong() * 8) throw TiffFormatException("JPEG sem perdas: tamanho incompatível com os dados")
                     return Image(w, h, nf, prec, scan(d, p, w, h, nf, prec, pred, al, tdOf.map { tables[it] ?: throw TiffFormatException("tabela Huffman ausente") }, restartInterval))
                 }
                 0xD8, in 0xD0..0xD7, 0x01 -> Unit

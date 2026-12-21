@@ -47,8 +47,13 @@ data class DevelopResult(val outputs: List<Uri>, val warnings: List<String>)
  * (sRGB / Display P3 / Rec.2020) and a copy of the DNG. All go to Pictures/ProjetoCamera and the
  * Gallery, linked by the group id.
  */
-class PhotoExporter(private val ctx: Context) {
-    @Volatile var cancelled = false
+/** Cancel flag shared by the queue and a running export (no Context in a static field, P5.3). */
+class PhotoCancel { @Volatile var cancelled = false }
+
+class PhotoExporter(private val ctx: Context, private val token: PhotoCancel = PhotoCancel()) {
+    var cancelled: Boolean
+        get() = token.cancelled
+        set(v) { token.cancelled = v }
 
     private fun create(name: String, mime: String): Uri {
         val v = ContentValues().apply {

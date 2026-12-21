@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="pt">
     <string name="app_name">ProjetoCamera</string>
     <string name="open_in_studio">Abrir no ProjetoCamera</string>
     <string name="import_lut">Importar LUT no ProjetoCamera</string>
@@ -8,19 +8,15 @@
     <string name="nav_photo">Fotos</string>
     <string name="nav_gallery">Galeria</string>
     <string name="nav_more">Mais</string>
-    <string name="nav_home">Início</string>
 
     <string name="home_tagline">Ateliê de cor para o que a câmera da Samsung grava</string>
     <string name="home_device_unknown">Aparelho ainda não testado. Em Mais, Diagnóstico, rode o teste do aparelho.</string>
     <string name="home_device">Aparelho detectado: %1$s</string>
     <string name="home_device_none">nenhum recurso avançado liberado para apps de terceiros</string>
     <string name="home_latest">Últimos da Galeria</string>
-    <string name="home_latest_none">Ainda não há fotos nem vídeos do app.</string>
     <string name="home_studio_desc">Vídeo Samsung Log, HLG ou Rec.709 com o look em tempo real e exportação 10 bits.</string>
     <string name="home_photo_desc">Abra DNG, JPEG ou HEIC, deixe em Log e aplique o seu LUT.</string>
     <string name="home_gallery_desc">Tudo o que o app produziu, com antes e depois.</string>
-    <string name="home_log">Gravar em Samsung Log</string>
-    <string name="home_log_desc">Abre a câmera da Samsung, o único caminho para Log. Depois importe o último vídeo ou foto daqui.</string>
 
     <string name="crash_title">O app fechou da última vez</string>
     <string name="crash_body">Um relatório de falha foi salvo só neste aparelho. Compartilhe para ajudar a corrigir. Nada é enviado sem você escolher.</string>
@@ -87,13 +83,12 @@
     <string name="sto_cache">Cache (arquivos temporários de compartilhar)</string>
     <string name="sto_clear_cache">Limpar cache</string>
     <string name="sto_clear_reports">Apagar relatórios</string>
-    <string name="sto_cleared">Limpo</string>
     <string name="sto_confirm">Apagar estes arquivos? Fotos, vídeos e LUTs não são afetados.</string>
     <string name="sto_media_hint">Para apagar fotos e vídeos use a Galeria: o Android confirma cada exclusão.</string>
 
     <string name="about_title">Sobre</string>
     <string name="about_version">Versão %1$s (%2$d)</string>
-    <string name="about_body">App pessoal, 100% offline: não declara a permissão de internet e não tem telemetria. Código sob Apache-2.0.</string>
+    <string name="about_body">App pessoal e totalmente offline: não declara a permissão de internet e não tem telemetria. Código sob Apache-2.0.</string>
     <string name="about_licenses">Licenças de terceiros</string>
     <string name="about_license_text">Texto da licença %1$s</string>
     <string name="diag_run_probe">Rodar teste do aparelho</string>
@@ -101,21 +96,22 @@
     <string name="diag_probe_hint">O teste abre as câmeras por alguns segundos para medir o que o aparelho libera (codificadores, GPU, 10 bits). Ele pede a permissão de câmera só agora.</string>
     <string name="about_build">Build %1$s de %2$s, branch %3$s</string>
     <string name="install_title">Como instalar a versão mais nova</string>
-    <string name="install_steps">1. No navegador do celular, abra o endereço abaixo (página Releases, pré-release ultimo).\n2. Baixe o arquivo ProjetoCamera com final .apk.\n3. Toque nele e instale por cima da versão atual.\n4. Se aparecer erro de assinatura diferente, desinstale o ProjetoCamera e instale de novo. A biblioteca de LUTs e as preferências se perdem; as fotos e os vídeos salvos ficam.</string>
-    <string name="install_offline">O app não acessa a internet, então não consegue avisar sozinho que existe versão nova. Compare o hash do build acima com o da release ultimo.</string>
+    <string name="install_steps" tools:ignore="Typos">1. No navegador do celular, abra o endereço abaixo (página Releases, pré-release ultimo).\n2. Baixe o arquivo ProjetoCamera com final .apk.\n3. Toque nele e instale por cima da versão atual.\n4. Se aparecer erro de assinatura diferente, desinstale o ProjetoCamera e instale de novo. A biblioteca de LUTs e as preferências se perdem; as fotos e os vídeos salvos ficam.</string>
+    <string name="install_offline" tools:ignore="Typos">O app não acessa a internet, então não consegue avisar sozinho que existe versão nova. Compare o hash do build acima com o da release ultimo.</string>
     <string name="install_link" translatable="false">https://github.com/Wruthing/ProjetoCamera/releases/tag/ultimo</string>
     <string name="install_copy">Copiar link</string>
     <string name="install_copied">Link copiado</string>
     <string name="tut4_title">Sempre a versão mais nova</string>
-    <string name="tut4_body">A cada mudança, o GitHub publica o APK novo na release ultimo. Abra github.com/Wruthing/ProjetoCamera/releases/tag/ultimo no navegador do celular, baixe o .apk e instale por cima. Os passos completos e o link para copiar ficam em Mais > Sobre.</string>
+    <string name="tut4_body" tools:ignore="Typos">A cada mudança, o GitHub publica o APK novo na release ultimo. Abra github.com/Wruthing/ProjetoCamera/releases/tag/ultimo no navegador do celular, baixe o .apk e instale por cima. Os passos completos e o link para copiar ficam em Mais > Sobre.</string>
     <plurals name="resume_title">
         <item quantity="one">Retomar %1$d item?</item>
         <item quantity="other">Retomar %1$d itens?</item>
+        <item quantity="many">Retomar %1$d itens?</item>
     </plurals>
     <string name="resume_body">O app foi fechado com exportações na fila. As que estavam em andamento recomeçam do início.</string>
     <string name="resume_yes">Retomar</string>
     <string name="resume_no">Descartar</string>
-    <string name="diag_startup">Partida a frio: última %1$d ms, mediana %2$d ms (%3$d medições, do início do processo ao primeiro quadro)</string>
+    <string name="diag_startup">Partida a frio: última %1$d ms, mediana %2$d ms (medições: %3$d; do início do processo ao primeiro quadro)</string>
     <string name="pers_title">Personalizar</string>
     <string name="pers_theme">Tema (Início, Galeria e Mais)</string>
     <string name="pers_theme_system">Do sistema</string>

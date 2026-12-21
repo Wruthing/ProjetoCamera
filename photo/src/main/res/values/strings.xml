@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="pt">
     <string name="dev_title">Fotos</string>
     <string name="dev_open_gallery">Abrir a Galeria</string>
     <string name="dev_import">Abrir foto</string>
@@ -14,8 +14,6 @@
     <string name="dev_input_display">sRGB / Display P3</string>
     <string name="dev_tab_light">Luz</string>
     <string name="dev_tab_look">Look</string>
-    <string name="dev_tab_luts">LUTs</string>
-    <string name="dev_tab_adjust">Ajustes</string>
     <string name="dev_tab_crop">Recorte</string>
     <string name="dev_tab_out">Saídas</string>
     <string name="dev_ev">Exposição</string>
@@ -36,7 +34,6 @@
     <string name="dev_crop_169">16:9</string>
     <string name="dev_compare">Antes e depois</string>
     <string name="dev_false_color">Falsa cor</string>
-    <string name="dev_histogram">Histograma</string>
     <string name="dev_before">Log</string>
     <string name="dev_after">Com LUT</string>
     <string name="dev_out_jpeg">JPEG Display P3 (com LUT)</string>
@@ -55,7 +52,11 @@
     <string name="dev_progress">Processando %1$d%%</string>
     <string name="dev_jpeg">Gravando JPEG</string>
     <string name="dev_done">Pronto</string>
-    <string name="dev_done_files">Pronto: %1$d arquivo(s) em Fotos/ProjetoCamera</string>
+    <plurals name="dev_done_files">
+        <item quantity="one">Pronto: %1$d arquivo em Fotos/ProjetoCamera</item>
+        <item quantity="other">Pronto: %1$d arquivos em Fotos/ProjetoCamera</item>
+        <item quantity="many">Pronto: %1$d arquivos em Fotos/ProjetoCamera</item>
+    </plurals>
     <string name="dev_jpeg_reduced">JPEG limitado a %1$d MP; o TIFF guarda a resolução total.</string>
     <string name="dev_err_create">Não consegui criar %1$s</string>
     <string name="dev_cancelled">Cancelado</string>
@@ -66,6 +67,7 @@
     <plurals name="dev_notif_done_body">
         <item quantity="one">%1$d foto salva em Fotos/ProjetoCamera</item>
         <item quantity="other">%1$d fotos salvas em Fotos/ProjetoCamera</item>
+        <item quantity="many">%1$d fotos salvas em Fotos/ProjetoCamera</item>
     </plurals>
     <string name="dev_intensity">Intensidade</string>
     <string name="dev_gamma_22">Gama 2,2 (telas de celular)</string>
@@ -102,10 +104,12 @@
     <plurals name="dev_batch">
         <item quantity="one">Lote de %1$d foto. Salvar aplica os mesmos ajustes a todas.</item>
         <item quantity="other">Lote de %1$d fotos. Salvar aplica os mesmos ajustes a todas.</item>
+        <item quantity="many">Lote de %1$d fotos. Salvar aplica os mesmos ajustes a todas.</item>
     </plurals>
     <plurals name="dev_queued_many">
         <item quantity="one">%1$d foto na fila de exportação</item>
         <item quantity="other">%1$d fotos na fila de exportação</item>
+        <item quantity="many">%1$d fotos na fila de exportação</item>
     </plurals>
     <string name="grp_exposure">Exposição</string>
     <string name="grp_wb">Balanço de branco</string>
@@ -134,7 +138,7 @@
     <string name="hist_mode_direct">Modo Direto</string>
     <string name="hist_mode_log">Modo Log + LUT</string>
     <string name="hist_recover">Recuperar realces %1$d%%</string>
-    <string name="hist_many">%1$d ajustes</string>
+    <string name="hist_many">Ajustes: %1$d</string>
     <string name="hist_other">Ajuste</string>
     <string name="hist_reset_all">Zerar tudo</string>
     <string name="hist_paste">Colar ajustes</string>
@@ -143,6 +147,7 @@
     <plurals name="dev_synced">
         <item quantity="one">Ajustes aplicados a %1$d foto do lote (cada uma mantém o seu balanço de branco)</item>
         <item quantity="other">Ajustes aplicados a %1$d fotos do lote (cada uma mantém o seu balanço de branco)</item>
+        <item quantity="many">Ajustes aplicados a %1$d fotos do lote (cada uma mantém o seu balanço de branco)</item>
     </plurals>
     <string name="preset_master">Mestre (TIFF 16 bits Log)</string>
     <string name="preset_share">Compartilhar (JPEG P3, borda 2560)</string>
@@ -173,8 +178,6 @@
     <string name="dev_reset_done">Ajustes zerados</string>
     <string name="dev_paste_title">Colar quais ajustes?</string>
     <string name="dev_cancel">Cancelar</string>
-    <string name="dev_collapse">Recolher o painel</string>
-    <string name="dev_expand">Abrir o painel</string>
     <string name="dev_scopes">Escopos</string>
     <string name="dev_hold_original">Segure a foto para ver o original</string>
     <string name="dev_tab_color">Cor</string>

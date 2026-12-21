@@ -1,21 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="ui_ok">OK</string>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="pt">
     <string name="ui_cancel">Cancelar</string>
     <string name="ui_close">Fechar</string>
     <string name="ui_back">Voltar</string>
-    <string name="ui_share">Compartilhar</string>
     <string name="ui_delete">Excluir</string>
     <string name="ui_undo">Desfazer</string>
     <string name="ui_save">Salvar</string>
-    <string name="ui_rename">Renomear</string>
-    <string name="ui_retry">Tentar de novo</string>
-    <string name="ui_reset">Zerar</string>
     <string name="ui_more">Mais opções</string>
     <string name="ui_before">Antes</string>
-    <string name="ui_after">Depois</string>
-    <string name="ui_error_generic">Algo deu errado: %1$s</string>
-    <string name="ui_loading">Carregando</string>
 
     <string name="lut_library">Biblioteca de LUTs</string>
     <string name="lut_import">Importar .cube ou .zip</string>
@@ -48,7 +40,7 @@
     <string name="lut_err_too_big">%1$s: maior que 96 MB</string>
     <string name="lut_err_timeout">%1$s: leitura passou de 20 s</string>
     <string name="lut_err_empty">%1$s: arquivo vazio</string>
-    <string name="lut_err_no_size">%1$s, linha %2$d: dados antes de LUT_3D_SIZE ou LUT_1D_SIZE</string>
+    <string name="lut_err_no_size" tools:ignore="Typos">%1$s, linha %2$d: dados antes de LUT_3D_SIZE ou LUT_1D_SIZE</string>
     <string name="lut_err_bad_size">%1$s, linha %2$d: tamanho inválido (%3$s). 3D aceita 2 a 129; 1D aceita 2 a 65536</string>
     <string name="lut_err_bad_number">%1$s, linha %2$d: número inválido (%3$s)</string>
     <string name="lut_err_decimal_comma">%1$s, linha %2$d: usa vírgula decimal (%3$s). O formato .cube exige ponto</string>
@@ -62,14 +54,17 @@
     <plurals name="lut_import_added">
         <item quantity="one">%1$d LUT importado</item>
         <item quantity="other">%1$d LUTs importados</item>
+        <item quantity="many">%1$d LUTs importados</item>
     </plurals>
     <plurals name="lut_import_dupes">
         <item quantity="one">%1$d já estava na biblioteca</item>
         <item quantity="other">%1$d já estavam na biblioteca</item>
+        <item quantity="many">%1$d já estavam na biblioteca</item>
     </plurals>
     <plurals name="lut_import_failed">
         <item quantity="one">%1$d com erro</item>
         <item quantity="other">%1$d com erro</item>
+        <item quantity="many">%1$d com erro</item>
     </plurals>
     <string name="lut_import_none">Nenhum .cube encontrado.</string>
     <string name="preset_imported">Preset %1$s importado</string>
@@ -77,7 +72,6 @@
 
 
     <string name="log_title">Gravar em Samsung Log</string>
-    <string name="log_button">Gravar em Samsung Log</string>
     <string name="log_steps">1. Na câmera da Samsung, vá em Mais e depois Pro Vídeo.\n2. Toque em Log nas opções rápidas (ou ative em Configurações, Formato de vídeo, Log, para usar no modo Vídeo).\n3. Trave o balanço de branco em Kelvin, cinza no verde da falsa cor, zebra em 95%.\n4. Grave e volte aqui. Use Importar o último vídeo gravado.\n\nPor que não gravamos Log aqui: a Samsung não publica API para isso (docs/DECISOES.md, D3).</string>
     <string name="log_open_samsung">Abrir a câmera da Samsung</string>
     <string name="log_import_last">Importar o último vídeo gravado</string>

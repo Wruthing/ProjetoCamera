@@ -70,9 +70,19 @@ android {
     }
     lint {
         abortOnError = true
-        warningsAsErrors = false
+        // P5.3: every warning of every module (checkDependencies) breaks the build
+        warningsAsErrors = true
         checkDependencies = true
-        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
+        disable += setOf(
+            // versions are chosen on purpose and recorded in D10 / D22; Dependabot proposes updates
+            "GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi",
+            // style suggestions (KTX extension functions), not correctness, performance or accessibility
+            "UseKtx",
+            // minSdk 34: the platform ExifInterface is current; the AndroidX copy would add a dependency for nothing
+            "ExifInterface",
+            // the app targets the Galaxy S25 Ultra (arm64-v8a only, abiFilters); there is no ChromeOS build
+            "ChromeOsAbiSupport",
+        )
     }
 }
 baselineProfile {

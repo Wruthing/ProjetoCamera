@@ -36,12 +36,19 @@ class A11yTest {
         compose.waitForIdle()
         val minPx = (48 * ctx.resources.displayMetrics.density).toInt() - 1
         val out = ArrayList<String>()
-        for (n in compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)).fetchSemanticsNodes()) {
+        fun labelOf(n: androidx.compose.ui.semantics.SemanticsNode): String {
             val desc = n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString().orEmpty()
             val text = n.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
-            val label = (desc + " " + text).trim()
+            return (desc + " " + text + " " + n.children.joinToString(" ") { labelOf(it) }).trim()
+        }
+        for (n in compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick), useUnmergedTree = true).fetchSemanticsNodes()) {
+            // not on screen (scrolled away, collapsed): nothing to touch
+            if (n.boundsInRoot.height <= 0f || n.boundsInRoot.width <= 0f) continue
+            val label = labelOf(n)
             if (label.isBlank()) out += "$screen: elemento tocável sem rótulo em ${n.boundsInRoot}"
-            if (n.size.width < minPx || n.size.height < minPx) out += "$screen: alvo menor que 48 dp ('$label', ${n.size.width}×${n.size.height} px)"
+            // the area a finger can hit: Compose extends small elements to the 48 dp minimum touch target
+            val t = n.touchBoundsInRoot
+            if (t.width < minPx || t.height < minPx) out += "$screen: alvo menor que 48 dp ('$label', ${t.width.toInt()}×${t.height.toInt()} px)"
         }
         val highlights = compose.onAllNodes(SemanticsMatcher.keyIsDefined(IsPrimaryAction)).fetchSemanticsNodes().size
         if (highlights > 1) out += "$screen: $highlights destaques"
@@ -78,7 +85,8 @@ class FontScaleTest {
     private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
     private fun str(id: Int) = ctx.getString(id)
 
-    private fun overflow(text: String): Boolean = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().any { n ->
+    private fun overflow(text: String, topHalfOnly: Boolean = false): Boolean = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes()
+        .filter { !topHalfOnly || it.boundsInRoot.top < ctx.resources.displayMetrics.heightPixels / 2 }.any { n ->
         val results = ArrayList<TextLayoutResult>()
         n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
         results.any { it.hasVisualOverflow }
@@ -97,7 +105,7 @@ class FontScaleTest {
             Triple(R.string.nav_more, R.string.more_title, "24_fonte200_mais"),
         )) {
             compose.onAllNodes(hasText(str(tabId))).onFirst().performClick(); compose.waitForIdle()
-            if (overflow(str(titleId))) cut += "título '${str(titleId)}'"
+            if (overflow(str(titleId), topHalfOnly = true)) cut += "título '${str(titleId)}'"
             Shots.take(shot)
         }
         cut.forEach { android.util.Log.e("ProjetoCameraTest", "fonte 200%: cortado $it") }

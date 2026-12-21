@@ -82,6 +82,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -241,7 +242,7 @@ GalleryFilter.LOG to R.string.gal_f_log, GalleryFilter.LUTS to R.string.gal_f_lu
             }
             if (ui.selection.isNotEmpty()) {
                 HorizontalFloatingToolbar(expanded = true, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.l)) {
-                    Text(stringResource(R.string.gal_selected, ui.selection.size), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.labelLarge)
+                    Text(pluralStringResource(R.plurals.gal_selected, ui.selection.size, ui.selection.size), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.labelLarge)
                     IconButton(onClick = { ctx.startActivity(vm.shareIntent(ui.selection)) }) { Icon(AppIcons.Share, stringResource(R.string.gal_share)) }
                     IconButton(onClick = { vm.toggleFavorite(ui.selection) }) { Icon(AppIcons.Favorite, stringResource(R.string.gal_favorite)) }
                     IconButton(onClick = { askDelete(ui.selection) }) { Icon(AppIcons.Delete, stringResource(R.string.gal_delete)) }
@@ -291,7 +292,7 @@ private fun Thumb(
             if (item.meta.favorito) Icon(AppIcons.Favorite, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
         }
         Row(Modifier.align(Alignment.BottomEnd).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            if (groupCount > 1) Tag(stringResource(R.string.gal_group, groupCount), color = MaterialTheme.colorScheme.tertiaryContainer)
+            if (groupCount > 1) Tag(pluralStringResource(R.plurals.gal_group, groupCount, groupCount), color = MaterialTheme.colorScheme.tertiaryContainer)
             if (item.isVideo && item.row.durationMs > 0) Tag(duration(item.row.durationMs), color = Color.Black.copy(alpha = 0.6f))
         }
     }

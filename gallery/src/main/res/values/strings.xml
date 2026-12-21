@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="pt">
     <string name="gal_title">Galeria</string>
     <string name="gal_search">Buscar por nome ou look</string>
     <string name="gal_sort">Ordenar</string>
@@ -10,14 +10,17 @@
     <string name="gal_f_all">Tudo</string>
     <string name="gal_f_videos">Vídeos</string>
     <string name="gal_f_photos">Fotos</string>
-    <string name="gal_f_raw">RAW</string>
     <string name="gal_f_log">Log</string>
     <string name="gal_f_luts">LUTs</string>
     <string name="gal_f_fav">Favoritos</string>
     <string name="gal_empty_title">Nada por aqui ainda</string>
     <string name="gal_empty_body">Tudo o que o app produz aparece aqui: vídeos exportados e gravados, fotos reveladas, DNG, Foto Log e .cube.</string>
     <string name="gal_empty_filter">Nenhum item neste filtro.</string>
-    <string name="gal_selected">%1$d selecionado(s)</string>
+    <plurals name="gal_selected">
+        <item quantity="one">%1$d selecionado</item>
+        <item quantity="other">%1$d selecionados</item>
+        <item quantity="many">%1$d selecionados</item>
+    </plurals>
     <string name="gal_share">Compartilhar</string>
     <string name="gal_favorite">Favoritar</string>
     <string name="gal_delete">Excluir</string>
@@ -31,11 +34,13 @@
     <string name="gal_preset_name">Look de %1$s</string>
     <string name="gal_preset_saved">Look salvo em Meus looks</string>
     <string name="gal_deleted">Excluído</string>
-    <string name="gal_group">%1$d arquivos</string>
+    <plurals name="gal_group">
+        <item quantity="one">%1$d arquivo</item>
+        <item quantity="other">%1$d arquivos</item>
+        <item quantity="many">%1$d arquivos</item>
+    </plurals>
     <string name="gal_play">Tocar</string>
     <string name="gal_pause">Pausar</string>
-    <string name="gal_zoom_hint">Pinça ou duplo toque para ampliar</string>
-    <string name="gal_open_failed">Não consegui abrir este arquivo.</string>
 
     <string name="info_type">Tipo</string>
     <string name="info_name">Arquivo</string>

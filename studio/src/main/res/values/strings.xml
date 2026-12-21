@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="pt">
     <string name="studio_title">Estúdio</string>
     <string name="studio_import">Importar</string>
     <string name="studio_queue">Fila</string>
-    <string name="studio_queue_count">Fila (%1$d)</string>
     <string name="studio_empty_title">Traga um vídeo para começar</string>
     <string name="studio_empty_body">Importe um vídeo gravado em Samsung Log, HLG, Apple Log ou Rec.709. O look aparece em tempo real e a exportação sai em HEVC 10 bits.</string>
     <string name="studio_play">Tocar</string>
@@ -102,7 +101,6 @@
     <string name="preset_apply">Aplicar</string>
     <string name="preset_share">Compartilhar (.projetocamera.json)</string>
     <string name="preset_delete">Excluir look</string>
-    <string name="preset_rename">Renomear</string>
     <string name="preset_import">Importar look (.projetocamera.json)</string>
 
     <string name="queue_title">Fila de exportação</string>
@@ -115,7 +113,6 @@
 
     <string name="tc_starting">Iniciando</string>
     <string name="tc_lut">Gerando LUT 65³</string>
-    <string name="tc_paused_hot">Pausado: aparelho quente, esfriando</string>
     <string name="tc_thermal_pauses">Houve pausas por temperatura</string>
     <string name="tc_no_egl10">A GPU não ofereceu EGL 10 bits. Exportado em 8 bits.</string>
     <string name="tc_no_main10">Nenhum codificador HEVC Main10 para %1$dx%2$d. Exportado em 8 bits.</string>
@@ -141,26 +138,32 @@
     <plurals name="exp_export_n">
         <item quantity="one">Exportar %1$d clipe</item>
         <item quantity="other">Exportar %1$d clipes</item>
+        <item quantity="many">Exportar %1$d clipes</item>
     </plurals>
     <plurals name="exp_queued">
         <item quantity="one">%1$d clipe na fila</item>
         <item quantity="other">%1$d clipes na fila</item>
+        <item quantity="many">%1$d clipes na fila</item>
     </plurals>
     <plurals name="tc_progress">
         <item quantity="one">%1$d quadro, %2$s× tempo real</item>
         <item quantity="other">%1$d quadros, %2$s× tempo real</item>
+        <item quantity="many">%1$d quadros, %2$s× tempo real</item>
     </plurals>
     <plurals name="queue_done">
         <item quantity="one">Pronto. %1$d quadro, %2$s× tempo real, %3$s, %4$d Mb/s</item>
         <item quantity="other">Pronto. %1$d quadros, %2$s× tempo real, %3$s, %4$d Mb/s</item>
+        <item quantity="many">Pronto. %1$d quadros, %2$s× tempo real, %3$s, %4$d Mb/s</item>
     </plurals>
     <plurals name="svc_done_body">
         <item quantity="one">%1$d vídeo pronto em Filmes/ProjetoCamera</item>
         <item quantity="other">%1$d vídeos prontos em Filmes/ProjetoCamera</item>
+        <item quantity="many">%1$d vídeos prontos em Filmes/ProjetoCamera</item>
     </plurals>
     <plurals name="svc_done_failed">
         <item quantity="one">%1$d com erro</item>
         <item quantity="other">%1$d com erro</item>
+        <item quantity="many">%1$d com erro</item>
     </plurals>
     <string name="vpreset_master">Mestre 10 bits (HEVC, taxa alta, só quadros-chave)</string>
     <string name="vpreset_share">Compartilhar 4K30</string>
@@ -183,11 +186,12 @@
     <string name="hist_s_ev">Exposição %1$s EV</string>
     <string name="hist_s_adjust">Ajustes de cor</string>
     <string name="hist_s_luts">Pilha de LUTs (%1$d)</string>
-    <string name="hist_s_many">%1$d ajustes</string>
+    <string name="hist_s_many">Ajustes: %1$d</string>
     <string name="hist_s_other">Ajuste</string>
     <plurals name="clip_applied_all">
         <item quantity="one">Look aplicado a %1$d clipe</item>
         <item quantity="other">Look aplicado a %1$d clipes</item>
+        <item quantity="many">Look aplicado a %1$d clipes</item>
     </plurals>
     <string name="s_undo">Desfazer</string>
     <string name="s_redo">Refazer</string>

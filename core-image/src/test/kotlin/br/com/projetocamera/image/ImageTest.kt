@@ -426,3 +426,86 @@ class TiffEditTest {
         Fixtures.rw(g).use { ch -> assertTrue(!TiffEdit.stripGps(ch)) }
     }
 }
+
+/**
+ * P5.1: 10 000 bad inputs (fixed seed) for the TIFF reader, the DNG reader and the Lossless
+ * JPEG decoder: random bytes, bit flips and truncations of valid files, giant sizes. Only the
+ * readers' own errors (with a message) are allowed; never another exception, never out of memory.
+ */
+class FuzzImageTest {
+    private fun validTiff(): ByteArray {
+        val f = Fixtures.tmp("fz.tif")
+        Fixtures.rw(f).use { ch ->
+            val tw = Tiff16Writer(ch, 24, 16, "fuzz", rowsPerStrip = 8)
+            tw.write(16, ByteArray(24 * 16 * 6) { (it * 7).toByte() }); tw.finish()
+        }
+        return f.readBytes()
+    }
+
+    private fun validDng(): ByteArray {
+        val w = 32; val h = 24; val cfa = intArrayOf(0, 1, 1, 2)
+        val raw = RawImage(w, h, ShortArray(w * h) { (64 + (it * 13) % 900).toShort() }, 1, cfa, DoubleArray(4) { 64.0 }, 1023.0,
+            DngColor(ColorMath.M709_XYZ.inverse(), null, null, null, 21, 0, doubleArrayOf(1.0, 1.0, 1.0), null, 0.0))
+        val f = Fixtures.tmp("fz.dng"); Fixtures.dngLj92(f, raw); return f.readBytes()
+    }
+
+    private fun mutate(rnd: kotlin.random.Random, b: ByteArray): ByteArray {
+        val out = when (rnd.nextInt(4)) {
+            0 -> b.copyOf(rnd.nextInt(0, b.size + 1))                 // truncation
+            else -> b.copyOf()
+        }
+        repeat(1 + rnd.nextInt(8)) {
+            if (out.isEmpty()) return@repeat
+            val i = rnd.nextInt(out.size)
+            when (rnd.nextInt(4)) {
+                0 -> out[i] = (out[i].toInt() xor (1 shl rnd.nextInt(8))).toByte()
+                1 -> out[i] = rnd.nextInt(256).toByte()
+                2 -> out[i] = 0xFF.toByte()                              // giant sizes / offsets
+                else -> out[i] = 0
+            }
+        }
+        return out
+    }
+
+    private fun run(name: String, inputs: (kotlin.random.Random, Int) -> ByteArray, read: (ByteArray) -> Unit) {
+        val rnd = kotlin.random.Random(name.hashCode())
+        val bad = ArrayList<String>()
+        val t0 = System.nanoTime()
+        for (k in 0 until 10_000) {
+            val bytes = inputs(rnd, k)
+            try { read(bytes) } catch (e: Throwable) {
+                val ok = (e is TiffFormatException || e is DngUnsupported) && !e.message.isNullOrBlank()
+                if (!ok) bad += "$name #$k: ${e.javaClass.name}: ${e.message}"
+            }
+        }
+        val s = (System.nanoTime() - t0) / 1e9
+        Report.line("Fuzz $name: 10 000 casos em ${"%.1f".format(s)} s, ${bad.size} exceções soltas")
+        assertTrue(bad.isEmpty(), "exceções soltas ($name):\n" + bad.take(15).joinToString("\n"))
+        assertTrue(s < 120, "$name: $s s")
+    }
+
+    private fun channelOf(b: ByteArray): FileChannel {
+        val f = Fixtures.tmp("fz.bin"); f.writeBytes(b)
+        return Fixtures.ro(f)
+    }
+
+    @Test fun tiffReader() {
+        val valid = validTiff()
+        run("TIFF", { rnd, k -> if (k % 5 == 0) ByteArray(rnd.nextInt(0, 512)).also { rnd.nextBytes(it) } else mutate(rnd, valid) }) { b ->
+            channelOf(b).use { ch -> val t = TiffReader(ch); t.ifds.forEach { ifd -> t.readSamples(ifd) } }
+        }
+    }
+
+    @Test fun dngReader() {
+        val valid = validDng()
+        run("DNG", { rnd, k -> if (k % 5 == 0) ByteArray(rnd.nextInt(0, 512)).also { rnd.nextBytes(it) } else mutate(rnd, valid) }) { b ->
+            channelOf(b).use { ch -> DngReader.read(ch) }
+        }
+    }
+
+    @Test fun lj92Decoder() {
+        val raw = ShortArray(16 * 8) { (it * 31 % 1000).toShort() }
+        val valid = Fixtures.lj92(raw, 8, 8, 2)
+        run("LJ92", { rnd, k -> if (k % 5 == 0) ByteArray(rnd.nextInt(0, 256)).also { rnd.nextBytes(it) } else mutate(rnd, valid) }) { b -> Lj92.decode(b) }
+    }
+}

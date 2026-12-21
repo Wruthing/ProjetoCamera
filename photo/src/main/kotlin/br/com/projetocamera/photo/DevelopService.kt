@@ -42,7 +42,7 @@ object PhotoQueue {
     private val ids = AtomicLong(1)
     private val _jobs = MutableStateFlow<List<DevJob>>(emptyList())
     val jobs: StateFlow<List<DevJob>> = _jobs
-    @Volatile internal var current: PhotoExporter? = null
+    @Volatile internal var current: PhotoCancel? = null
 
     const val SECTION = "fotos"
 
@@ -93,7 +93,8 @@ object PhotoQueue {
         var ok = 0; var failed = 0
         while (true) {
             val j = next() ?: break
-            val ex = PhotoExporter(ctx); current = ex
+            val token = PhotoCancel(); current = token
+            val ex = PhotoExporter(ctx, token)
             set(j.id, DevState.Running(0f, ""))
             try {
                 val r = ex.run(j.job) { p, m -> set(j.id, DevState.Running(p, m)); notify("${j.name}: $m", p) }

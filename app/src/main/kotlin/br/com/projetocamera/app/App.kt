@@ -50,6 +50,8 @@ class App : Application() {
                 br.com.projetocamera.gallery.MediaRegistry.init(this@App)
                 br.com.projetocamera.ui.QueueFile.init(this@App)
                 br.com.projetocamera.ui.LastProject.init(this@App)
+                // the look catalogue reads presets.json from the APK: load it here, never on the main thread
+                br.com.projetocamera.color.LookCatalog.choices.size
                 prefs = JsonStore(File(dir, "app.json"), AppPrefs.serializer(), AppPrefs())
             }.onFailure { e ->
                 if (!::prefs.isInitialized) prefs = JsonStore(File(filesDir, "app.json"), AppPrefs.serializer(), AppPrefs())

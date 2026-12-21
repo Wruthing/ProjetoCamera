@@ -262,12 +262,30 @@ class TiffIfd(val entries: Map<Int, TiffEntry>, val subIfds: List<TiffIfd>) {
 
 class TiffFormatException(msg: String) : Exception(msg)
 
+/** Largest image the readers accept: 600 M samples (a 200 MP RGB file), above that the file is treated as corrupt (P5.1). */
+const val MAX_SAMPLES = 600_000_000L
+
+/**
+ * Runs a reader step and turns any unexpected failure of a corrupt file (overflow, index, bad
+ * Deflate data...) into a [TiffFormatException] with a message (P5.1, found by FuzzImageTest).
+ */
+internal inline fun <T> guarded(what: String, block: () -> T): T = try {
+    block()
+} catch (e: TiffFormatException) { throw e } catch (e: DngUnsupported) { throw e } catch (e: java.util.zip.DataFormatException) {
+    throw TiffFormatException("$what: dados comprimidos corrompidos")
+} catch (e: RuntimeException) {
+    throw TiffFormatException("$what: arquivo corrompido (${e.javaClass.simpleName})")
+}
+
 /** TIFF reader over a seekable channel (file or content descriptor). Handles II and MM. */
 class TiffReader(private val ch: FileChannel) {
     private lateinit var order: ByteOrder
-    val ifds: List<TiffIfd>
+    lateinit var ifds: List<TiffIfd>
+        private set
 
-    init {
+    init { guarded("TIFF") { parseHeader() } }
+
+    private fun parseHeader() {
         val h = read(0, 8)
         order = when {
             h.get(0) == 'I'.code.toByte() && h.get(1) == 'I'.code.toByte() -> ByteOrder.LITTLE_ENDIAN
@@ -287,7 +305,11 @@ class TiffReader(private val ch: FileChannel) {
         ifds = list
     }
 
+    // assigned once by parseHeader()
+    final override fun toString() = "TiffReader(${ifds.size} IFD)"
+
     private fun read(pos: Long, n: Int): ByteBuffer {
+        if (n < 0 || pos < 0 || pos + n > ch.size()) throw TiffFormatException("dados fora do arquivo")
         val b = ByteBuffer.allocate(n)
         var p = pos
         while (b.hasRemaining()) { val r = ch.read(b, p); if (r <= 0) throw TiffFormatException("arquivo truncado"); p += r }
@@ -336,11 +358,14 @@ class TiffReader(private val ch: FileChannel) {
      * Decodes only rows [y0, y0 + rows) (P1.5): just the strips or tiles that cross the band are
      * read, so a 100 MP TIFF is processed in bands with bounded memory.
      */
-    fun readRows(ifd: TiffIfd, y0: Int, rows: Int): ShortArray {
+    fun readRows(ifd: TiffIfd, y0: Int, rows: Int): ShortArray = guarded("TIFF") { readRowsUnguarded(ifd, y0, rows) }
+
+    private fun readRowsUnguarded(ifd: TiffIfd, y0: Int, rows: Int): ShortArray {
         val w = ifd.width; val h = ifd.height; val spp = ifd.samplesPerPixel; val bps = ifd.bitsPerSample
         if (w <= 0 || h <= 0) throw TiffFormatException("dimensões inválidas")
         val y1 = minOf(h, y0 + rows)
         if (y0 < 0 || y1 <= y0) throw TiffFormatException("faixa inválida $y0+$rows")
+        if (spp !in 1..16 || bps !in 1..32 || w.toLong() * (y1 - y0) * spp > MAX_SAMPLES) throw TiffFormatException("imagem grande demais ou inválida")
         val out = ShortArray(Math.multiplyExact(Math.multiplyExact(w, y1 - y0), spp))
         val tiled = ifd[TiffTag.TILE_OFFSETS] != null
         val tw = if (tiled) ifd.int(TiffTag.TILE_WIDTH) else w
@@ -360,7 +385,9 @@ class TiffReader(private val ch: FileChannel) {
                 1 -> unpack(bytes, blockW * spp, blockH, bps)
                 8, 32946 -> {
                     val inf = Inflater(); inf.setInput(bytes)
-                    val need = blockW * blockH * spp * ((bps + 7) / 8)
+                    val needL = blockW.toLong() * blockH * spp * ((bps + 7) / 8)
+                    if (needL > MAX_SAMPLES * 2) throw TiffFormatException("bloco grande demais")
+                    val need = needL.toInt()
                     val buf = ByteArray(need); var got = 0
                     while (got < need && !inf.finished()) { val r = inf.inflate(buf, got, need - got); if (r == 0 && inf.needsInput()) break; got += r }
                     inf.end()

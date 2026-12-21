@@ -156,7 +156,7 @@ fun AppRoot(activity: MainActivity) {
                                         selected = dest?.hasRoute(t.route::class) == true,
                                         onClick = { nav.navigateTab(t.route) },
                                         icon = { Icon(t.icon, null) },
-                                        label = { Text(stringResource(t.label), maxLines = 1) },
+                                        label = { Text(stringResource(t.label), maxLines = 1, style = navLabelStyle()) },
                                     )
                                 }
                             }
@@ -240,3 +240,16 @@ private fun AppNavHost(nav: NavHostController, app: App) {
     }
 }
 
+
+/**
+ * Tab labels follow the system font up to 1.3x: above that the fixed-height bar would cut them
+ * (P4.1, FontScaleTest). The screens themselves use the full scale.
+ */
+@Composable
+private fun navLabelStyle(): androidx.compose.ui.text.TextStyle {
+    val base = MaterialTheme.typography.labelMedium
+    val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    if (scale <= 1.3f) return base
+    val k = 1.3f / scale
+    return base.copy(fontSize = base.fontSize * k, lineHeight = base.lineHeight * k)
+}

@@ -104,7 +104,7 @@ fun DevelopScreen(vm: DevelopViewModel, onOpenGallery: () -> Unit) {
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { u: List<Uri> -> vm.openMany(u) }
     val samsung = rememberLauncherForActivityResult(OpenCameraFolder()) { u: List<Uri> -> vm.openMany(u) }
-    var tab by rememberSaveable { mutableStateOf(0) }
+    var tab by rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     var queueOpen by remember { mutableStateOf(false) }
     var historyOpen by remember { mutableStateOf(false) }
     var pasteOpen by remember { mutableStateOf(false) }
@@ -359,7 +359,7 @@ fun DevelopQueueList() {
             when (val st = j.state) {
                 DevState.Waiting -> Text(stringResource(R.string.dev_waiting), style = MaterialTheme.typography.labelSmall)
                 is DevState.Running -> { LinearWavyProgressIndicator(progress = { st.progress }, modifier = Modifier.fillMaxWidth()); Text(st.message, style = MaterialTheme.typography.labelSmall) }
-                is DevState.Done -> Text(stringResource(R.string.dev_done_files, st.result.outputs.size) + st.result.warnings.joinToString("") { "\n$it" },
+                is DevState.Done -> Text(pluralStringResource(R.plurals.dev_done_files, st.result.outputs.size, st.result.outputs.size) + st.result.warnings.joinToString("") { "\n$it" },
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                 is DevState.Failed -> Text(stringResource(R.string.dev_failed, st.message), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
             }
