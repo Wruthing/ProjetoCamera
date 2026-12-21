@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dev_title">Revelar</string>
+    <string name="dev_title">Fotos</string>
     <string name="dev_open_gallery">Abrir a Galeria</string>
     <string name="dev_import">Abrir foto</string>
-    <string name="dev_empty_title">Escolha uma foto para revelar</string>
-    <string name="dev_empty_body">DNG (do app ou do Expert RAW da Samsung), JPEG, HEIC e Ultra HDR, inclusive 50 e 200 MP, e a Foto Log TIFF do app.</string>
+    <string name="dev_empty_title">Escolha uma foto para editar</string>
+    <string name="dev_empty_body">DNG (Pro ou Expert RAW da Samsung), Ultra HDR, JPEG, HEIC, PNG, WebP e TIFF, inclusive 50 e 200 MP. Escolha várias para editar em lote. O ícone de pasta abre direto as fotos da câmera da Samsung.</string>
     <string name="dev_loading">Lendo a foto</string>
     <string name="dev_system_decoder">Revelado pelo sistema (qualidade menor)</string>
     <string name="dev_open_failed">Não consegui abrir a foto: %1$s</string>
@@ -38,21 +38,21 @@
     <string name="dev_false_color">Falsa cor</string>
     <string name="dev_histogram">Histograma</string>
     <string name="dev_before">Log</string>
-    <string name="dev_after">Revelada</string>
-    <string name="dev_out_jpeg">JPEG Display P3 (revelada)</string>
+    <string name="dev_after">Com LUT</string>
+    <string name="dev_out_jpeg">JPEG Display P3 (com LUT)</string>
     <string name="dev_out_uhdr">Ultra HDR (JPEG com mapa de ganho)</string>
     <string name="dev_out_tiff_log">Foto Log TIFF 16 bits</string>
     <string name="dev_out_jpeg_log">Foto Log JPEG 8 bits (achatada)</string>
     <string name="dev_out_tiff_look">TIFF 16 bits com o look</string>
     <string name="dev_out_space">Espaço do TIFF com look</string>
     <string name="dev_out_dng">Guardar cópia do DNG</string>
-    <string name="dev_out_hint">A Foto Log é uma imitação fiel da curva Samsung Log feita a partir do DNG, não o Log interno da Samsung. O LUT oficial da Samsung e o pack valem nela em qualquer app.</string>
-    <string name="dev_export">Revelar e salvar</string>
+    <string name="dev_out_hint">A Foto Log segue a curva Samsung Log publicada (cinza 18% no código 540 de 1023). Vinda de DNG ou Ultra HDR é Log real; vinda de JPEG é pseudo-Log. O LUT oficial da Samsung e o pack valem nela em qualquer app.</string>
+    <string name="dev_export">Salvar</string>
     <string name="dev_export_none">Escolha pelo menos uma saída.</string>
-    <string name="dev_queued">Na fila de revelação</string>
-    <string name="dev_queue">Revelações</string>
+    <string name="dev_queued">Na fila de exportação</string>
+    <string name="dev_queue">Exportações</string>
     <string name="dev_lut">Gerando LUT 65³</string>
-    <string name="dev_progress">Revelando %1$d%%</string>
+    <string name="dev_progress">Processando %1$d%%</string>
     <string name="dev_jpeg">Gravando JPEG</string>
     <string name="dev_done">Pronto</string>
     <string name="dev_done_files">Pronto: %1$d arquivo(s) em Fotos/ProjetoCamera</string>
@@ -60,12 +60,12 @@
     <string name="dev_err_create">Não consegui criar %1$s</string>
     <string name="dev_cancelled">Cancelado</string>
     <string name="dev_no_space">Sem espaço livre no aparelho.</string>
-    <string name="dev_channel">Revelação de fotos</string>
-    <string name="dev_notif_working">Revelando fotos</string>
-    <string name="dev_notif_done">Revelação concluída</string>
+    <string name="dev_channel">Exportação de fotos</string>
+    <string name="dev_notif_working">Exportando fotos</string>
+    <string name="dev_notif_done">Exportação concluída</string>
     <plurals name="dev_notif_done_body">
-        <item quantity="one">%1$d foto revelada em Fotos/ProjetoCamera</item>
-        <item quantity="other">%1$d fotos reveladas em Fotos/ProjetoCamera</item>
+        <item quantity="one">%1$d foto salva em Fotos/ProjetoCamera</item>
+        <item quantity="other">%1$d fotos salvas em Fotos/ProjetoCamera</item>
     </plurals>
     <string name="dev_intensity">Intensidade</string>
     <string name="dev_gamma_22">Gama 2,2 (telas de celular)</string>
@@ -83,4 +83,28 @@
     <string name="dev_adj_sky">Céu</string>
     <string name="dev_waiting">Na fila</string>
     <string name="dev_failed">Erro: %1$s</string>
+    <string name="dev_input_uhdr">Ultra HDR (SDR com mapa de ganho)</string>
+    <string name="dev_input_tiff">TIFF RGB</string>
+    <string name="dev_log_real">Log real: a luz da cena vem do sensor (DNG) ou do mapa de ganho (Ultra HDR).</string>
+    <string name="dev_log_pseudo">Pseudo-Log: esta foto já veio pronta para a tela. O Log organiza as cores para o LUT, mas não devolve realces que o arquivo perdeu.</string>
+    <string name="dev_mode">Modo</string>
+    <string name="dev_mode_log">Log + LUT</string>
+    <string name="dev_mode_direct">Direto</string>
+    <string name="dev_mode_log_hint">Log + LUT: a foto vai para Samsung Log e recebe o look e os LUTs da pilha.</string>
+    <string name="dev_mode_direct_hint">Direto: sem Log. Só os LUTs Rec.709 da pilha valem sobre a foto original; look e LUTs de Log ficam de fora.</string>
+    <string name="dev_mode_direct_unavailable">Direto só existe para fotos SDR (JPEG, HEIC, PNG, WebP, TIFF). DNG, Ultra HDR e Foto Log já trazem a luz da cena.</string>
+    <string name="dev_look_direct">No modo Direto o look não se aplica. Use a aba LUTs com LUTs Rec.709 ou volte para Log + LUT na aba Luz.</string>
+    <string name="dev_recover">Recuperar realces</string>
+    <string name="dev_recover_off">Desligado</string>
+    <string name="dev_recover_hint">Estica o último trecho antes do branco estourado (até 1,5 stop), sem mudar o tom. Não recria detalhe perdido.</string>
+    <string name="dev_mirror">Espelhar</string>
+    <string name="dev_before_original">Original</string>
+    <plurals name="dev_batch">
+        <item quantity="one">Lote de %1$d foto. Salvar aplica os mesmos ajustes a todas.</item>
+        <item quantity="other">Lote de %1$d fotos. Salvar aplica os mesmos ajustes a todas.</item>
+    </plurals>
+    <plurals name="dev_queued_many">
+        <item quantity="one">%1$d foto na fila de exportação</item>
+        <item quantity="other">%1$d fotos na fila de exportação</item>
+    </plurals>
 </resources>

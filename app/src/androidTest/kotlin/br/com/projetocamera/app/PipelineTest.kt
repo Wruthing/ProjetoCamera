@@ -23,7 +23,11 @@ import br.com.projetocamera.image.DngWriter
 import br.com.projetocamera.image.RawImage
 import br.com.projetocamera.photo.DevelopJob
 import br.com.projetocamera.photo.DevelopSettings
+import br.com.projetocamera.photo.InputKind
 import br.com.projetocamera.photo.PhotoExporter
+import br.com.projetocamera.photo.PhotoMode
+import br.com.projetocamera.photo.PhotoSource
+import br.com.projetocamera.image.OutputSpace
 import br.com.projetocamera.studio.ExportSettings
 import br.com.projetocamera.studio.MediaInfo
 import br.com.projetocamera.studio.Transcoder
@@ -46,21 +50,33 @@ class PipelineTest {
 
     @After fun cleanup() { created.forEach { runCatching { ctx.contentResolver.delete(it, null, null) } } }
 
+    /** v3 N2: three generated cubes (1D, 33³, 65³) imported, stacked and applied to the preview LUT. */
     @Test fun importCubeAndComposePreview() {
         LutRepo.init(ctx)
-        val f = File(ctx.cacheDir, "teste_rec709.cube")
-        val sw = java.io.StringWriter()
-        br.com.projetocamera.color.Lut3D.generate(17) { r, g, b, o -> o[0] = r * 0.95; o[1] = g; o[2] = b * 0.9 }.writeCube(sw)
-        f.writeText(sw.toString())
-        val msgs = runBlocking { LutRepo.importUris(ctx, listOf(Uri.fromFile(f))) }
+        fun cube(name: String, n: Int): File {
+            val f = File(ctx.cacheDir, "$name.cube")
+            val sw = java.io.StringWriter()
+            br.com.projetocamera.color.Lut3D.generate(n) { r, g, b, o -> o[0] = r * 0.95; o[1] = g; o[2] = b * 0.9 }.writeCube(sw)
+            f.writeText(sw.toString()); return f
+        }
+        val oneD = File(ctx.cacheDir, "teste_1d.cube").apply {
+            writeText(buildString {
+                append("TITLE \"teste 1D\"\nLUT_1D_SIZE 256\n")
+                for (i in 0 until 256) { val v = Math.pow(i / 255.0, 1.1); append("%.6f %.6f %.6f\n".format(java.util.Locale.ROOT, v, v, v)) }
+            })
+        }
+        val files = listOf(oneD, cube("teste_33", 33), cube("teste_65", 65))
+        val msgs = runBlocking { LutRepo.importUris(ctx, files.map { Uri.fromFile(it) }) }
         assertTrue(msgs.isNotEmpty())
-        val lut = LutRepo.items.value.first { it.nome == "teste_rec709" || it.origem == "teste_rec709.cube" }
+        val luts = files.map { f -> LutRepo.items.value.first { it.origem == f.name || it.nome == f.name.removeSuffix(".cube") } }
+        assertEquals(listOf(256, 33, 65), luts.map { it.tamanho })
         val t0 = System.nanoTime()
-        val steps = LutRepo.steps(listOf(br.com.projetocamera.color.StackEntry(lut.id, 1.0)))
+        val steps = LutRepo.steps(luts.map { br.com.projetocamera.color.StackEntry(it.id, 1.0) })
+        assertEquals(3, steps.size)
         LutStack.build(LookCatalog.default, LutFactory.PREVIEW_SIZE, 2.4, steps = steps)
         val ms = (System.nanoTime() - t0) / 1e6
-        android.util.Log.i("ProjetoCameraTest", "prévia 33³ com LUT importado: $ms ms")
-        LutRepo.delete(lut.id)
+        android.util.Log.i("ProjetoCameraTest", "prévia 33³ com 3 LUTs importados (1D, 33³, 65³): $ms ms")
+        luts.forEach { LutRepo.delete(it.id) }
     }
 
     private fun syntheticVideo(out: File, w: Int = 640, h: Int = 360, frames: Int = 24) {
@@ -140,13 +156,37 @@ class PipelineTest {
         assertEquals(3, r1.outputs.size)
         val jpg = File(ctx.cacheDir, "sintetico.jpg")
         Bitmap.createBitmap(800, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(0xff8a6a4a.toInt()) }.compress(Bitmap.CompressFormat.JPEG, 90, jpg.outputStream())
+        val sdr = PhotoSource.open(ctx, Uri.fromFile(jpg), "")
+        assertTrue("JPEG SDR é pseudo-Log", !sdr.realLog && sdr.directAllowed && sdr.autoRecover > 0)
         val r2 = PhotoExporter(ctx).run(DevelopJob(Uri.fromFile(jpg), DevelopSettings(outJpegP3 = true, outTiffLog = false, outDngCopy = false))) { _, _ -> }
         created += r2.outputs
         assertEquals(1, r2.outputs.size)
+        // "Direto", mirrored, TIFF sRGB with the look
+        val r3 = PhotoExporter(ctx).run(DevelopJob(Uri.fromFile(jpg), DevelopSettings(mode = PhotoMode.DIRECT, flip = true, outJpegP3 = true,
+            outTiffLog = false, outTiffLook = true, tiffSpace = OutputSpace.SRGB, outDngCopy = false))) { _, _ -> }
+        created += r3.outputs
+        assertEquals(2, r3.outputs.size)
+        // Ultra HDR input: a JPEG with a gain map is read as real Log (when the platform writes the map)
+        val uhdr = File(ctx.cacheDir, "sintetico_uhdr.jpg")
+        val base = Bitmap.createBitmap(640, 480, Bitmap.Config.ARGB_8888).apply { eraseColor(0xffe0e0e0.toInt()) }
+        val map = Bitmap.createBitmap(160, 120, Bitmap.Config.ALPHA_8).apply { eraseColor(android.graphics.Color.argb(200, 0, 0, 0)) }
+        base.gainmap = android.graphics.Gainmap(map).apply { setRatioMax(4f, 4f, 4f); displayRatioForFullHdr = 4f }
+        uhdr.outputStream().use { base.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        val hasMap = android.graphics.BitmapFactory.decodeFile(uhdr.path).hasGainmap()
+        android.util.Log.i("ProjetoCameraTest", "JPEG com mapa de ganho gravado pelo sistema: $hasMap")
+        if (hasMap) {
+            val p = PhotoSource.open(ctx, Uri.fromFile(uhdr), "")
+            assertTrue("Ultra HDR lido como Log real", p.realLog && p.kind == InputKind.ULTRA_HDR)
+            var peak = 0f
+            PhotoSource.scene(ctx, p, DevelopSettings(), 1) { st -> for (v in st.rgb) peak = maxOf(peak, v) }
+            android.util.Log.i("ProjetoCameraTest", "Ultra HDR: pico de cena $peak (SDR branco = 1)")
+            assertTrue("o mapa de ganho leva o branco acima de 1: $peak", peak > 1.5f)
+        }
         val items = runBlocking { MediaRegistry.load(ctx) }
-        val keys = (r1.outputs + r2.outputs).map { MediaRegistry.keyOf(it) }.toSet()
+        val keys = (r1.outputs + r2.outputs + r3.outputs).map { MediaRegistry.keyOf(it) }.toSet()
         val mine = items.filter { it.key in keys }
         assertTrue("galeria: ${mine.map { it.type }}", mine.any { it.type == ItemType.FOTO_LOG } && mine.count { it.type == ItemType.FOTO_REVELADA } >= 2)
+        assertTrue(r3.outputs.all { o -> mine.any { it.key == MediaRegistry.keyOf(o) } })
         assertTrue(mine.all { it.meta.grupoId != null })
         // the TIFF preview the gallery uses
         val tiff = mine.first { it.type == ItemType.FOTO_LOG }

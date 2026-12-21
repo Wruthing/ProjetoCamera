@@ -336,6 +336,59 @@ O que se sabe **antes** da Sondagem:
 - **Versões da v3:** v0.3.0 a v1.0.0 já foram atribuídas aos marcos da v2 (commits listados no STATUS), então os marcos da v3 ficam com **N1 v1.1.0, N2 v1.2.0, N3 v1.3.0, N4 v1.4.0 e N5 v2.0.0**, para nenhuma tag apontar para dois commits.
 - **PR por marco:** continua impossível, porque a branch padrão é a própria branch da sessão (D13). Os marcos são commitados e enviados direto.
 
+## D20. Fotos: "Deixar em Log", modo Direto e entrada PQ (prompt v3 N2/N3, 21/12/2026)
+
+**Decisões**
+- **Log real e pseudo-Log.** A tela diz qual é qual, numa linha:
+  - DNG: a luz vem do sensor (revelador próprio, D16). É Log real.
+  - Ultra HDR: a base SDR é linearizada e levantada pelo mapa de ganho com a fórmula de `android.graphics.Gainmap` (ISO 21496-1). O branco SDR fica em 1,0 e os realces guardados pela câmera vão acima disso. É Log real até onde o mapa vai. [oficial: fórmula; hipótese: que a câmera da Samsung grave o mapa nesse padrão]
+  - JPEG, HEIC, PNG, WebP e TIFF RGB: o arquivo já vem pronto para a tela, então o resultado é pseudo-Log. O cinza sRGB 118 cai no código 540,7 de 1023 [medido no teste JVM]. A cor fica organizada para o LUT, mas não volta o que o arquivo perdeu. [consenso técnico]
+- **Curva de tela para linear.** O próprio sistema aplica o perfil ICC do arquivo (`inPreferredColorSpace` = sRGB ou Display P3). Depois vem a curva sRGB e a matriz para BT.2020.
+- **"Recuperar realces".**
+  - Ganho suave acima do código 0,85 do maior canal, até 2^(1,5·força) no branco. Como o mesmo ganho vale para os três canais, a matiz não muda [medido no teste JVM].
+  - O controle aparece só para pseudo-Log.
+  - Padrão automático: 50% para JPEG/HEIC SDR e 0 para os outros. Ao abrir uma foto nova, o controle volta ao automático.
+  - Não cria detalhe; só dá espaço ao ombro do LUT. [hipótese de utilidade; precisa de teste no aparelho]
+- **Modo.**
+  - **Log + LUT** é o padrão. Com JPEG, abre com CORINGA 70% e com antes/depois lado a lado; o "antes" é a foto original.
+  - **Direto:** sem Log. Só os LUTs Rec.709 da pilha valem, cada um com a sua intensidade, sobre o código sRGB. LUTs de Log e o look ficam de fora, e a tela diz isso.
+  - Direto só existe para SDR. DNG, Ultra HDR e Foto Log já são luz de cena; passar por Direto jogaria fora a faixa.
+- **Espelhar.**
+  - TIFF: entra na orientação TIFF (códigos 2, 4, 5 e 7), e os pixels não mudam.
+  - JPEG: entra na matriz de giro.
+  - Conta-gotas: desfaz o espelho antes de ler.
+- **Zoom.** Pinça de 1× a 8× com arrasto; toque duplo volta ao quadro inteiro. O nó da imagem tem a proporção exata da foto, então o conta-gotas lê o pixel certo.
+- **Lote.** Várias fotos abertas juntas viram um lote. "Salvar" põe todas na fila com os mesmos ajustes; o neutro do conta-gotas fica só na foto em que foi lido. Fila em serviço de primeiro plano (D16).
+- **"Importar a última foto da Samsung"**: ícone de pasta no topo da aba Fotos. Abre o seletor já em DCIM/Camera (`EXTRA_INITIAL_URI`), como no vídeo.
+- **Processamento na CPU, sem GL.**
+  - O prompt sugere GL até 16384 px com a CPU como reserva. Escolhi só CPU, em faixas.
+  - Motivos:
+    - o mesmo código dá a prévia e a exportação, então não há duas implementações para manter iguais;
+    - a precisão é float32;
+    - o teste prova que faixas de 128 linhas e a imagem inteira dão o mesmo resultado em 4096² (|Δ| máx 9,8e-7 com nitidez e ruído; igual sem filtros) [medido];
+    - a memória fica limitada para 200 MP.
+  - Custo: exportar 200 MP leva dezenas de segundos. [hipótese; precisa de teste no aparelho]
+- **Entrada PQ (HDR10) no Estúdio.**
+  - Implementada como curva 6: a EOTF ST 2084 leva a nits, e a cena é nits × 0,18/26. Assim o cinza de referência BT.2408 (26 nits) vira 18% e cai no código Samsung Log 540 [medido no teste JVM].
+  - Esse ancoramento é uma escolha. Outros usam 203 nits como branco de referência. [hipótese: decisão de produto, documentada]
+- **N2.** Os LUTs das Fotos usam a mesma biblioteca e a mesma pilha do Estúdio (D11). O emulador do CI importa 3 cubos gerados (1D 256, 33³ e 65³), empilha os três e mede a composição da prévia.
+
+**Testes** [testado no CI, JVM]
+- cinza do pseudo-Log em 540±1;
+- rampa igual a `ColorMath`;
+- recuperação de realces monotônica e sem mudar a matiz;
+- reconstrução do Ultra HDR (fórmula e mapa sintético 2×1);
+- entrada TIFF RGB;
+- Direto sem LUTs devolve a foto original;
+- ida e volta Log → linear → Log, e cinza da Base;
+- códigos de orientação com espelho;
+- faixas iguais à imagem inteira em 4096².
+
+**No emulador do CI:**
+- DNG e JPEG sintéticos passam por exportação e aparecem na Galeria;
+- JPEG em Direto, espelhado, com TIFF sRGB;
+- JPEG com mapa de ganho lido como Ultra HDR, quando o sistema do emulador grava o mapa.
+
 ## Matriz de viabilidade (fim da Fase 0)
 
 Legenda: **P** = público/documentado; **L** = limitado ou dependente do aparelho (a Sondagem decide); **I** = impossível para terceiros sem engenharia reversa. Esforço e ganho de 1 (baixo) a 3 (alto).
@@ -399,7 +452,7 @@ Legenda: **P** = público/documentado; **L** = limitado ou dependente do aparelh
   - gravação em SSD;
   - Gyroflow;
   - editor de preset completo (os "Meus looks" cobrem salvar, compartilhar e importar);
-  - saída HDR PQ.
+  - saída HDR PQ (a entrada PQ entrou no v3, D20).
 - **Impossível:** gravar Samsung Log no nosso app (continua o ramo B).
 
 ---

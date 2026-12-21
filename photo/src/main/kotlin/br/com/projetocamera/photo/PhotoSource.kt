@@ -11,8 +11,14 @@ import android.net.Uri
 import br.com.projetocamera.color.LookAdjust
 import br.com.projetocamera.color.StackEntry
 import br.com.projetocamera.image.DisplayInput
+import br.com.projetocamera.image.GainmapData
+import br.com.projetocamera.image.SdrToLog
+import br.com.projetocamera.image.fromArgbHdr
 import br.com.projetocamera.image.DngReader
+import br.com.projetocamera.image.DirectApplier
 import br.com.projetocamera.image.DngUnsupported
+import br.com.projetocamera.image.LookApplier
+import br.com.projetocamera.image.PhotoRenderer
 import br.com.projetocamera.image.RawDeveloper
 import br.com.projetocamera.image.RawImage
 import br.com.projetocamera.image.SceneStrip
@@ -27,7 +33,11 @@ import kotlin.math.sqrt
 
 /** How the developer reads the input signal. */
 @Serializable
-enum class InputKind { DNG, LOG_TIFF, DISPLAY }
+enum class InputKind { DNG, LOG_TIFF, DISPLAY, ULTRA_HDR, TIFF_RGB }
+
+/** "Modo" (v3 N3): Log + LUT (look and every LUT over Samsung Log) or Direto (no Log, only Rec.709 LUTs). */
+@Serializable
+enum class PhotoMode { LOG_LUT, DIRECT }
 
 @Serializable
 enum class CropAspect(val w: Int, val h: Int) { ORIGINAL(0, 0), QUADRADO(1, 1), RETRATO_4_5(4, 5), FOTO_3_2(3, 2), WIDE_16_9(16, 9) }
@@ -57,16 +67,42 @@ data class DevelopSettings(
     val outTiffLook: Boolean = false,
     val tiffSpace: br.com.projetocamera.image.OutputSpace = br.com.projetocamera.image.OutputSpace.DISPLAY_P3,
     val outDngCopy: Boolean = true,
+    val mode: PhotoMode = PhotoMode.LOG_LUT,
+    /** "Recuperar realces" strength 0..1; null = automatic (0.5 for JPEG/HEIC SDR, 0 otherwise) */
+    val recover: Double? = null,
+    /** horizontal mirror of the displayed picture, after the rotation */
+    val flip: Boolean = false,
 )
 
 /** An opened input. Scene-linear BT.2020 strips come from [scene]. */
 sealed class LoadedPhoto(val uri: Uri, val name: String, val width: Int, val height: Int, val orientation: Int) {
     abstract val kind: InputKind
     val warnings = ArrayList<String>()
+    /** scene light really came from the file (DNG, Ultra HDR, our Foto Log); false = pseudo-Log from SDR */
+    open val realLog: Boolean get() = true
+    /** "Direto" only makes sense for display-referred SDR pictures */
+    open val directAllowed: Boolean get() = false
+    /** default of "Recuperar realces" (JPEG/HEIC SDR only) */
+    open val autoRecover: Double get() = 0.0
+
+    fun recover(s: DevelopSettings): Double = if (!realLog && s.mode == PhotoMode.LOG_LUT) (s.recover ?: autoRecover) else 0.0
+    fun direct(s: DevelopSettings): Boolean = directAllowed && s.mode == PhotoMode.DIRECT
 
     class Raw(uri: Uri, name: String, val raw: RawImage) : LoadedPhoto(uri, name, raw.width, raw.height, raw.orientation) { override val kind = InputKind.DNG }
     class LogTiff(uri: Uri, name: String, w: Int, h: Int, val samples: ShortArray, o: Int) : LoadedPhoto(uri, name, w, h, o) { override val kind = InputKind.LOG_TIFF }
-    class Display(uri: Uri, name: String, w: Int, h: Int, val p3: Boolean, o: Int, val systemRaw: Boolean = false) : LoadedPhoto(uri, name, w, h, o) { override val kind = InputKind.DISPLAY }
+    class Display(uri: Uri, name: String, w: Int, h: Int, val p3: Boolean, o: Int, val systemRaw: Boolean = false,
+                  val gainmap: GainmapData? = null, private val jpegLike: Boolean = false) : LoadedPhoto(uri, name, w, h, o) {
+        override val kind = if (gainmap != null) InputKind.ULTRA_HDR else InputKind.DISPLAY
+        override val realLog get() = gainmap != null
+        override val directAllowed get() = gainmap == null && !systemRaw
+        override val autoRecover get() = if (jpegLike && gainmap == null && !systemRaw) 0.5 else 0.0
+    }
+    /** RGB TIFF 8/16 bits (sRGB encoded), not our Foto Log */
+    class TiffRgb(uri: Uri, name: String, w: Int, h: Int, val samples: ShortArray, val spp: Int, val bits: Int, o: Int) : LoadedPhoto(uri, name, w, h, o) {
+        override val kind = InputKind.TIFF_RGB
+        override val realLog get() = false
+        override val directAllowed get() = true
+    }
 }
 
 object PhotoSource {
@@ -103,6 +139,10 @@ object PhotoSource {
                 if (ifd.samplesPerPixel == 3 && ifd.bitsPerSample == 16 && desc.contains("Foto Log")) {
                     return LoadedPhoto.LogTiff(uri, name, ifd.width, ifd.height, t.readSamples(ifd), ifd.int(TiffTag.ORIENTATION, 1))
                 }
+                val photometric = ifd.int(TiffTag.PHOTOMETRIC, 2)
+                if (ifd.samplesPerPixel >= 3 && photometric == 2 && ifd.int(TiffTag.PLANAR_CONFIG, 1) == 1 && ifd.int(TiffTag.SAMPLE_FORMAT, 1) == 1 && (ifd.bitsPerSample == 8 || ifd.bitsPerSample == 16)) {
+                    return LoadedPhoto.TiffRgb(uri, name, ifd.width, ifd.height, t.readSamples(ifd), ifd.samplesPerPixel, ifd.bitsPerSample, ifd.int(TiffTag.ORIENTATION, 1))
+                }
             } finally { close() }
         }
         return display(ctx, uri, name)
@@ -121,7 +161,38 @@ object PhotoSource {
         val orient = runCatching {
             ctx.contentResolver.openInputStream(uri)?.use { android.media.ExifInterface(it).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1) } ?: 1
         }.getOrDefault(1)
-        return LoadedPhoto.Display(uri, name, w, h, p3, orient, systemRaw)
+        val mime = (o.outMimeType ?: ctx.contentResolver.getType(uri) ?: "").lowercase()
+        val jpegLike = mime.contains("jpeg") || mime.contains("jpg") || mime.contains("heic") || mime.contains("heif")
+        val gm = if (systemRaw) null else runCatching { readGainmap(ctx, uri, w, h) }.getOrNull()
+        return LoadedPhoto.Display(uri, name, w, h, p3, orient, systemRaw, gm, jpegLike)
+    }
+
+    /**
+     * Ultra HDR: decodes the picture once at a small size just to take its gain map (the map
+     * covers the whole frame, so a reduced copy keeps its shape) and copies it to floats.
+     */
+    private fun readGainmap(ctx: Context, uri: Uri, w: Int, h: Int): GainmapData? {
+        val sample = maxOf(1, maxOf(w, h) / 2048)
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 }
+        val bmp = ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return null
+        try {
+            if (!bmp.hasGainmap()) return null
+            val g = bmp.gainmap ?: return null
+            val c = g.gainmapContents
+            val gw = c.width; val gh = c.height
+            val alpha = c.config == Bitmap.Config.ALPHA_8
+            val ch = if (alpha) 1 else 3
+            val values = FloatArray(gw * gh * ch)
+            if (alpha) {
+                val buf = java.nio.ByteBuffer.allocate(c.rowBytes * gh); c.copyPixelsToBuffer(buf)
+                val a = buf.array()
+                for (y in 0 until gh) for (x in 0 until gw) values[y * gw + x] = (a[y * c.rowBytes + x].toInt() and 0xff) / 255f
+            } else {
+                val px = IntArray(gw * gh); c.getPixels(px, 0, gw, 0, 0, gw, gh)
+                for (i in px.indices) { values[i * 3] = ((px[i] shr 16) and 0xff) / 255f; values[i * 3 + 1] = ((px[i] shr 8) and 0xff) / 255f; values[i * 3 + 2] = (px[i] and 0xff) / 255f }
+            }
+            return GainmapData(gw, gh, ch, values, g.ratioMin, g.ratioMax, g.gamma, g.epsilonSdr, g.epsilonHdr)
+        } finally { bmp.recycle() }
     }
 
     /** Smallest binning factor that keeps the preview under [maxSide] pixels. */
@@ -146,30 +217,49 @@ object PhotoSource {
                     y += rows
                 }
             }
+            is LoadedPhoto.TiffRgb -> {
+                val w = p.width / scale; val h = p.height / scale
+                val band = 128
+                val rec = p.recover(s)
+                var y = 0
+                while (y < h) {
+                    val rows = minOf(band, h - y)
+                    val sub = ShortArray(w * rows * 3)
+                    for (r in 0 until rows) for (x in 0 until w) for (c in 0..2) sub[(r * w + x) * 3 + c] = p.samples[(((y + r) * scale) * p.width + x * scale) * p.spp + c]
+                    sink(SdrToLog.fromTiffRgb(sub, 3, p.bits, w, rows, y, s.ev, rec))
+                    y += rows
+                }
+            }
             is LoadedPhoto.Display -> {
+                val rec = p.recover(s)
+                val gm = p.gainmap
+                fun strip(px: IntArray, bw: Int, bh: Int, y0: Int, imgW: Int, imgH: Int): SceneStrip =
+                    if (gm != null) fromArgbHdr(px, bw, bh, y0, imgW, imgH, p.p3, s.ev, gm) else SdrToLog.fromArgb(px, bw, bh, y0, p.p3, s.ev, rec)
+                val space = ColorSpace.get(if (p.p3) ColorSpace.Named.DISPLAY_P3 else ColorSpace.Named.SRGB)
                 val input = ctx.contentResolver.openInputStream(p.uri) ?: error("sem arquivo")
                 val dec = input.use { runCatching { BitmapRegionDecoder.newInstance(it) }.getOrNull() }
                 if (dec == null) {
                     // formats without region decoding: one decode at the target scale
                     val bmp = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ctx.contentResolver, p.uri)) { d, _, _ ->
-                        d.setTargetSampleSize(scale); d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                        d.setTargetSampleSize(scale); d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE; d.setTargetColorSpace(space)
                     }.copy(Bitmap.Config.ARGB_8888, false)
                     val px = IntArray(bmp.width * bmp.height); bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
-                    sink(DisplayInput.fromArgb(px, bmp.width, bmp.height, 0, p.p3, s.ev))
+                    sink(strip(px, bmp.width, bmp.height, 0, bmp.width, bmp.height))
                     return
                 }
                 try {
                     val w = p.width / scale; val h = p.height / scale
                     val band = maxOf(64, 512 / scale) * scale
                     var y = 0
-                    val opts = BitmapFactory.Options().apply { inSampleSize = scale; inPreferredConfig = Bitmap.Config.ARGB_8888 }
+                    // the platform applies the file's ICC profile into the colour space we read (sRGB or Display P3)
+                    val opts = BitmapFactory.Options().apply { inSampleSize = scale; inPreferredConfig = Bitmap.Config.ARGB_8888; inPreferredColorSpace = space }
                     while (y < p.height) {
                         val rows = minOf(band, p.height - y)
                         val b = dec.decodeRegion(Rect(0, y, p.width, y + rows), opts)
                         val bw = minOf(b.width, w); val bh = b.height
                         val px = IntArray(bw * bh); b.getPixels(px, 0, bw, 0, 0, bw, bh)
                         b.recycle()
-                        sink(DisplayInput.fromArgb(px, bw, bh, y / scale, p.p3, s.ev))
+                        sink(strip(px, bw, bh, y / scale, w, h))
                         y += rows
                     }
                     if (h <= 0) Unit
@@ -194,6 +284,20 @@ object PhotoSource {
     }
 
     fun orientationDegrees(o: Int) = when (o) { 6 -> 90; 3 -> 180; 8 -> 270; else -> 0 }
+
+    /**
+     * What turns scene strips into the picture: the look over Samsung Log, or "Direto" (only
+     * Rec.709 LUTs over the original encoding) when the mode and the input allow it.
+     */
+    fun renderer(p: LoadedPhoto, s: DevelopSettings, lutSize: Int): PhotoRenderer {
+        val steps = br.com.projetocamera.ui.luts.LutRepo.steps(s.stack)
+        if (p.direct(s)) return DirectApplier(steps).renderer()
+        val (look, base) = br.com.projetocamera.color.LutStack.build(br.com.projetocamera.color.LookCatalog.byId(s.lookId), lutSize, s.gamma, s.adjust, steps)
+        return LookApplier(look, base, s.intensity, s.gamma).renderer()
+    }
+
+    /** Matrix for the displayed picture: rotation (clockwise) then optional mirror. */
+    fun displayMatrix(rotation: Int, flip: Boolean) = android.graphics.Matrix().apply { postRotate(rotation.toFloat()); if (flip) postScale(-1f, 1f) }
     fun orientationCode(deg: Int) = when (((deg % 360) + 360) % 360) { 90 -> 6; 180 -> 3; 270 -> 8; else -> 1 }
 
     /** Max megapixels for JPEG / Ultra HDR outputs (N4: 64 MP; above that the JPEG is reduced). */

@@ -92,6 +92,16 @@ class LookApplier(private val look: Lut3D, private val base: Lut3D, private val 
     }
 
     private fun q8(v: Double) = (v.coerceIn(0.0, 1.0) * 255.0 + 0.5).toInt()
+
+    fun renderer() = object : PhotoRenderer {
+        override fun argb(s: SceneStrip, space: OutputSpace) = this@LookApplier.argb(s, space)
+        override fun rgb16(s: SceneStrip, space: OutputSpace) = this@LookApplier.rgb16(s, space)
+        override fun sdrLuminance(r: Float, g: Float, b: Float): Double {
+            val v = DoubleArray(3); val t = DoubleArray(3)
+            display(r, g, b, v, t)
+            return 0.2126 * ColorMath.bt1886(v[0], gamma) + 0.7152 * ColorMath.bt1886(v[1], gamma) + 0.0722 * ColorMath.bt1886(v[2], gamma)
+        }
+    }
 }
 
 /** Display-referred inputs (JPEG/HEIC/our Log TIFF) -> scene-linear BT.2020 strips. */

@@ -5,25 +5,22 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ColorSpace
 import android.graphics.Gainmap
-import android.graphics.Matrix
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
-import br.com.projetocamera.color.ColorMath
 import br.com.projetocamera.color.LookCatalog
 import br.com.projetocamera.color.LutFactory
-import br.com.projetocamera.color.LutStack
 import br.com.projetocamera.gallery.ItemMeta
 import br.com.projetocamera.gallery.ItemType
 import br.com.projetocamera.gallery.MediaRegistry
-import br.com.projetocamera.image.LookApplier
+import br.com.projetocamera.image.PhotoRenderer
+import br.com.projetocamera.image.orientationCode
 import br.com.projetocamera.image.OutputSpace
 import br.com.projetocamera.image.PhotoLog
 import br.com.projetocamera.image.SceneStrip
 import br.com.projetocamera.image.ThumbCollector
 import br.com.projetocamera.image.Tiff16Writer
 import br.com.projetocamera.ui.ErrorLog
-import br.com.projetocamera.ui.luts.LutRepo
 import java.io.FileOutputStream
 import java.util.UUID
 import kotlin.math.ln
@@ -74,12 +71,11 @@ class PhotoExporter(private val ctx: Context) {
         val stamp = System.currentTimeMillis() % 100000
         val created = ArrayList<Pair<Uri, ItemMeta>>()
         val choice = LookCatalog.byId(s.lookId)
-        val steps = LutRepo.steps(s.stack)
         progress(0.02f, ctx.getString(R.string.dev_lut))
-        val (look, base0) = LutStack.build(choice, LutFactory.EXPORT_SIZE, s.gamma, s.adjust, steps)
-        val applier = LookApplier(look, base0, s.intensity, s.gamma)
+        val applier = PhotoSource.renderer(photo, s, LutFactory.EXPORT_SIZE)
         val rotation = (PhotoSource.orientationDegrees(photo.orientation) + s.rotation * 90) % 360
-        val orientCode = PhotoSource.orientationCode(rotation)
+        val orientCode = orientationCode(rotation, s.flip)
+        val lookName = if (photo.direct(s)) ctx.getString(R.string.dev_mode_direct) else "${choice.nome} ${(s.intensity * 100).toInt()}%"
         val raw = (photo as? LoadedPhoto.Raw)?.raw
         fun meta(t: ItemType, w: Int, h: Int, bits: Int, withLook: Boolean) = ItemMeta(
             uri = "", tipo = t, grupoId = job.groupId,
@@ -97,7 +93,7 @@ class PhotoExporter(private val ctx: Context) {
             if (jScale > 1 && (s.outJpegP3 || s.outUltraHdr || s.outJpegLog)) warnings += ctx.getString(R.string.dev_jpeg_reduced, PhotoSource.JPEG_MAX_MP.toInt())
             val tiffLog = if (s.outTiffLog) TiffOut("${base}_${stamp}_log.tif", full, PhotoLog.DESCRIPTION, orientCode) else null
             val tiffLook = if (s.outTiffLook) TiffOut("${base}_${stamp}_${s.tiffSpace.name.lowercase()}.tif", full,
-                "ProjetoCamera: ${choice.nome} ${(s.intensity * 100).toInt()}%, ${s.tiffSpace.label}", orientCode) else null
+                "ProjetoCamera: $lookName, ${s.tiffSpace.label}", orientCode) else null
             val jpegs = if (jScale == 1) JpegAcc(full.first, full.second, s, applier) else null
             var done = 0
             PhotoSource.scene(ctx, photo, s, 1) { st0 ->
@@ -120,9 +116,9 @@ class PhotoExporter(private val ctx: Context) {
             } else null
             if (acc != null) {
                 progress(0.9f, ctx.getString(R.string.dev_jpeg))
-                if (s.outJpegP3) created += writeJpeg("${base}_${stamp}.jpg", acc.sdr, null, rotation) to meta(ItemType.FOTO_REVELADA, acc.w, acc.h, 8, true)
-                if (s.outUltraHdr) created += writeJpeg("${base}_${stamp}_hdr.jpg", acc.sdr, acc.gainmap(), rotation) to meta(ItemType.FOTO_REVELADA, acc.w, acc.h, 8, true)
-                if (s.outJpegLog) created += writeJpeg("${base}_${stamp}_log.jpg", acc.log!!, null, rotation) to meta(ItemType.FOTO_LOG, acc.w, acc.h, 8, false)
+                if (s.outJpegP3) created += writeJpeg("${base}_${stamp}.jpg", acc.sdr, null, rotation, s.flip) to meta(ItemType.FOTO_REVELADA, acc.w, acc.h, 8, true)
+                if (s.outUltraHdr) created += writeJpeg("${base}_${stamp}_hdr.jpg", acc.sdr, acc.gainmap(), rotation, s.flip) to meta(ItemType.FOTO_REVELADA, acc.w, acc.h, 8, true)
+                if (s.outJpegLog) created += writeJpeg("${base}_${stamp}_log.jpg", acc.log!!, null, rotation, s.flip) to meta(ItemType.FOTO_LOG, acc.w, acc.h, 8, false)
             }
             // ---------------- DNG copy
             if (s.outDngCopy && photo is LoadedPhoto.Raw && !job.sourceIsOurs) {
@@ -194,7 +190,7 @@ class PhotoExporter(private val ctx: Context) {
     }
 
     /** SDR (Display P3), flat Log and HDR-gain rows for the JPEG outputs. */
-    private class JpegAcc(val w: Int, val h: Int, val s: DevelopSettings, val applier: LookApplier) {
+    private class JpegAcc(val w: Int, val h: Int, val s: DevelopSettings, val applier: PhotoRenderer) {
         val sdr: Bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888, false, ColorSpace.get(ColorSpace.Named.DISPLAY_P3))
         val log: Bitmap? = if (s.outJpegLog) Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) else null
         private val gw = maxOf(1, w / 4); private val gh = maxOf(1, h / 4)
@@ -209,14 +205,12 @@ class PhotoExporter(private val ctx: Context) {
             if (gain != null) {
                 // HDR rendition: scene luminance scaled so 18% grey sits where the SDR puts it;
                 // the gain is log2(HDR/SDR), 0..2 stops, sampled every 4 pixels.
-                val v = DoubleArray(3); val t = DoubleArray(3)
                 for (r in 0 until rows) {
                     val y = st.y0 + r; if (y % 4 != 0 || y / 4 >= gh) continue
                     for (gx in 0 until gw) {
                         val x = gx * 4; if (x >= cw) break
                         val i = (r * st.width + x) * 3
-                        applier.display(st.rgb[i], st.rgb[i + 1], st.rgb[i + 2], v, t)
-                        val sdrY = 0.2126 * ColorMath.bt1886(v[0], s.gamma) + 0.7152 * ColorMath.bt1886(v[1], s.gamma) + 0.0722 * ColorMath.bt1886(v[2], s.gamma)
+                        val sdrY = applier.sdrLuminance(st.rgb[i], st.rgb[i + 1], st.rgb[i + 2])
                         val sceneY = 0.2627 * st.rgb[i] + 0.678 * st.rgb[i + 1] + 0.0593 * st.rgb[i + 2]
                         val hdrY = sceneY * GREY_SDR / 0.18
                         val g = if (hdrY <= sdrY) 0.0 else (ln((hdrY + EPS) / (sdrY + EPS)) / ln(2.0)).coerceIn(0.0, MAX_STOPS)
@@ -245,12 +239,13 @@ class PhotoExporter(private val ctx: Context) {
         }
     }
 
-    private fun writeJpeg(name: String, bmp0: Bitmap, gainmap: Gainmap?, rotation: Int): Uri {
+    private fun writeJpeg(name: String, bmp0: Bitmap, gainmap: Gainmap?, rotation: Int, flip: Boolean): Uri {
         var bmp = bmp0
-        if (rotation != 0) bmp = Bitmap.createBitmap(bmp0, 0, 0, bmp0.width, bmp0.height, Matrix().apply { postRotate(rotation.toFloat()) }, true)
+        val turn = rotation != 0 || flip
+        if (turn) bmp = Bitmap.createBitmap(bmp0, 0, 0, bmp0.width, bmp0.height, PhotoSource.displayMatrix(rotation, flip), true)
         if (gainmap != null) {
-            val gm = if (rotation != 0) Gainmap(Bitmap.createBitmap(gainmap.gainmapContents, 0, 0, gainmap.gainmapContents.width, gainmap.gainmapContents.height,
-                Matrix().apply { postRotate(rotation.toFloat()) }, true)).also { g ->
+            val gm = if (turn) Gainmap(Bitmap.createBitmap(gainmap.gainmapContents, 0, 0, gainmap.gainmapContents.width, gainmap.gainmapContents.height,
+                PhotoSource.displayMatrix(rotation, flip), true)).also { g ->
                 g.setRatioMin(1f, 1f, 1f); val r = gainmap.ratioMax; g.setRatioMax(r[0], r[1], r[2]); g.setGamma(1f, 1f, 1f)
                 val e = gainmap.epsilonSdr; g.setEpsilonSdr(e[0], e[1], e[2]); g.setEpsilonHdr(e[0], e[1], e[2])
                 g.minDisplayRatioForHdrTransition = 1f; g.displayRatioForFullHdr = gainmap.displayRatioForFullHdr

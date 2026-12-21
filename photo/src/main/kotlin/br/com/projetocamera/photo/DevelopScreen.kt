@@ -7,7 +7,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -45,6 +48,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -52,12 +56,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -71,6 +77,7 @@ import br.com.projetocamera.ui.BottomSheetTabs
 import br.com.projetocamera.ui.ChipRow
 import br.com.projetocamera.ui.EmptyState
 import br.com.projetocamera.ui.LabeledSlider
+import br.com.projetocamera.ui.OpenCameraFolder
 import br.com.projetocamera.ui.SectionCard
 import br.com.projetocamera.ui.Spacing
 import br.com.projetocamera.ui.UiText
@@ -89,7 +96,8 @@ fun DevelopScreen(vm: DevelopViewModel, onOpenGallery: () -> Unit) {
     val ctx = LocalContext.current
     val snack = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u: Uri? -> u?.let(vm::open) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { u: List<Uri> -> vm.openMany(u) }
+    val samsung = rememberLauncherForActivityResult(OpenCameraFolder()) { u: List<Uri> -> vm.openMany(u) }
     var tab by remember { mutableStateOf(0) }
     var queueOpen by remember { mutableStateOf(false) }
     LaunchedEffect(ui.message) { ui.message?.let { snack.showSnackbar(it.resolve(ctx)); vm.clearMessage() } }
@@ -104,7 +112,7 @@ fun DevelopScreen(vm: DevelopViewModel, onOpenGallery: () -> Unit) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(Spacing.l).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
                 when (i) {
                     0 -> LightPanel(vm, s, ui)
-                    1 -> LookPanelPhoto(vm, s)
+                    1 -> LookPanelPhoto(vm, s, ui)
                     2 -> LutsPanelPhoto(vm, s, showMessages)
                     3 -> AdjustPanelPhoto(vm, s)
                     4 -> CropPanel(vm, s)
@@ -119,6 +127,7 @@ fun DevelopScreen(vm: DevelopViewModel, onOpenGallery: () -> Unit) {
                     Text(stringResource(R.string.dev_title), style = MaterialTheme.typography.titleLarge)
                     if (ui.name.isNotEmpty()) Text(ui.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                IconButton(onClick = { samsung.launch(arrayOf("image/*")) }) { Icon(AppIcons.Folder, stringResource(br.com.projetocamera.ui.R.string.log_import_photo)) }
                 IconButton(onClick = { queueOpen = true }) { Icon(AppIcons.Layers, stringResource(R.string.dev_queue)) }
                 Button(onClick = { picker.launch(arrayOf("image/*", "application/octet-stream")) }) { Text(stringResource(R.string.dev_import)) }
             }
@@ -156,6 +165,16 @@ private fun PhotoArea(vm: DevelopViewModel, ui: DevelopUi, modifier: Modifier, o
             }
             else -> {
                 val main = if (ui.showFalseColor) ui.falseColor!! else ui.after
+                // pinch zoom (1x to 8x) and pan; double tap goes back to the whole picture
+                var zoom by remember(ui.source) { mutableFloatStateOf(1f) }
+                var pan by remember(ui.source) { mutableStateOf(Offset.Zero) }
+                val zoomState = rememberTransformableState { z, p, _ ->
+                    zoom = (zoom * z).coerceIn(1f, 8f)
+                    pan = if (zoom == 1f) Offset.Zero else pan + p
+                }
+                val zoomMod = Modifier.transformable(zoomState).pointerInput(ui.source) { detectTapGestures(onDoubleTap = { zoom = 1f; pan = Offset.Zero }) }
+                    .graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y }
+                val ratio = main.width.toFloat() / main.height.coerceAtLeast(1)
                 val tapMod = if (ui.eyedropper) Modifier.pointerInput(Unit) {
                     detectTapGestures { o -> vm.pick(o.x / size.width, o.y / size.height) }
                 } else Modifier
@@ -163,11 +182,14 @@ private fun PhotoArea(vm: DevelopViewModel, ui: DevelopUi, modifier: Modifier, o
                     BeforeAfterSplit(
                         before = { Image(ui.before, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) },
                         after = { Image(main, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) },
-                        modifier = Modifier.fillMaxSize(),
-                        beforeLabel = stringResource(R.string.dev_before), afterLabel = stringResource(R.string.dev_after),
+                        modifier = Modifier.fillMaxSize().then(zoomMod),
+                        beforeLabel = stringResource(if (ui.beforeIsOriginal) R.string.dev_before_original else R.string.dev_before), afterLabel = stringResource(R.string.dev_after),
                     )
                 } else {
-                    Image(main, ui.name, Modifier.fillMaxSize().then(tapMod), contentScale = ContentScale.Fit)
+                    Box(Modifier.fillMaxSize().then(zoomMod), contentAlignment = Alignment.Center) {
+                        // the image node has exactly the picture's shape, so the eyedropper reads the right pixel
+                        Image(main, ui.name, Modifier.aspectRatio(ratio).then(tapMod), contentScale = ContentScale.Fit)
+                    }
                 }
                 Row(Modifier.align(Alignment.TopEnd).padding(Spacing.s), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     FilledTonalIconToggleButton(ui.compare, { vm.toggleCompare() }) { Icon(AppIcons.Compare, stringResource(R.string.dev_compare)) }
@@ -192,10 +214,22 @@ private fun PhotoArea(vm: DevelopViewModel, ui: DevelopUi, modifier: Modifier, o
 private fun LightPanel(vm: DevelopViewModel, s: DevelopSettings, ui: DevelopUi) {
     val raw = ui.kind == InputKind.DNG
     ui.kind?.let {
-        Text(stringResource(R.string.dev_input, stringResource(when (it) { InputKind.DNG -> R.string.dev_input_dng; InputKind.LOG_TIFF -> R.string.dev_input_log; InputKind.DISPLAY -> R.string.dev_input_display })),
-            style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.dev_input, stringResource(when (it) {
+            InputKind.DNG -> R.string.dev_input_dng; InputKind.LOG_TIFF -> R.string.dev_input_log; InputKind.DISPLAY -> R.string.dev_input_display
+            InputKind.ULTRA_HDR -> R.string.dev_input_uhdr; InputKind.TIFF_RGB -> R.string.dev_input_tiff
+        })), style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(if (ui.realLog) R.string.dev_log_real else R.string.dev_log_pseudo), style = MaterialTheme.typography.labelSmall,
+            color = if (ui.realLog) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.tertiary)
     }
     ui.warnings.forEach { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error) }
+    if (ui.batch.size > 1) BatchRow(vm, ui)
+    if (ui.kind != null) ModeRow(vm, s, ui)
+    if (ui.kind != null && !ui.realLog && !(ui.directAllowed && s.mode == PhotoMode.DIRECT)) {
+        val r = (s.recover ?: ui.autoRecover).toFloat()
+        LabeledSlider(stringResource(R.string.dev_recover), r, { v -> vm.update { it.copy(recover = v.toDouble()) } }, 0f..1f,
+            if (r <= 0f) stringResource(R.string.dev_recover_off) else "${(r * 100).roundToInt()}%", default = ui.autoRecover.toFloat())
+        Text(stringResource(R.string.dev_recover_hint), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     LabeledSlider(stringResource(R.string.dev_ev), s.ev.toFloat(), { v -> vm.update { it.copy(ev = v.toDouble()) } }, -4f..4f,
         "${if (s.ev >= 0) "+" else ""}${s.ev.br(2)} EV", default = 0f)
     if (raw) {
@@ -218,7 +252,32 @@ private fun LightPanel(vm: DevelopViewModel, s: DevelopSettings, ui: DevelopUi) 
 }
 
 @Composable
-private fun LookPanelPhoto(vm: DevelopViewModel, s: DevelopSettings) {
+private fun BatchRow(vm: DevelopViewModel, ui: DevelopUi) {
+    Text(pluralStringResource(R.plurals.dev_batch, ui.batch.size, ui.batch.size), style = MaterialTheme.typography.labelLarge)
+    ChipRow(null) {
+        ui.batch.forEachIndexed { i, u -> FilterChip(u == ui.source, { if (u != ui.source) vm.open(u) }, { Text("${i + 1}") }) }
+    }
+}
+
+@Composable
+private fun ModeRow(vm: DevelopViewModel, s: DevelopSettings, ui: DevelopUi) {
+    ChipRow(stringResource(R.string.dev_mode)) {
+        FilterChip(s.mode == PhotoMode.LOG_LUT || !ui.directAllowed, { vm.update { it.copy(mode = PhotoMode.LOG_LUT) } }, { Text(stringResource(R.string.dev_mode_log)) })
+        FilterChip(s.mode == PhotoMode.DIRECT && ui.directAllowed, { vm.update { it.copy(mode = PhotoMode.DIRECT) } }, { Text(stringResource(R.string.dev_mode_direct)) }, enabled = ui.directAllowed)
+    }
+    Text(stringResource(when {
+        !ui.directAllowed -> R.string.dev_mode_direct_unavailable
+        s.mode == PhotoMode.DIRECT -> R.string.dev_mode_direct_hint
+        else -> R.string.dev_mode_log_hint
+    }), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun LookPanelPhoto(vm: DevelopViewModel, s: DevelopSettings, ui: DevelopUi) {
+    if (ui.directAllowed && s.mode == PhotoMode.DIRECT) {
+        Text(stringResource(R.string.dev_look_direct), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
+        return
+    }
     val presets by LutRepo.presets.collectAsStateWithLifecycle()
     if (presets.isNotEmpty()) ChipRow(stringResource(R.string.dev_tab_look)) {
         presets.forEach { p -> FilterChip(false, { vm.restore(p) }, { Text(p.nome) }) }
@@ -268,7 +327,10 @@ private fun CropPanel(vm: DevelopViewModel, s: DevelopSettings) {
             FilterChip(s.crop == c, { vm.update { it.copy(crop = c) } }, { Text(stringResource(l)) })
         }
     }
-    OutlinedButton(onClick = { vm.update { it.copy(rotation = (it.rotation + 1) % 4) } }) { Text(stringResource(R.string.dev_rotate)) }
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        OutlinedButton(onClick = { vm.update { it.copy(rotation = (it.rotation + 1) % 4) } }) { Text(stringResource(R.string.dev_rotate)) }
+        FilterChip(s.flip, { vm.update { it.copy(flip = !it.flip) } }, { Text(stringResource(R.string.dev_mirror)) })
+    }
 }
 
 @Composable

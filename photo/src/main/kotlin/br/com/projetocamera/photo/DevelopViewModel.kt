@@ -2,7 +2,6 @@ package br.com.projetocamera.photo
 
 import android.app.Application
 import android.graphics.Bitmap
-import android.graphics.Matrix
 import android.net.Uri
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -10,10 +9,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.projetocamera.color.LookCatalog
 import br.com.projetocamera.color.LutFactory
-import br.com.projetocamera.color.LutStack
 import br.com.projetocamera.color.UserPreset
 import br.com.projetocamera.image.CameraColor
-import br.com.projetocamera.image.LookApplier
+import br.com.projetocamera.image.DirectApplier
 import br.com.projetocamera.image.OutputSpace
 import br.com.projetocamera.image.PhotoLog
 import br.com.projetocamera.image.SceneStrip
@@ -55,10 +53,18 @@ data class DevelopUi(
     val message: UiText? = null,
     /** files opened together; export applies the same settings to all */
     val batch: List<Uri> = emptyList(),
+    /** scene light from the file (DNG, Ultra HDR, Foto Log) vs pseudo-Log from an SDR picture */
+    val realLog: Boolean = true,
+    val directAllowed: Boolean = false,
+    val autoRecover: Double = 0.0,
+    /** the "before" picture is the original (SDR inputs) rather than the flat Log */
+    val beforeIsOriginal: Boolean = false,
 )
 
-private data class SceneKey(val ev: Double, val kelvin: Double?, val tint: Double, val picked: List<Double>?, val sharpen: Double, val noise: Double, val crop: CropAspect)
-private data class LookKey(val lookId: String, val intensity: Double, val adjust: br.com.projetocamera.color.LookAdjust, val gamma: Double, val stack: List<br.com.projetocamera.color.StackEntry>, val rotation: Int)
+private data class SceneKey(val ev: Double, val kelvin: Double?, val tint: Double, val picked: List<Double>?, val sharpen: Double, val noise: Double, val crop: CropAspect,
+                            val mode: PhotoMode, val recover: Double?)
+private data class LookKey(val lookId: String, val intensity: Double, val adjust: br.com.projetocamera.color.LookAdjust, val gamma: Double, val stack: List<br.com.projetocamera.color.StackEntry>, val rotation: Int,
+                           val mode: PhotoMode, val flip: Boolean)
 
 @OptIn(FlowPreview::class)
 class DevelopViewModel(app: Application) : AndroidViewModel(app) {
@@ -74,10 +80,10 @@ class DevelopViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
-            settings.map { SceneKey(it.ev, it.kelvin, it.tint, it.picked, it.sharpen, it.noise, it.crop) }.distinctUntilChanged().debounce(150).collect { rebuildScene() }
+            settings.map { SceneKey(it.ev, it.kelvin, it.tint, it.picked, it.sharpen, it.noise, it.crop, it.mode, it.recover) }.distinctUntilChanged().debounce(150).collect { rebuildScene() }
         }
         viewModelScope.launch {
-            combine(settings.map { LookKey(it.lookId, it.intensity, it.adjust, it.gamma, it.stack, it.rotation) }.distinctUntilChanged(), sceneVersion, LutRepo.items) { k, _, _ -> k }
+            combine(settings.map { LookKey(it.lookId, it.intensity, it.adjust, it.gamma, it.stack, it.rotation, it.mode, it.flip) }.distinctUntilChanged(), sceneVersion, LutRepo.items) { k, _, _ -> k }
                 .debounce(80).collect { render() }
         }
     }
@@ -102,8 +108,14 @@ class DevelopViewModel(app: Application) : AndroidViewModel(app) {
             r.onSuccess { p ->
                 photo = p
                 // a fresh photo starts with the camera's own white balance
-                update { it.copy(kelvin = null, tint = 0.0, picked = null) }
-                _ui.update { it.copy(name = p.name, kind = p.kind, width = p.width, height = p.height, warnings = p.warnings) }
+                // and automatic "Recuperar realces"
+                update { it.copy(kelvin = null, tint = 0.0, picked = null, recover = null) }
+                _ui.update {
+                    it.copy(name = p.name, kind = p.kind, width = p.width, height = p.height, warnings = p.warnings,
+                        realLog = p.realLog, directAllowed = p.directAllowed, autoRecover = p.autoRecover, beforeIsOriginal = !p.realLog,
+                        // SDR pictures open with before and after side by side (v3 N3)
+                        compare = it.compare || !p.realLog)
+                }
                 rebuildScene()
             }
         }
@@ -152,21 +164,21 @@ class DevelopViewModel(app: Application) : AndroidViewModel(app) {
         _ui.update { it.copy(rendering = true) }
         val r = runCatching {
             withContext(Dispatchers.Default) {
-                val (look, base) = LutStack.build(LookCatalog.byId(s.lookId), LutFactory.PREVIEW_SIZE, s.gamma, s.adjust, LutRepo.steps(s.stack))
-                val applier = LookApplier(look, base, s.intensity, s.gamma)
-                val after = applier.argb(st, OutputSpace.SRGB)
-                val before = PhotoLog.encode8(st)
+                val p = photo ?: error("sem foto")
+                val after = PhotoSource.renderer(p, s, LutFactory.PREVIEW_SIZE).argb(st, OutputSpace.SRGB)
+                // SDR inputs compare against the original picture; scene inputs against the flat Log
+                val before = if (p.realLog) PhotoLog.encode8(st) else DirectApplier(emptyList()).argb(st, OutputSpace.SRGB)
                 val fc = falseColor(st)
-                val rot = (PhotoSource.orientationDegrees(photo?.orientation ?: 1) + s.rotation * 90) % 360
-                Triple(bmp(after, st, rot), bmp(before, st, rot), bmp(fc, st, rot)) to histogram(after)
+                val rot = (PhotoSource.orientationDegrees(p.orientation) + s.rotation * 90) % 360
+                Triple(bmp(after, st, rot, s.flip), bmp(before, st, rot, s.flip), bmp(fc, st, rot, s.flip)) to histogram(after)
             }
         }.onFailure { ErrorLog.record("develop.render", it) }.getOrNull()
         _ui.update { u -> if (r == null) u.copy(rendering = false) else u.copy(rendering = false, after = r.first.first, before = r.first.second, falseColor = r.first.third, histogram = r.second) }
     }
 
-    private fun bmp(px: IntArray, st: SceneStrip, rot: Int): ImageBitmap {
+    private fun bmp(px: IntArray, st: SceneStrip, rot: Int, flip: Boolean): ImageBitmap {
         val b = Bitmap.createBitmap(px, st.width, st.rows, Bitmap.Config.ARGB_8888)
-        return (if (rot == 0) b else Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { postRotate(rot.toFloat()) }, true)).asImageBitmap()
+        return (if (rot == 0 && !flip) b else Bitmap.createBitmap(b, 0, 0, b.width, b.height, PhotoSource.displayMatrix(rot, flip), true)).asImageBitmap()
     }
 
     /** Same bands as the shader's false colour, on scene stops relative to 18% grey. */
@@ -197,10 +209,11 @@ class DevelopViewModel(app: Application) : AndroidViewModel(app) {
      * Eyedropper at a point of the displayed image (0..1): reads the scene value there and turns it
      * back into camera RGB, which becomes the neutral for the DNG (DNG spec: camera neutral).
      */
-    fun pick(nx: Float, ny: Float) {
+    fun pick(nx0: Float, ny: Float) {
         val st = scene ?: return
         val p = photo as? LoadedPhoto.Raw ?: return
         val s = settings.value
+        val nx = if (s.flip) 1 - nx0 else nx0
         val rot = (PhotoSource.orientationDegrees(p.orientation) + s.rotation * 90) % 360
         val (u, v) = when (rot) { 90 -> ny to 1 - nx; 180 -> 1 - nx to 1 - ny; 270 -> 1 - ny to nx; else -> nx to ny }
         val x = (u * st.width).toInt().coerceIn(1, st.width - 2); val y = (v * st.rows).toInt().coerceIn(1, st.rows - 2)
@@ -222,8 +235,14 @@ class DevelopViewModel(app: Application) : AndroidViewModel(app) {
         if (!(s.outJpegP3 || s.outUltraHdr || s.outTiffLog || s.outJpegLog || s.outTiffLook || s.outDngCopy)) {
             _ui.update { it.copy(message = UiText.of(R.string.dev_export_none)) }; return
         }
-        val ours = br.com.projetocamera.gallery.MediaRegistry.meta(br.com.projetocamera.gallery.MediaRegistry.keyOf(src)) != null
-        PhotoQueue.enqueue(ctx, DevelopJob(src, s, sourceIsOurs = ours), u.name)
-        _ui.update { it.copy(message = UiText.of(R.string.dev_queued)) }
+        fun ours(uri: Uri) = br.com.projetocamera.gallery.MediaRegistry.meta(br.com.projetocamera.gallery.MediaRegistry.keyOf(uri)) != null
+        PhotoQueue.enqueue(ctx, DevelopJob(src, s, sourceIsOurs = ours(src)), u.name)
+        // batch: the other files get the same settings (the eyedropper neutral belongs to this photo only)
+        val others = u.batch.filter { it != src }
+        for (o in others) {
+            val name = br.com.projetocamera.ui.Incoming.displayName(ctx.contentResolver, o) ?: o.lastPathSegment ?: "foto"
+            PhotoQueue.enqueue(ctx, DevelopJob(o, s.copy(picked = null, recover = s.recover), sourceIsOurs = ours(o)), name)
+        }
+        _ui.update { it.copy(message = if (others.isEmpty()) UiText.of(R.string.dev_queued) else UiText.Plural(R.plurals.dev_queued_many, others.size + 1, listOf(others.size + 1))) }
     }
 }

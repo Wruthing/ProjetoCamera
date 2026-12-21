@@ -278,3 +278,112 @@ class DngTest {
     }
 }
 
+
+class PhotoLogV3Test {
+    private fun code8(lin: Double) = (ColorMath.srgbOetf(lin) * 255 + 0.5).toInt()
+
+    @Test fun sdrGreyBecomesLog540() {
+        val g = code8(0.18)
+        val px = intArrayOf((0xff shl 24) or (g shl 16) or (g shl 8) or g)
+        val s = SdrToLog.fromArgb(px, 1, 1, 0, p3 = false, ev = 0.0, recover = 0.5)
+        val code = PhotoLog.code(s.rgb[0]) * 1023
+        Report.line("Pseudo-Log de JPEG: cinza 18%% (sRGB %d) -> código %.1f de 1023".format(g, code))
+        assertTrue(abs(code - 540) <= 1.0, "código $code")
+    }
+
+    @Test fun rampFollowsColorMathAndRecoveryIsMonotonic() {
+        var prev = -1.0
+        for (c in 0..255) {
+            val px = intArrayOf((0xff shl 24) or (c shl 16) or (c shl 8) or c)
+            val plain = SdrToLog.fromArgb(px, 1, 1, 0, false, 0.0, 0.0).rgb[0].toDouble()
+            assertEquals(ColorMath.srgbEotf(c / 255.0), plain, 1e-5)
+            val rec = SdrToLog.fromArgb(px, 1, 1, 0, false, 0.0, 1.0).rgb[0].toDouble()
+            assertTrue(rec > prev, "monotônica em $c"); prev = rec
+            if (c / 255.0 <= SdrToLog.KNEE) assertEquals(plain, rec, 1e-6)
+        }
+        assertEquals(2.0.let { Math.pow(it, SdrToLog.MAX_STOPS) }, prev, 1e-3) // white gains 1.5 stops at full strength
+    }
+
+    @Test fun recoveryPreservesHue() {
+        val px = intArrayOf((0xff shl 24) or (250 shl 16) or (200 shl 8) or 120)
+        val a = SdrToLog.fromArgb(px, 1, 1, 0, false, 0.0, 0.0).rgb
+        val b = SdrToLog.fromArgb(px, 1, 1, 0, false, 0.0, 1.0).rgb
+        val k = b[0] / a[0]
+        assertTrue(k > 1.5f)
+        assertEquals(k.toDouble(), (b[1] / a[1]).toDouble(), 1e-4); assertEquals(k.toDouble(), (b[2] / a[2]).toDouble(), 1e-4)
+    }
+
+    @Test fun gainmapReconstruction() {
+        // gain 0 -> ratioMin (1): unchanged; gain 1 -> ratioMax (4): 2 stops more
+        assertEquals(0.5f, SdrToLog.applyGain(0.5f, 0f, 1f, 4f, 1f, 0f, 0f), 1e-6f)
+        assertEquals(2.0f, SdrToLog.applyGain(0.5f, 1f, 1f, 4f, 1f, 0f, 0f), 1e-5f)
+        assertEquals(1.0f, SdrToLog.applyGain(0.5f, 0.5f, 1f, 4f, 1f, 0f, 0f), 1e-5f)
+        // a 2x1 map: left half no gain, right half full gain (2 stops); SDR white goes to 4.0 only on the right
+        val one = floatArrayOf(1f)
+        val gm = GainmapData(2, 1, 1, floatArrayOf(0f, 1f), one, floatArrayOf(4f), one, floatArrayOf(0f), floatArrayOf(0f))
+        val white = 0xffffffff.toInt()
+        val st = fromArgbHdr(IntArray(4) { white }, 4, 1, 0, 4, 1, false, 0.0, gm)
+        val y = { x: Int -> 0.2627 * st.rgb[x * 3] + 0.678 * st.rgb[x * 3 + 1] + 0.0593 * st.rgb[x * 3 + 2] }
+        assertEquals(1.0, y(0), 1e-4)
+        assertEquals(4.0, y(3), 1e-4)
+        assertTrue(y(1) < y(2))
+        // in Log, the HDR white sits 2 stops above SDR white
+        assertTrue(PhotoLog.code(st.rgb[9]) > PhotoLog.code(st.rgb[0]) + 0.1f)
+    }
+
+    @Test fun tiffRgbInput() {
+        val s16 = shortArrayOf(0xFFFF.toShort(), 0, 0x8000.toShort())
+        val st = SdrToLog.fromTiffRgb(s16, 3, 16, 1, 1, 0, 0.0, 0.0)
+        val ref = doubleArrayOf(1.0, 0.0, ColorMath.srgbEotf(128 / 255.0)).also { ColorMath.M709_TO_2020.applyInPlace(it) }
+        for (c in 0..2) assertEquals(ref[c], st.rgb[c].toDouble(), 1e-5)
+    }
+
+    @Test fun directModeWithoutLutsIsTheOriginal() {
+        val d = DirectApplier(emptyList())
+        val c = 0xff8a6a4a.toInt()
+        val st = SdrToLog.fromArgb(intArrayOf(c), 1, 1, 0, false, 0.0, 0.0)
+        assertEquals(c, d.argb(st, OutputSpace.SRGB)[0])
+    }
+
+    @Test fun logRoundTripAndBaseGrey() {
+        // Log 16-bit encode/decode
+        for (v in listOf(0.0, 0.01, 0.18, 1.0, 4.0, 11.0)) {
+            val code = (PhotoLog.code(v.toFloat()) * 65535 + 0.5).toInt().toShort()
+            val back = DisplayInput.fromLog16(shortArrayOf(code, code, code), 1, 1, 0).rgb[0]
+            assertEquals(v, back.toDouble(), 2e-4 * maxOf(1.0, v))
+        }
+        // Log -> Base 0 (Rec.709 gamma 2.4): grey lands at 0.414 (QualityTest), tolerance 0.003
+        val base = br.com.projetocamera.color.LutFactory.base(33, 2.4, br.com.projetocamera.color.LookCatalog.presets.base)
+        val la = LookApplier(base, base, 1.0, 2.4)
+        val v = DoubleArray(3); val t = DoubleArray(3)
+        la.display(0.18f, 0.18f, 0.18f, v, t)
+        assertEquals(0.414, v[0], 0.003)
+    }
+
+    @Test fun orientationCodes() {
+        assertEquals(1, orientationCode(0, false)); assertEquals(6, orientationCode(90, false))
+        assertEquals(2, orientationCode(0, true)); assertEquals(5, orientationCode(90, true)); assertEquals(7, orientationCode(270, true))
+    }
+}
+
+/** Bands vs the whole picture: the developer's strips must give exactly the same pixels (4096² synthetic). */
+class StripsTest {
+    @Test fun stripsEqualWholeAt4096() {
+        val n = 4096
+        val raw = Fixtures.mosaic(n, n)
+        val dev = RawDeveloper(raw, DevelopParams(sharpen = 0.3, noise = 0.3))
+        val a = FloatArray(n * n * 3); val b = FloatArray(n * n * 3)
+        dev.develop(1, stripRows = 128) { s -> System.arraycopy(s.rgb, 0, a, s.y0 * n * 3, s.rows * n * 3) }
+        dev.develop(1, stripRows = 1000) { s -> System.arraycopy(s.rgb, 0, b, s.y0 * n * 3, s.rows * n * 3) }
+        var maxD = 0f
+        for (i in a.indices) maxD = maxOf(maxD, abs(a[i] - b[i]))
+        Report.line("Faixas de 128 × 1000 linhas em 4096²: |Δ| máx %.2e".format(maxD))
+        // the NR/sharpen box filters see 2 rows of margin; their edge rows differ by the reflection only
+        assertTrue(maxD < 0.02f, "Δ $maxD")
+        val noFilters = RawDeveloper(raw, DevelopParams())
+        val c = FloatArray(n * n * 3); val d = FloatArray(n * n * 3)
+        noFilters.develop(1, stripRows = 128) { s -> System.arraycopy(s.rgb, 0, c, s.y0 * n * 3, s.rows * n * 3) }
+        noFilters.develop(1, stripRows = 777) { s -> System.arraycopy(s.rgb, 0, d, s.y0 * n * 3, s.rows * n * 3) }
+        for (i in c.indices) assertEquals(c[i], d[i], 0f)
+    }
+}
