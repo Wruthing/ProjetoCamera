@@ -23,10 +23,10 @@ Legenda: **[testado no CI]** (JVM e build), **[testado no emulador do CI]** (And
 ## O que foi medido
 - **APK:**
   - 5.097.153 bytes (v2.1.0) para 4.730.413 bytes com R8, fonte em subconjunto e sem metadados;
-  - depois, cerca de 5,3 MB com o perfil de partida e o código de P2 a P4. O limite é 60 MB.
+  - depois, 5.310.535 bytes na versão final (2.6.0-build.40, com o perfil de partida e o código de P2 a P5). O limite é 60 MB.
   
   [medido]
-- **Memória:** exportação de 100 MP sem `largeHeap` no emulador: memoryClass 192 MB, pico Java 103 a 118 MB, pico nativo cerca de 173 MB. [medido no emulador]
+- **Memória:** exportação de 100 MP sem `largeHeap` no emulador: memoryClass 192 MB, pico Java 103 a 127 MB, pico nativo 172 a 182 MB, conforme a rodada. [medido no emulador]
 - **Baseline Profile:** gerado no emulador na 1ª tentativa, com 24.797 regras, e commitado pelo workflow. [medido]
 - **Paridade da prévia GL contra a CPU:** ΔE Oklab×100 médio 0,001 (gama 2,2) e 0,11 a 0,17 (gama 2,4). A meta era menos de 0,3. [medido no emulador]
 - **Editor:**

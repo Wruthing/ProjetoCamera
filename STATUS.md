@@ -203,8 +203,11 @@ git tag v1.2.0 85b90c5 && git push origin v1.2.0
 git tag v1.3.0 808a08b && git push origin v1.3.0
 git tag v1.4.0 63992d0 && git push origin v1.4.0
 git tag v2.0.0 9e44ef3 && git push origin v2.0.0
+git tag v2.1.0 ca2e0d2 && git push origin v2.1.0
+git tag v2.2.0 febafff && git push origin v2.2.0
+git tag v2.6.0 c937ec6 && git push origin v2.6.0
 ```
-(`v0.1.0` já existe.) Cada tag dispara o CI, que cria a Release com o APK assinado. O APK de cada commit também fica nos artefatos do Actions (`ProjetoCamera-<versão>.apk`). Lembrete: se a chave do CI for renovada (cache do Actions expirado), desinstale a versão anterior antes de instalar a nova.
+(`v0.1.0` já existe.) De v2.3.0 a v2.5.0 não há tag: nesses commits o job do emulador ficou vermelho (o teste novo de cada marco precisou de ajuste no commit seguinte), e o conteúdo deles está todo em v2.6.0 (c937ec6, CI todo verde, mesmo APK da `ultimo`). Cada tag dispara o CI, que cria a Release com o APK assinado. O APK de cada commit também fica nos artefatos do Actions (`ProjetoCamera-<versão>.apk`). Lembrete: se a chave do CI for renovada (cache do Actions expirado), desinstale a versão anterior antes de instalar a nova.
 
 ## Próximo passo
-Rodar `docs/TESTE_NO_APARELHO.md` no S25 Ultra e mandar o Diagnóstico. As correções que vierem do aparelho viram a v2.0.x.
+Rodar `docs/TESTE_NO_APARELHO.md` no S25 Ultra e mandar o Diagnóstico. As correções que vierem do aparelho viram a v2.6.x.

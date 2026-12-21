@@ -649,6 +649,7 @@ O que se sabe **antes** da Sondagem:
     1. instala o APK do commit anterior e deixa preferências, LUT, índice da Galeria e fila nos formatos antigos;
     2. instala o novo por cima;
     3. `UpdateTest` confere que nada se perdeu e que o índice é regravado no formato novo.
+- **Tags do prompt v4.** Só recebem tag commits com o CI todo verde: v2.1.0 (ca2e0d2), v2.2.0 (febafff) e v2.6.0 (c937ec6). De v2.3.0 a v2.5.0 o job do emulador ficou vermelho no commit do marco (teste novo ajustado no commit seguinte); o conteúdo deles está na v2.6.0. Motivo: uma tag gera uma Release, e uma Release não deve apontar para um commit que o CI reprovou.
 
 ## Matriz de viabilidade (fim da Fase 0)
 
