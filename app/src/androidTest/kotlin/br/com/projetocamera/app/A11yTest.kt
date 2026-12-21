@@ -4,6 +4,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -85,19 +87,25 @@ class FontScaleTest {
     private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
     private fun str(id: Int) = ctx.getString(id)
 
-    private fun overflow(text: String, topHalfOnly: Boolean = false, bottomBarOnly: Boolean = false): Boolean = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes()
-        .filter { !topHalfOnly || it.boundsInRoot.top < ctx.resources.displayMetrics.heightPixels / 2 }
-        .filter { !bottomBarOnly || it.boundsInRoot.top > ctx.resources.displayMetrics.heightPixels * 0.8f }.any { n ->
-        val results = ArrayList<TextLayoutResult>()
-        n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
-        results.any { it.hasVisualOverflow }
+    /** Text nodes with [text]; [tabTag] keeps only the label inside that bottom-bar item (not the Home card of the same name). */
+    private fun overflow(text: String, topHalfOnly: Boolean = false, tabTag: String? = null): Boolean {
+        val matcher = if (tabTag != null) hasText(text) and hasAnyAncestor(hasTestTag(tabTag)) else hasText(text)
+        return compose.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes()
+            .filter { !topHalfOnly || it.boundsInRoot.top < ctx.resources.displayMetrics.heightPixels / 2 }.any { n ->
+                val results = ArrayList<TextLayoutResult>()
+                n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+                results.filter { it.hasVisualOverflow }.onEach {
+                    android.util.Log.e("ProjetoCameraTest", "fonte 200%: '$text' layout=${it.size} limites=${it.layoutInput.constraints} " +
+                        "fonte=${it.layoutInput.style.fontSize} largura=${it.didOverflowWidth} altura=${it.didOverflowHeight} nó=${n.boundsInRoot}")
+                }.isNotEmpty()
+            }
     }
 
     @Test fun twoHundredPercentFont() {
         compose.waitUntil(20_000) { compose.onAllNodes(hasText(str(R.string.nav_studio))).fetchSemanticsNodes().isNotEmpty() }
         val cut = ArrayList<String>()
-        val labels = listOf(R.string.nav_studio, R.string.nav_photo, R.string.nav_gallery, R.string.nav_more).map(::str)
-        labels.filter { overflow(it, bottomBarOnly = true) }.forEach { cut += "aba '$it'" }
+        listOf(R.string.nav_studio to "aba_estudio", R.string.nav_photo to "aba_fotos", R.string.nav_gallery to "aba_galeria", R.string.nav_more to "aba_mais")
+            .map { (id, tag) -> str(id) to tag }.filter { (label, tag) -> overflow(label, tabTag = tag) }.forEach { (label, _) -> cut += "aba '$label'" }
         Shots.take("20_fonte200_inicio")
         for ((tabId, titleId, shot) in listOf(
             Triple(R.string.nav_studio, br.com.projetocamera.studio.R.string.studio_title, "21_fonte200_estudio"),
