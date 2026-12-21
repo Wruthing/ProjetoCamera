@@ -57,6 +57,14 @@ data class ExportSettings(
     @kotlinx.serialization.Transient val stack: List<StackStep> = emptyList(),
     /** ids of the stack, kept as Gallery metadata (N3) */
     val stackEntries: List<StackEntry> = emptyList(),
+    /** exported piece (P3.1): from [trimStartUs] to [trimEndUs] (null = to the end); timestamps restart at 0 */
+    val trimStartUs: Long = 0,
+    val trimEndUs: Long? = null,
+    /** longest side of the output (P3.3); null = like the source */
+    val maxSide: Int? = null,
+    /** SAF folder (tree URI) or null = Movies/ProjetoCamera; file name from [namePattern] (P3.3) */
+    val outputTree: String? = null,
+    val namePattern: String = NamePattern.DEFAULT,
 )
 
 data class ExportResult(
@@ -89,16 +97,26 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
         val t0 = SystemClock.elapsedRealtime()
 
         // ---------------------------------------------------------------- output file (MediaStore)
-        val base = info.name.substringBeforeLast('.')
-        val outName = "${base}_${s.lookId.take(24)}.mp4"
-        val values = ContentValues().apply {
-            put(MediaStore.Video.Media.DISPLAY_NAME, outName)
-            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-            put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/ProjetoCamera")
-            put(MediaStore.Video.Media.IS_PENDING, 1)
+        val lookShort = LookCatalog.byId(s.lookId).nome.substringBefore(' ').ifBlank { s.lookId.take(24) }
+        val outName = NamePattern.apply(s.namePattern, info.name, lookShort)
+        // a folder chosen by the owner (SAF), else Movies/ProjetoCamera through the MediaStore
+        val treeUri = s.outputTree?.let { t ->
+            runCatching {
+                val tree = android.net.Uri.parse(t)
+                android.provider.DocumentsContract.createDocument(ctx.contentResolver,
+                    android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, android.provider.DocumentsContract.getTreeDocumentId(tree)), "video/mp4", outName)
+            }.onFailure { warnings += ctx.getString(R.string.tc_folder_failed) }.getOrNull()
         }
-        val outUri = ctx.contentResolver.insert(MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
-            ?: error(ctx.getString(R.string.tc_out_create))
+        val inMediaStore = treeUri == null
+        val outUri = treeUri ?: run {
+            val values = ContentValues().apply {
+                put(MediaStore.Video.Media.DISPLAY_NAME, outName)
+                put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+                put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/ProjetoCamera")
+                put(MediaStore.Video.Media.IS_PENDING, 1)
+            }
+            ctx.contentResolver.insert(MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
+        } ?: error(ctx.getString(R.string.tc_out_create))
         val pfd = ctx.contentResolver.openFileDescriptor(outUri, "rw") ?: error(ctx.getString(R.string.tc_out_create))
 
         val vEx = MediaExtractor(); val aEx = MediaExtractor()
@@ -115,12 +133,15 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
                 ?: error(ctx.getString(R.string.tc_no_video))
             vEx.selectTrack(vTrack)
             val inFormat = vEx.getTrackFormat(vTrack)
+            // trim (P3.1): decode from the keyframe before the start; frames before it are dropped
+            if (s.trimStartUs > 0) vEx.seekTo(s.trimStartUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             var audioFormat: MediaFormat? = null
             if (info.hasAudio) {
                 aEx.setDataSource(ctx, info.uri, null)
                 val at = (0 until aEx.trackCount).firstOrNull { aEx.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
                 if (at != null) {
                     aEx.selectTrack(at)
+                    if (s.trimStartUs > 0) aEx.seekTo(s.trimStartUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
                     audioFormat = aEx.getTrackFormat(at)
                     val am = audioFormat.getString(MediaFormat.KEY_MIME)
                     if (am != MediaFormat.MIMETYPE_AUDIO_AAC) { warnings += ctx.getString(R.string.tc_audio_not_aac, am ?: "?") }
@@ -131,8 +152,10 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
             egl = EglCore(tenBit = s.tenBit, recordable = true)
             var tenBit = s.tenBit && egl.isTenBit
             if (s.tenBit && !tenBit) warnings += ctx.getString(R.string.tc_no_egl10)
-            val outW = info.displayWidth and 1.inv()
-            val outH = info.displayHeight and 1.inv()
+            // longest side (P3.3): scale down keeping the aspect, even sizes for the encoder
+            val k = s.maxSide?.let { m -> minOf(1.0, m.toDouble() / maxOf(info.displayWidth, info.displayHeight)) } ?: 1.0
+            val outW = (info.displayWidth * k).toInt() and 1.inv()
+            val outH = (info.displayHeight * k).toInt() and 1.inv()
             val fps = s.targetFps ?: info.measuredFps.takeIf { it > 0 } ?: info.frameRate.takeIf { it > 0 } ?: 30.0
             var videoMime = MediaFormat.MIMETYPE_VIDEO_HEVC
             val encInfo = pickEncoder(outW, outH, tenBit)
@@ -218,6 +241,9 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
             val aInfo = MediaCodec.BufferInfo()
             var audioDone = audioFormat == null
             var firstSrcPts = -1L
+            /** output time zero: the first frame that is exported (trim start or the first frame) */
+            var origin = -1L
+            val pieceUs = TrimMath.durationUs(s.trimStartUs, s.trimEndUs, info.durationUs).coerceAtLeast(1)
             var lastSlot = -1L
             var framesOut = 0
             var encDone = false
@@ -227,7 +253,8 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
                 while (!audioDone && muxStarted) {
                     val t = aEx.sampleTime
                     if (t < 0) { audioDone = true; break }
-                    val rel = t - maxOf(firstSrcPts, 0L)
+                    if (s.trimEndUs != null && t >= s.trimEndUs) { audioDone = true; break }
+                    val rel = t - maxOf(origin, 0L)
                     if (rel > limitUs) break
                     aBuf.clear()
                     val n = aEx.readSampleData(aBuf, 0)
@@ -306,7 +333,14 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
                         } else {
                             val pts = bi.presentationTimeUs
                             if (firstSrcPts < 0) firstSrcPts = pts
-                            val rel = pts - firstSrcPts
+                            if (!TrimMath.keep(pts, s.trimStartUs, s.trimEndUs)) {
+                                decoder.releaseOutputBuffer(oi, false)
+                                // past the end of the piece: stop decoding and close the encoder
+                                if (s.trimEndUs != null && pts >= s.trimEndUs && !decodeDone) { decodeDone = true; inputDone = true; encoder.signalEndOfInputStream() }
+                                continue
+                            }
+                            if (origin < 0) origin = pts
+                            val rel = TrimMath.outUs(pts, origin)
                             if (s.targetFps != null) {
                                 val slot = Math.round(rel * s.targetFps / 1e6)
                                 if (slot <= lastSlot) {
@@ -328,14 +362,23 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
                             }
                             frameCount++
                             if (frameCount % 15 == 0) {
-                                val p = if (info.durationUs > 0) (rel.toFloat() / info.durationUs).coerceIn(0f, 1f) else 0f
+                                val p = (rel.toFloat() / pieceUs).coerceIn(0f, 1f)
                                 val el = (SystemClock.elapsedRealtime() - t0) / 1000.0
-                                progress(p, ctx.resources.getQuantityString(R.plurals.tc_progress, framesOut, framesOut, (rel / 1e6 / el.coerceAtLeast(0.001)).br(1)))
+                                val base = ctx.resources.getQuantityString(R.plurals.tc_progress, framesOut, framesOut, (rel / 1e6 / el.coerceAtLeast(0.001)).br(1))
+                                // time left from the speed so far (P3.4)
+                                val left = if (p > 0.02f) (el * (1 - p) / p).toLong() else -1L
+                                progress(p, if (left >= 0) ctx.getString(R.string.tc_eta, base, "%d:%02d".format(left / 60, left % 60)) else base)
                                 if (pm.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE) {
                                     val hotMsg = ctx.getString(R.string.tc_thermal_pauses)
                                     if (hotMsg !in warnings) warnings += hotMsg
                                     while (pm.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE && !cancelled) {
-                                        progress(p, ctx.getString(R.string.tc_paused_hot))
+                                        // the reason, as the system reports it (P3.4)
+                                        val why = ctx.getString(when (pm.currentThermalStatus) {
+                                            PowerManager.THERMAL_STATUS_SEVERE -> R.string.tc_hot_severe
+                                            PowerManager.THERMAL_STATUS_CRITICAL -> R.string.tc_hot_critical
+                                            else -> R.string.tc_hot_emergency
+                                        })
+                                        progress(p, ctx.getString(R.string.tc_paused_hot_why, why))
                                         Thread.sleep(3000)
                                     }
                                 }
@@ -363,7 +406,9 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
             vEx.release(); aEx.release()
             cbThread.quitSafely()
             runCatching { pfd.close() }
-            if (ok) {
+            if (ok && !inMediaStore) {
+                // a SAF folder outside the MediaStore: not in the app's Gallery (D24)
+            } else if (ok) {
                 ctx.contentResolver.update(outUri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
                 runCatching {
                     MediaRegistry.init(ctx)
@@ -372,6 +417,7 @@ class Transcoder(context: Context, private val token: CancelToken = CancelToken(
                         gama = s.gamma, pilha = s.stackEntries, entrada = s.input.id, origemUri = info.uri.toString(), origemNome = info.name,
                         fps = s.targetFps ?: info.measuredFps.takeIf { it > 0 }, largura = info.displayWidth, altura = info.displayHeight,
                         bits = if (resultTenBit) 10 else 8, bitrate = resultBitrate,
+                        relatorio = warnings.toList(), corteInicioUs = s.trimStartUs.takeIf { it > 0 }, corteFimUs = s.trimEndUs,
                     ))
                 }
             } else {

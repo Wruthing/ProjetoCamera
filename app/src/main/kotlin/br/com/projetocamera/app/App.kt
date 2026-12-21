@@ -36,7 +36,7 @@ class App : Application() {
             runCatching {
                 ErrorLog.init(this@App)
                 val dir = Io.filesDir(this@App)
-                Io.preload(this@App, "estudio.json", "revelar.json", "galeria_prefs.json", "predefinicoes_fotos.json")
+                Io.preload(this@App, "estudio.json", "revelar.json", "galeria_prefs.json", "predefinicoes_fotos.json", "predefinicoes_video.json")
                 br.com.projetocamera.ui.luts.LutRepo.init(this@App)
                 br.com.projetocamera.gallery.MediaRegistry.init(this@App)
                 br.com.projetocamera.ui.QueueFile.init(this@App)

@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
     /** Share / Open with: routes video to Studio, photos/DNG to Photo, .cube/.zip to the LUT library. */
     private fun handle(intent: Intent?) {
         intent ?: return
+        intent.getStringExtra(Incoming.EXTRA_TAB)?.let { Incoming.openTab.value = it }
         val uris: List<Uri> = when (intent.action) {
             Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
             Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) ?: emptyList()

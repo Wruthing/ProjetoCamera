@@ -125,6 +125,12 @@ fun LookPanel(vm: StudioViewModel, p: StudioPrefs, ui: StudioUi, onMessages: (Li
         }
         Text(LookCatalog.byId(p.lookId).desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         PresetRow(vm, onMessages)
+        var comparing by remember { mutableStateOf(false) }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            OutlinedButton(onClick = { comparing = true }, enabled = ui.clip != null) { Text(stringResource(R.string.cmp_open)) }
+        }
+        if (comparing) LookComparer(vm, p, ui) { comparing = false }
+        ClipLookActions(vm, ui)
         LabeledSlider(stringResource(R.string.look_intensity), p.intensity, { v -> vm.update { it.copy(intensity = v) } }, 0f..1f,
             "${(p.intensity * 100).toInt()}%", default = LookCatalog.byId(p.lookId).intensity.toFloat())
         LabeledSlider(stringResource(R.string.look_exposure), p.exposure, { v -> vm.update { it.copy(exposure = v) } }, -3f..3f,
@@ -283,6 +289,9 @@ fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
 @Composable
 fun ExportPanel(vm: StudioViewModel, p: StudioPrefs, ui: StudioUi) {
     PanelColumn {
+        InputWarnings(ui)
+        TrimSection(vm, p, ui)
+        VideoPresetsSection(vm, p)
         Text(stringResource(R.string.exp_title, stringResource(if (p.tenBit) R.string.exp_10bit else R.string.exp_8bit)), style = MaterialTheme.typography.titleSmall)
         ChipRow(stringResource(R.string.exp_fps)) {
             FPS_CHOICES.forEach { f ->

@@ -65,4 +65,7 @@
     <string name="type_dng">RAW (DNG)</string>
     <string name="type_cube">LUT (.cube)</string>
     <string name="type_other">Outro</string>
+    <string name="info_trim">Corte</string>
+    <string name="info_trim_end">o fim</string>
+    <string name="info_report">O que a exportação mudou</string>
 </resources>

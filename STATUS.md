@@ -1,6 +1,6 @@
 # STATUS
 
-*Atualizado: 21/12/2026, prompt v4, marco P2 (v2.3.0). O app não captura (D19).*
+*Atualizado: 21/12/2026, prompt v4, marco P3 (v2.4.0). O app não captura (D19).*
 
 **APK mais novo:** sempre na pré-release [`ultimo`](https://github.com/Wruthing/ProjetoCamera/releases/tag/ultimo), refeita pelo CI a cada push com todos os testes verdes (D21).
 
@@ -61,8 +61,25 @@ Legenda:
 - **Predefinições de exportação, tamanho, qualidade, marca d'água e DNG sem GPS:** a lógica é **[testado no CI]**; o resultado nos arquivos, **[precisa de teste no aparelho]**.
 - **Escopos do Estúdio nas Fotos, recorte de realces e sombras, e conta-gotas de cinza em Log** **[precisa de teste no aparelho]**.
 
+### P3. Estúdio (v2.4.0)
+- **Corte de início e fim:**
+  - matemática **[testado no CI]**;
+  - exportação cortada com duração, quadros e áudio conferidos **[testado no emulador do CI]**;
+  - alças e tira de quadros na tela **[precisa de teste no aparelho]**.
+- **Look por clipe**, "Aplicar a todos" e "Copiar do anterior":
+  - lógica **[testado no CI]**;
+  - cada saída com o seu LUT **[testado no emulador do CI]**.
+- **Predefinições, pasta (SAF) e padrão de nome:**
+  - lógica **[testado no CI]**;
+  - gravação numa pasta escolhida **[precisa de teste no aparelho]**.
+- **Notificação** com Abrir, Compartilhar, Ver na Galeria, tempo restante e motivo da pausa térmica **[precisa de teste no aparelho]**.
+- **Comparador de looks** de 2 ou 4 painéis **[precisa de teste no aparelho]**.
+- **Avisos de entrada** (áudio, VFR, rotação, PQ) e cartão "O que a exportação mudou" na Galeria **[precisa de teste no aparelho]**.
+- **Desfazer e refazer no Estúdio:** pilha **[testado no CI]** (P2); a tela, **[precisa de teste no aparelho]**.
+- 4K 10 bits real e velocidade **[precisa de teste no aparelho]**.
+
 ### Próximos marcos
-P3 (Estúdio, v2.4.0), P4 (layout, v2.5.0), P5 (robustez, v2.6.0).
+P4 (layout, v2.5.0), P5 (robustez, v2.6.0).
 
 ## Proteção da branch (passo a passo para o dono)
 No GitHub, no navegador:

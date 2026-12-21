@@ -520,6 +520,41 @@ O que se sabe **antes** da Sondagem:
   - Recorte de realces e sombras, opcional: vermelho onde um canal chega a 254 e azul onde os três ficam em 1 ou menos.
   - O conta-gotas de cinza lê o Log em porcentagem (média de 3×3), para qualquer entrada.
 
+## D24. Estúdio: corte, look por clipe, predefinições e notificação (prompt v4 P3, 21/12/2026)
+
+**Decisões**
+- **Corte.**
+  - O `Transcoder` busca o quadro-chave anterior ao início (`SEEK_TO_PREVIOUS_SYNC`) e descarta o que vem antes. Ao passar do fim, fecha o codificador.
+  - O tempo zero da saída é o primeiro quadro exportado, e o áudio usa a mesma origem: as amostras antes dela caem, e as do fim em diante param.
+  - Com fps fixo, o número de quadros é `ceil(duração × fps)`.
+  - A matemática está em `TrimMath` (JVM): limites, mínimo de 0,1 s, carimbos, quadros e tamanho estimado (vídeo + AAC de cerca de 256 kbit/s).
+  - Tela: duas alças (`RangeSlider`) sobre 8 quadros do clipe (`MediaMetadataRetriever`, em IO), mais a duração final e o tamanho estimado.
+- **Look por clipe.**
+  - Cada clipe guarda o seu `ClipEdit`: look, intensidade, ajustes, exposição, pilha e corte. Trocar de clipe guarda o atual e restaura o outro. A exportação usa o de cada um (`StudioExport.settingsFor`, testado na JVM).
+  - "Aplicar a todos" copia o look, não o corte. "Copiar do anterior" traz o look do clipe anterior.
+  - A fila mostra o look de cada item.
+- **Predefinições.**
+  - Mestre 10 bits (HEVC, 200 Mbit/s, só quadros-chave), Compartilhar 4K30 (60 Mbit/s, lado maior 3840) e Leve 1080p (16 Mbit/s, 8 bits), mais as do dono, em `predefinicoes_video.json`. Elas mexem só nas opções de exportação, nunca no look.
+  - Também dá para escolher o tamanho máximo.
+- **Pasta e nome.**
+  - A pasta é escolhida pelo seletor do sistema (SAF, permissão persistente). Se a gravação na pasta falhar, o vídeo vai para Filmes/ProjetoCamera, com aviso.
+  - O nome segue `{nome}_{look}_{data}` (`NamePattern`, JVM), com caracteres fora de `[A-Za-z0-9._-]` trocados por `_`.
+  - Limite: um vídeo gravado fora do MediaStore não aparece na Galeria do app, e a tela diz isso.
+- **Notificação.**
+  - Com um vídeo: Abrir, Compartilhar e Ver na Galeria. Com um lote: resumo com nome e look de cada item.
+  - O progresso mostra o tempo restante, calculado pela velocidade até ali.
+  - A pausa térmica diz o motivo (grave, crítico ou emergência, como o sistema informa).
+  - "Ver na Galeria" abre o app direto na aba Galeria (`Incoming.EXTRA_TAB`).
+- **Comparador de looks.** O quadro atual é capturado pelo GL (480×270), cada look é renderizado na CPU com LUT 33³, e os looks aparecem em 2 ou 4 painéis. Tocar num painel escolhe aquele look.
+- **Entrada.**
+  - A aba Exportar avisa antes de exportar sobre:
+    - áudio que não cabe em MP4 sem recodificar;
+    - quadros variáveis (VFR);
+    - rotação;
+    - PQ.
+  - O que a exportação mudou ou não conseguiu manter (avisos do `Transcoder`) fica no índice da Galeria e aparece como cartão nas Informações do vídeo, junto com o corte.
+- **Desfazer e refazer** no Estúdio: o mesmo `EditHistory` do P2, por clipe, sobre o look (um passo quando os controles ficam parados por 0,5 s). Toque longo em Desfazer abre o histórico.
+
 ## Matriz de viabilidade (fim da Fase 0)
 
 Legenda: **P** = público/documentado; **L** = limitado ou dependente do aparelho (a Sondagem decide); **I** = impossível para terceiros sem engenharia reversa. Esforço e ganho de 1 (baixo) a 3 (alto).

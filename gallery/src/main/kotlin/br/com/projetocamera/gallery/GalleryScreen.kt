@@ -56,6 +56,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -438,6 +439,7 @@ private fun InfoSheet(item: GalleryItem, onDismiss: () -> Unit) {
         value = if (item.isVideo || item.type == ItemType.CUBE) null else decodeForScreen(ctx, item, 512)?.let { histogram(it) }
     }
     val m = item.meta
+    val trimEnd = stringResource(R.string.info_trim_end)
     val rows = buildList {
         add(R.string.info_type to stringResource(typeLabel(item.type)))
         add(R.string.info_name to item.row.name)
@@ -459,6 +461,7 @@ private fun InfoSheet(item: GalleryItem, onDismiss: () -> Unit) {
         m.velocidadeNs?.let { add(R.string.info_shutter to shutter(it)) }
         m.wbK?.let { add(R.string.info_wb to "$it K") }
         m.ev?.let { add(R.string.info_ev to "${if (it >= 0) "+" else ""}${it.br(1)} EV") }
+        if (m.corteInicioUs != null || m.corteFimUs != null) add(R.string.info_trim to "${((m.corteInicioUs ?: 0) / 1e6).br(1)} s a ${m.corteFimUs?.let { (it / 1e6).br(1) + " s" } ?: trimEnd}")
     }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(Spacing.l).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -467,6 +470,15 @@ private fun InfoSheet(item: GalleryItem, onDismiss: () -> Unit) {
                 Row {
                     Text(stringResource(k), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(0.4f))
                     Text(v, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(0.6f))
+                }
+            }
+            // P3.6: what the export changed or could not keep, readable
+            if (m.relatorio.isNotEmpty()) {
+                Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        Text(stringResource(R.string.info_report), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                        m.relatorio.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer) }
+                    }
                 }
             }
             hist?.let { h ->

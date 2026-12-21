@@ -35,6 +35,18 @@ Antes de começar:
 5. **Esperado:** na Galeria, o vídeo exportado aparece com o selo 10 bit. Em Informações, o fps e a taxa batem com o original. A exportação fica perto ou acima de 1× tempo real.
 6. Se tiver um vídeo HDR10+ da câmera, abra no Estúdio. A entrada deve aparecer como "PQ HDR10" e o cinza não pode ficar escuro nem estourado.
 
+## 2b. Corte, look por clipe e notificação (4 min)
+1. Importe 2 vídeos. No primeiro, aba Exportar > Corte: arraste as alças para ficar com 3 s. A linha embaixo mostra a duração e o tamanho estimado.
+2. No primeiro, escolha um look. No segundo, outro look. Toque no primeiro de novo: o look dele volta.
+3. Aba Look > Comparar looks > 4 painéis. Toque num painel: o look muda.
+4. Predefinição "Leve 1080p". Exporte os dois.
+5. **Esperado:**
+   - a fila mostra o look de cada item, com o tempo restante;
+   - no fim, a notificação mostra o resumo;
+   - com um vídeo só, aparecem Abrir, Compartilhar e Ver na Galeria;
+   - na Galeria, Informações do vídeo mostra o corte e o cartão "O que a exportação mudou".
+6. Desfazer e refazer no topo do Estúdio. Toque longo em Desfazer abre o histórico.
+
 ## 3. LUT importado (2 min)
 1. Mande um `.cube` para o celular (por exemplo, o LUT oficial Log para Rec.709 da Samsung) e abra pelo app Arquivos com o ProjetoCamera. Ou use Mais > Biblioteca de LUTs > Importar.
 2. **Esperado:**

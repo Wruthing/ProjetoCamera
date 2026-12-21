@@ -15,6 +15,12 @@ enum class IncomingKind { VIDEO, PHOTO, LUT, UNKNOWN }
  * takes its list with [take] so a rotation or a second visit does not import twice.
  */
 object Incoming {
+    /** extra of a launch intent that opens a tab (notification "Ver na Galeria", P3.4) */
+    const val EXTRA_TAB = "br.com.projetocamera.ABA"
+    const val TAB_GALLERY = "galeria"
+    /** tab requested by the last launch intent; AppRoot navigates and clears it */
+    val openTab = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
     /**
      * Settings to restore when a file is reopened from the Gallery ("Abrir no Estúdio" / "Revelar
      * de novo"): look, intensity, adjustments, gamma and LUT stack. Taken once by the destination.

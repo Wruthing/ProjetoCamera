@@ -133,6 +133,7 @@ class ExportService : Service() {
         val wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ProjetoCamera:export")
         wl.acquire(6 * 60 * 60 * 1000L)
         var done = 0; var failed = 0
+        val finished = ArrayList<Pair<String, ExportResult>>()
         try {
             while (true) {
                 val job = ExportQueue.next() ?: break
@@ -152,6 +153,7 @@ class ExportService : Service() {
                         }
                     }
                     ExportQueue.set(job.id) { JobState.Done(r) }
+                    finished += "${job.info.name} · ${br.com.projetocamera.color.LookCatalog.byId(job.settings.lookId).nome}" to r
                     done++
                 } catch (_: ExportCancelled) {
                     ExportQueue.set(job.id) { JobState.Cancelled }
@@ -169,13 +171,26 @@ class ExportService : Service() {
             if (wl.isHeld) wl.release()
             stopForeground(STOP_FOREGROUND_REMOVE)
             if (done + failed > 0) {
-                nm.notify(NOTIF_DONE_ID, Notification.Builder(this, CHANNEL)
+                val body = resources.getQuantityString(R.plurals.svc_done_body, done, done) + if (failed > 0) " · " + resources.getQuantityString(R.plurals.svc_done_failed, failed, failed) else ""
+                val b = Notification.Builder(this, CHANNEL)
                     .setSmallIcon(android.R.drawable.stat_sys_download_done)
                     .setContentTitle(getString(R.string.svc_done_title))
-                    .setContentText(resources.getQuantityString(R.plurals.svc_done_body, done, done) + if (failed > 0) " · " + resources.getQuantityString(R.plurals.svc_done_failed, failed, failed) else "")
-                    .setContentIntent(openApp())
+                    .setContentText(body)
+                    .setContentIntent(openApp(gallery = true))
                     .setAutoCancel(true)
-                    .build())
+                // one video: open / share it; a batch: a summary with each name and look (P3.4)
+                if (finished.size == 1) {
+                    val uri = finished[0].second.uri
+                    val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                    val send = Intent.createChooser(Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    b.addAction(Notification.Action.Builder(null, getString(R.string.svc_open), PendingIntent.getActivity(this, 1, view, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build())
+                    b.addAction(Notification.Action.Builder(null, getString(R.string.svc_share), PendingIntent.getActivity(this, 2, send, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build())
+                } else if (finished.size > 1) {
+                    b.setStyle(Notification.InboxStyle().also { st -> finished.take(6).forEach { st.addLine(it.first) } }.setSummaryText(body))
+                }
+                openApp(gallery = true)?.let { b.addAction(Notification.Action.Builder(null, getString(R.string.svc_gallery), it).build()) }
+                nm.notify(NOTIF_DONE_ID, b.build())
             }
             stopSelf()
         }
@@ -186,8 +201,9 @@ class ExportService : Service() {
         stopSelf()
     }
 
-    private fun openApp(): PendingIntent? = packageManager.getLaunchIntentForPackage(packageName)?.let {
-        PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    private fun openApp(gallery: Boolean = false): PendingIntent? = packageManager.getLaunchIntentForPackage(packageName)?.let {
+        if (gallery) it.putExtra(br.com.projetocamera.ui.Incoming.EXTRA_TAB, br.com.projetocamera.ui.Incoming.TAB_GALLERY)
+        PendingIntent.getActivity(this, if (gallery) 3 else 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
     private fun notification(text: String, progress: Float): Notification =

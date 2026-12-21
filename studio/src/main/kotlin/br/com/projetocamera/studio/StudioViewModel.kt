@@ -73,6 +73,11 @@ data class StudioPrefs(
     val tab: Int = 0,
     /** user LUT stack (N2), max 3 */
     val stack: List<StackEntry> = emptyList(),
+    /** longest side of the export; null = like the source (P3.3) */
+    val maxSide: Int? = null,
+    /** SAF folder (tree URI) for exports; null = Movies/ProjetoCamera (P3.3) */
+    val outputTree: String? = null,
+    val namePattern: String = NamePattern.DEFAULT,
 )
 
 /** UI state: replaced with copy(), never mutated (arrays and bitmaps included), so it is @Immutable (P1.4). */
@@ -89,6 +94,16 @@ data class StudioUi(
     val thumbs: Map<String, ImageBitmap> = emptyMap(),
     val thumbsFromFrame: Boolean = false,
     val cubeBusy: Boolean = false,
+    // ---- P3: trim of the current clip, its film strip, look comparer, history
+    val trimStartUs: Long = 0,
+    val trimEndUs: Long? = null,
+    val filmstrip: List<ImageBitmap> = emptyList(),
+    /** look comparer: (look id, rendered frame) for 2 or 4 panels; null = closed */
+    val compare: List<Pair<String, ImageBitmap>>? = null,
+    val canUndo: Boolean = false,
+    val canRedo: Boolean = false,
+    val historyLabels: List<String> = emptyList(),
+    val historyIndex: Int = -1,
 ) {
     val clip: MediaInfo? get() = clips.getOrNull(current)
 }
@@ -221,7 +236,13 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
 
     fun select(i: Int) {
         val c = _ui.value.clips.getOrNull(i) ?: return
-        _ui.update { it.copy(current = i) }
+        // P3.2: the clip we leave keeps its own look; the one we open gets its own back
+        _ui.value.clip?.let { prev -> if (prev.uri != c.uri) perClip[prev.uri.toString()] = ClipEdit.from(prefs.value, _ui.value.trimStartUs, _ui.value.trimEndUs) }
+        val own = perClip[c.uri.toString()]
+        if (own != null) update { it.copy(lookId = own.lookId, intensity = own.intensity, adjust = own.adjust, exposure = own.exposure, stack = own.stack) }
+        _ui.update { it.copy(current = i, trimStartUs = own?.trimStartUs ?: 0, trimEndUs = own?.trimEndUs, filmstrip = emptyList()) }
+        loadFilmstrip(c)
+        publishHistory()
         player.setMediaItem(MediaItem.fromUri(c.uri))
         player.prepare()
         player.playWhenReady = true
@@ -270,16 +291,10 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         val u = _ui.value
         val p = prefs.value
         if (u.clips.isEmpty()) return
-        val steps = LutRepo.steps(p.stack)
-        ExportQueue.enqueue(ctx, u.clips.map { c ->
-            c to ExportSettings(
-                lookId = p.lookId, intensity = p.intensity.toDouble(), adjust = p.adjust,
-                input = inputFor(p, c), exposureEv = p.exposure.toDouble(),
-                fullRangeYuv = c.colorRange == MediaFormat.COLOR_RANGE_FULL,
-                gamma = p.gamma, targetFps = p.fps, bitrateMbps = p.bitrate, allIntra = p.allIntra, tenBit = p.tenBit,
-                stack = steps, stackEntries = p.stack,
-            )
-        })
+        // P3.2: each clip with its own look, adjustments, exposure and trim
+        val list = StudioExport.settingsFor(u.clips, u.current, p, perClip, u.trimStartUs, u.trimEndUs,
+            key = { it.uri.toString() }, fullRange = { it.colorRange == MediaFormat.COLOR_RANGE_FULL }) { c -> inputFor(p, c) }
+        ExportQueue.enqueue(ctx, list.map { (c, s) -> c to s.copy(stack = LutRepo.steps(s.stackEntries)) })
         _ui.update { it.copy(status = UiText.Plural(R.plurals.exp_queued, u.clips.size)) }
     }
 
@@ -314,6 +329,106 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     val thermalStatus: Int get() = ctx.getSystemService(PowerManager::class.java).currentThermalStatus
+
+    // ---------------------------------------------------------------- P3: per clip, trim, presets, comparer, history
+    internal val perClip = HashMap<String, ClipEdit>()
+
+    fun setTrim(startUs: Long, endUs: Long?) {
+        val c = _ui.value.clip ?: return
+        val (s, e) = TrimMath.clamp(startUs, endUs, c.durationUs)
+        _ui.update { it.copy(trimStartUs = s, trimEndUs = e) }
+    }
+
+    /** "Aplicar a todos": this clip's look (not its trim) on every clip (P3.2). */
+    fun applyToAll() {
+        val p = prefs.value
+        for (c in _ui.value.clips) {
+            val k = c.uri.toString(); val old = perClip[k]
+            perClip[k] = ClipEdit.from(p, old?.trimStartUs ?: 0, old?.trimEndUs)
+        }
+        _ui.update { it.copy(status = UiText.Plural(R.plurals.clip_applied_all, it.clips.size, listOf(it.clips.size))) }
+    }
+
+    /** "Copiar do anterior": the look of the previous clip in the list (P3.2). */
+    fun copyFromPrevious() {
+        val u = _ui.value
+        val prev = u.clips.getOrNull(u.current - 1) ?: return
+        val e = perClip[prev.uri.toString()] ?: return
+        update { it.copy(lookId = e.lookId, intensity = e.intensity, adjust = e.adjust, exposure = e.exposure, stack = e.stack) }
+    }
+
+    /** 8 frames of the clip for the trim bar (P3.1), read off the main thread. */
+    private fun loadFilmstrip(c: MediaInfo) {
+        viewModelScope.launch {
+            val frames = withContext(Dispatchers.IO) {
+                runCatching {
+                    val r = android.media.MediaMetadataRetriever()
+                    try {
+                        r.setDataSource(ctx, c.uri)
+                        (0 until 8).mapNotNull { k ->
+                            r.getScaledFrameAtTime(c.durationUs * (2 * k + 1) / 16, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 160, 90)?.asImageBitmap()
+                        }
+                    } finally { r.release() }
+                }.onFailure { ErrorLog.record("studio.filmstrip", it) }.getOrDefault(emptyList())
+            }
+            if (_ui.value.clip?.uri == c.uri) _ui.update { it.copy(filmstrip = frames) }
+        }
+    }
+
+    val videoPresets = JsonStore(File(br.com.projetocamera.ui.Io.filesDir(app), "predefinicoes_video.json"),
+        kotlinx.serialization.builtins.ListSerializer(VideoPreset.serializer()), emptyList())
+    fun applyVideoPreset(v: VideoPreset) = update { v.applyTo(it) }
+    fun saveVideoPreset(nome: String) { if (nome.isNotBlank()) videoPresets.update { it + VideoPreset.from(nome.trim(), prefs.value) } }
+    fun deleteVideoPreset(id: String) = videoPresets.update { l -> l.filterNot { it.id == id } }
+
+    /** Export folder chosen with the system picker (SAF); null = Movies/ProjetoCamera (P3.3). */
+    fun setOutputTree(uri: Uri?) {
+        if (uri != null) runCatching { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+        update { it.copy(outputTree = uri?.toString()) }
+    }
+
+    /** Look comparer (P3.5): the same frame with 2 or 4 looks side by side. */
+    fun openCompare(ids: List<String>) {
+        viewModelScope.launch {
+            val w = 480; val h = 270
+            val p = prefs.value
+            val frame: FloatArray? = suspendCancellableCoroutine { cont -> gl.captureSource(w, h) { cont.resume(it) } }
+            val slog = withContext(Dispatchers.Default) {
+                if (frame != null) LookThumbs.toSamsungLog(frame, inputFor(p, _ui.value.clip), p.exposure.toDouble()) else SyntheticChart.render(w, h)
+            }
+            val panels = withContext(Dispatchers.Default) {
+                ids.map { id ->
+                    val c = LookCatalog.byId(id)
+                    val (look, base) = LookCatalog.luts(c, LutFactory.PREVIEW_SIZE, p.gamma, p.adjust)
+                    id to Bitmap.createBitmap(LookThumbs.render(slog, look, base, c.intensity), w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
+                }
+            }
+            _ui.update { it.copy(compare = panels) }
+        }
+    }
+    fun closeCompare() = _ui.update { it.copy(compare = null) }
+
+    // history of the current clip's look (P3.7): one step when the controls rest for 0.5 s
+    private val histories = HashMap<String, br.com.projetocamera.ui.EditHistory<ClipEdit>>()
+    private fun history() = _ui.value.clip?.let { histories.getOrPut(it.uri.toString()) { br.com.projetocamera.ui.EditHistory(100) } }
+    init {
+        viewModelScope.launch {
+            prefs.map { ClipEdit.from(it) }.distinctUntilChanged().debounce(500).collect { e ->
+                val h = history() ?: return@collect
+                val cur = h.current
+                if (cur == null) h.reset(ctx.getString(R.string.hist_s_open), e) else h.push(StudioLabels.describe(cur, e).resolve(ctx), e)
+                publishHistory()
+            }
+        }
+    }
+    private fun publishHistory() {
+        val h = history()
+        _ui.update { it.copy(canUndo = h?.canUndo == true, canRedo = h?.canRedo == true, historyLabels = h?.labels().orEmpty(), historyIndex = h?.index ?: -1) }
+    }
+    private fun applyEdit(e: ClipEdit) { update { it.copy(lookId = e.lookId, intensity = e.intensity, adjust = e.adjust, exposure = e.exposure, stack = e.stack) }; publishHistory() }
+    fun undo() { history()?.undo()?.let(::applyEdit) }
+    fun redo() { history()?.redo()?.let(::applyEdit) }
+    fun jumpTo(i: Int) { history()?.jumpTo(i)?.let(::applyEdit) }
 
     override fun onCleared() {
         player.removeListener(listener)

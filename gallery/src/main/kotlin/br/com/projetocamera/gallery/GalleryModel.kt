@@ -40,6 +40,11 @@ data class ItemMeta(
     val ev: Double? = null,
     val favorito: Boolean = false,
     val criadoEm: Long = 0,
+    /** what the export changed or could not keep (P3.6): shown as a card in the detail */
+    val relatorio: List<String> = emptyList(),
+    /** exported piece of the source (P3.1), in µs */
+    val corteInicioUs: Long? = null,
+    val corteFimUs: Long? = null,
 )
 
 /** A row read from the MediaStore (only what the gallery needs). */

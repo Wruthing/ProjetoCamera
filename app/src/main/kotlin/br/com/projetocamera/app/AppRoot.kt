@@ -94,6 +94,8 @@ fun AppRoot(activity: MainActivity) {
             IncomingKind.LUT in incoming -> nav.navigateTab(StudioRoute)
         }
     }
+    val openTab by Incoming.openTab.collectAsStateWithLifecycle()
+    LaunchedEffect(openTab) { if (openTab == Incoming.TAB_GALLERY) { nav.navigateTab(GalleryRoute); Incoming.openTab.value = null } }
     LaunchedEffect(unknown) {
         unknown?.let { snack.showSnackbar(res.getString(R.string.incoming_unknown, it)); activity.unknownIncoming.value = null }
     }

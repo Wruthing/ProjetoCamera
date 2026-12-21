@@ -131,6 +131,7 @@ fun StudioScreen(initialUris: List<Uri>, onOpenGallery: () -> Unit = {}, onManag
         val header: @Composable () -> Unit = {
             Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.l, vertical = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.studio_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                StudioUndoRedo(vm, ui)
                 BadgedBox(badge = { if (running > 0) Badge { Text("$running") } }) {
                     IconButton(onClick = { queueOpen = true }) { Icon(AppIcons.Layers, stringResource(R.string.studio_queue)) }
                 }
@@ -285,7 +286,12 @@ private fun QueuePanel(jobs: List<ExportJob>) {
 private fun JobRow(j: ExportJob) {
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(j.info.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1)
+            Column(Modifier.weight(1f)) {
+                Text(j.info.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                // each item shows its own look (P3.2)
+                Text(br.com.projetocamera.color.LookCatalog.byId(j.settings.lookId).nome + " " + (j.settings.intensity * 100).toInt() + "%",
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
             if (j.state is JobState.Waiting || j.state is JobState.Running) {
                 androidx.compose.material3.TextButton(onClick = { ExportQueue.cancel(j.id) }) { Text(stringResource(R.string.queue_cancel)) }
             }
